@@ -28,6 +28,20 @@ def profile():
 
 
 class VariantTests(unittest.TestCase):
+    def test_nozzle_monitor_migrates_legacy_and_is_reversible(self):
+        init = "        self.dock_hold_deferred = False\n"
+        anchor = "        if temp >= target - self.hysteresis or target <= 0.:\n"
+        upstream = "    def init(self):\n        self.heater = None\n    def check_event(self, t):\n" + anchor
+        legacy = upstream.replace("    def check_event", init + "    def check_event")
+        legacy = legacy.replace(anchor, variant.LEGACY_NOZZLE_DOCK_MONITOR + anchor)
+        install = variant.patch_nozzle_verifier
+        self.assertEqual(install(upstream, False), upstream)
+        self.assertEqual(install(legacy, False), upstream)
+        patched = install(legacy, True)
+        self.assertEqual(patched, install(upstream, True))
+        self.assertEqual(install(patched, True), patched)
+        self.assertEqual(install(patched, False), upstream)
+
     def test_model_cfg_prefers_single_profile_and_falls_back_to_shared_file(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

@@ -24,6 +24,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.heater = NS(set_temp=Mock())
         a.dock_open_until = 15.
         a.dock_stage = 'preheat'
+        a.valid_samples = 0  # Attachment sampling is mocked in retry flow tests.
         a.dock_retries = 0
         a.prime_incomplete = False
         a.wait_dock_link = Mock(return_value=True)
@@ -39,6 +40,25 @@ class DockLinkRecoveryTests(unittest.TestCase):
 
     def recover(self, after_prime=False):
         return self.adapter.recover_dock(None, self.fast, 220., after_prime)
+
+    def test_nozzle_cold_dock_allows_plateau_then_requires_recovery(self):
+        a = self.adapter
+        a.failed = False
+        a.valid_samples = 9
+        self.nozzle.get_temp = lambda now: (201.5, 230.)
+        a.source.get_status = lambda now: {'state': 'connected'}
+        a.context = lambda now: (0, 'printing', 'test.gcode', False)
+        a.dock_open_until = None
+        a.begin_nozzle_dock_recovery(0.)
+        for tick, temp in enumerate([201.5, 203., 195., 190., 186., 182.] + [181.5] * 9
+                                    + [182.8, 183.7, 185., 186., 188.]):
+            self.assertIs(a.nozzle_dock_heating_ok(tick, temp, 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(27., 188.5, 230., 205.), False)
+        self.assertIsNone(a.nozzle_dock_heating_ok(28., 188.5, 230., 205.))
+        a.begin_nozzle_dock_recovery(30.)
+        self.assertIs(a.nozzle_dock_heating_ok(31., 195., 230., 205.), True)
+        self.assertIsNone(a.nozzle_dock_heating_ok(37., 205., 230., 205.))
+        self.assertIsNone(a.nozzle_dock_recovery)
 
     def test_two_retries_then_park_and_pause(self):
         for _ in range(2):

@@ -793,6 +793,52 @@ def merge_auxiliary_release(content, defaults):
     return pid_profile(content, AUX[1], pid)
 
 
+NOZZLE_VERIFY_PATH = Path("klipper/klippy/extras/verify_heater.py")
+NOZZLE_DOCK_MONITOR = '''        if self.heater_name == 'extruder' and target > 0.:
+            auxiliary = self.printer.lookup_object('toolhead_auxiliary', None)
+            adapter = getattr(auxiliary, 'heater_adapter', None)
+            monitor = getattr(adapter, 'nozzle_dock_heating_ok', None)
+            if monitor is not None:
+                dock_ok = monitor(eventtime, temp, target, target - self.hysteresis)
+                if dock_ok is False:
+                    return self.heater_fault()
+                if dock_ok is True:
+                    self.approaching_target = self.starting_approach = False
+                    self.last_target = target
+                    return eventtime + 1.
+'''
+LEGACY_NOZZLE_DOCK_MONITOR = '''        deferred = False
+        if (self.heater_name == 'extruder' and target > 0.
+                and temp < target - self.hysteresis
+                and not self.approaching_target and self.last_target == target):
+            auxiliary = self.printer.lookup_object('toolhead_auxiliary', None)
+            adapter = getattr(auxiliary, 'heater_adapter', None)
+            defer = getattr(adapter, 'defer_nozzle_hold_fault', None)
+            deferred = bool(defer and defer(eventtime, temp, target))
+        if deferred != self.dock_hold_deferred:
+            logging.info("Nozzle dock maintenance %s at %.1f/%.1fC (error %.1f)",
+                         'deferred' if deferred else 'resumed', temp, target, self.error)
+            self.dock_hold_deferred = deferred
+        if deferred:
+            # Preserve pre-existing error; do not carry the cold-tool sag into printing.
+            return eventtime + 1.
+'''
+
+
+def patch_nozzle_verifier(source, enabled):
+    # Migrate the previous device-only patch without altering unrelated checks.
+    source = source.replace(NOZZLE_DOCK_MONITOR, '')
+    if LEGACY_NOZZLE_DOCK_MONITOR in source:
+        source = source.replace(LEGACY_NOZZLE_DOCK_MONITOR, '')
+        source = source.replace('        self.dock_hold_deferred = False\n', '')
+    if not enabled:
+        return source
+    anchor = '        if temp >= target - self.hysteresis or target <= 0.:\n'
+    if source.count(anchor) != 1:
+        raise ValueError('Unsupported Klipper nozzle heater verification code')
+    return source.replace(anchor, NOZZLE_DOCK_MONITOR + anchor, 1)
+
+
 def plan(home, variant, assets, base_override=None, screen_override=None, auxiliary_override=None,
          header_template=None, single_auxiliary_override=False):
     if variant not in VARIANTS:
@@ -815,6 +861,13 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     experimental = bool(section(header, AUX[0]) or section(base, SENSOR)
                         or '[include toolhead_auxiliary.cfg]' in header)
     changes = {}
+    verifier = home / NOZZLE_VERIFY_PATH
+    if verifier.is_file():
+        current_verifier = verifier.read_text(encoding='utf-8')
+        updated_verifier = patch_nozzle_verifier(current_verifier, is_auxiliary(profile))
+        if current_verifier != updated_verifier:
+            ast.parse(updated_verifier)
+            changes[verifier] = updated_verifier.encode()
     if variant == 'standard' and not is_auxiliary(previous) and not experimental:
         organized = organize_printer_header(header, order, model)
         if organized != original_header:
@@ -996,6 +1049,9 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
     json.loads((assets / 'dock_retry_paths.json').read_text(encoding='utf-8'))
     for name in TOOLHEAD_MODULES:
         ast.parse((assets / name).read_bytes())
+    verifier = home / NOZZLE_VERIFY_PATH
+    if is_auxiliary(variant) and verifier.is_file():
+        ast.parse(patch_nozzle_verifier(verifier.read_text(encoding='utf-8'), True))
     for name in paused_tools.FILES.values():
         ast.parse((assets.parent / 'paused_tool_service' / name).read_bytes())
     for name in ('toolhead_auxiliary.cfg', 'lugoware-toolhead-temperature.js'):

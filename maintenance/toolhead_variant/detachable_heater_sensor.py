@@ -1,5 +1,6 @@
 # Adapter for the existing PA2 input. Uses Klipper's normal Heater and verifier.
 import logging
+import math
 
 
 class DetachableHeaterSensor:
@@ -256,6 +257,63 @@ class DetachableHeaterSensor:
             return False
         return True
 
+    def begin_nozzle_dock_recovery(self, now):
+        self.nozzle_dock_recovery = None
+        if self.dock_stage != 'preheat' or self.dock_open_until is not None or self.valid_samples < 9:
+            return
+        if self.source.get_status(now)['state'] != 'connected':
+            return
+        nozzle = self.printer.lookup_object('extruder').get_heater()
+        temp, target = nozzle.get_temp(now)
+        if not math.isfinite(temp) or target <= 0. or temp < target - 60.:
+            return
+        self.nozzle_dock_recovery = {
+            'start': now, 'target': target, 'low': temp, 'peak': None,
+            'last_gain': now, 'below_range': False,
+        }
+
+    def nozzle_dock_heating_ok(self, now, temp, target, lower):
+        window = getattr(self, 'nozzle_dock_recovery', None)
+        if window is None:
+            return None
+        if (self.failed or self.dock_stage != 'preheat' or self.dock_open_until is not None
+                or self.valid_samples < 9 or target != window['target']
+                or not math.isfinite(temp) or temp <= 0.):
+            self.nozzle_dock_recovery = None
+            return None
+        _, print_state, _, blocked = self.context(now)
+        if blocked or print_state != 'printing' or self.source.get_status(now)['state'] != 'connected':
+            self.nozzle_dock_recovery = None
+            return None
+        if temp >= lower:
+            if window['below_range'] or now - window['start'] >= 40.:
+                self.nozzle_dock_recovery = None
+            return None
+        if not window['below_range']:
+            logging.info('Nozzle dock recovery started at %.1f/%.1fC (lower %.1fC)', temp, target, lower)
+        window['below_range'] = True
+        # Track the trough during the cooling transition, then require
+        # new gains above the recovery peak so oscillation cannot reset the timer.
+        elapsed = now - window['start']
+        if elapsed < 15. and temp < window['low']:
+            window['low'] = temp
+            window['peak'] = None
+        if window['peak'] is None:
+            if temp >= window['low'] + 1.:
+                window['peak'] = temp
+                window['last_gain'] = now
+        elif temp >= window['peak'] + 1.:
+            window['peak'] = temp
+            window['last_gain'] = now
+        fault = (temp < target - 80. or elapsed >= 40.
+                 or (elapsed >= 15. and (window['peak'] is None or now - window['last_gain'] >= 8.)))
+        if fault:
+            self.nozzle_dock_recovery = None
+            logging.warning('Nozzle dock recovery failed at %.1f/%.1fC after %.1fs; trough %.1fC',
+                            temp, target, elapsed, window['low'])
+            return False
+        return True
+
     def dock_heat(self, gcmd):
         self.dock_exit = None
         self.reconnect = None
@@ -271,6 +329,7 @@ class DetachableHeaterSensor:
         self.dock_target = target
         self.dock_deadline = self.source.reactor.monotonic() + 5.
         self.dock_pending = bool(target)
+        self.begin_nozzle_dock_recovery(self.source.reactor.monotonic())
 
     def wait_for_prime(self, gcmd):
         target = gcmd.get_float('TARGET', above=30., maxval=self.maximum)
@@ -540,6 +599,8 @@ class DetachableHeaterSensor:
                 self.dock_restored_nozzle = nozzle_target
                 nozzle.set_temp(nozzle_target)
                 self.heater.set_temp(target)
+                if not after_prime and target > 0.:
+                    self.begin_nozzle_dock_recovery(reactor.monotonic())
                 return True
             if after_prime:
                 break
