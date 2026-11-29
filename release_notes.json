@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.67",
+    "version": "1.2.68",
     "date": "2026/11/29",
     "notes": {
       "ko": [
-        "툴헤드 보조 버전에서는 차가운 툴을 도킹한 뒤 노즐 온도가 회복되는지 확인합니다. 회복 중에는 프라임 전 가열을 계속합니다."
+        "차가운 툴을 도킹한 후 노즐 온도가 다시 오르기 시작할 때까지의 대기 시간을 조정했습니다."
       ],
       "en": [
-        "Auxiliary toolhead profiles now check nozzle temperature recovery after docking a cold tool and allow heating to continue before priming while recovery progresses."
+        "Adjusted the nozzle temperature recovery timing after docking a cold tool."
       ],
       "zh_CN": [
-        "辅助工具头版本在对接冷工具后检查喷嘴温度是否恢复，恢复正常时会继续加热，随后执行预挤出。"
+        "调整了对接冷工具后喷嘴温度的回升判定时间。"
       ]
     }
   }

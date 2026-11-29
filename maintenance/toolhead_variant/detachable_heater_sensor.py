@@ -295,7 +295,8 @@ class DetachableHeaterSensor:
         # Track the trough during the cooling transition, then require
         # new gains above the recovery peak so oscillation cannot reset the timer.
         elapsed = now - window['start']
-        if elapsed < 15. and temp < window['low']:
+        first_gain_timeout = 20.
+        if elapsed < first_gain_timeout and temp < window['low']:
             window['low'] = temp
             window['peak'] = None
         if window['peak'] is None:
@@ -306,7 +307,8 @@ class DetachableHeaterSensor:
             window['peak'] = temp
             window['last_gain'] = now
         fault = (temp < target - 80. or elapsed >= 40.
-                 or (elapsed >= 15. and (window['peak'] is None or now - window['last_gain'] >= 8.)))
+                 or (elapsed >= first_gain_timeout
+                     and (window['peak'] is None or now - window['last_gain'] >= 10.)))
         if fault:
             self.nozzle_dock_recovery = None
             logging.warning('Nozzle dock recovery failed at %.1f/%.1fC after %.1fs; trough %.1fC',
