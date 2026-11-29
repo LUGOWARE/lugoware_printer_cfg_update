@@ -285,8 +285,9 @@ class DetachableHeaterSensor:
         if blocked or print_state != 'printing' or self.source.get_status(now)['state'] != 'connected':
             self.nozzle_dock_recovery = None
             return None
+        recovery_timeout = 60.
         if temp >= lower:
-            if window['below_range'] or now - window['start'] >= 40.:
+            if window['below_range'] or now - window['start'] >= recovery_timeout:
                 self.nozzle_dock_recovery = None
             return None
         if not window['below_range']:
@@ -295,7 +296,7 @@ class DetachableHeaterSensor:
         # Track the trough during the cooling transition, then require
         # new gains above the recovery peak so oscillation cannot reset the timer.
         elapsed = now - window['start']
-        first_gain_timeout = 30.
+        first_gain_timeout = 40.
         if elapsed < first_gain_timeout and temp < window['low']:
             window['low'] = temp
             window['peak'] = None
@@ -306,7 +307,7 @@ class DetachableHeaterSensor:
         elif temp >= window['peak'] + 1.:
             window['peak'] = temp
             window['last_gain'] = now
-        fault = (temp < target - 80. or elapsed >= 40.
+        fault = (temp < target - 80. or elapsed >= recovery_timeout
                  or (elapsed >= first_gain_timeout
                      and (window['peak'] is None or now - window['last_gain'] >= 10.)))
         if fault:

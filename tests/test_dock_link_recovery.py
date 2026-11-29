@@ -53,22 +53,22 @@ class DockLinkRecoveryTests(unittest.TestCase):
         for tick, temp in enumerate([201.5, 203., 195., 190., 186., 182.] + [181.5] * 9
                                     + [182.8, 183.7, 185., 186., 188.]):
             self.assertIs(a.nozzle_dock_heating_ok(tick, temp, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(20., 189.5, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(29., 189.5, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(30., 189.5, 230., 205.), False)
-        self.assertIsNone(a.nozzle_dock_heating_ok(30.5, 189.5, 230., 205.))
+        self.assertIs(a.nozzle_dock_heating_ok(30., 189.5, 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(39., 189.5, 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(40., 189.5, 230., 205.), False)
+        self.assertIsNone(a.nozzle_dock_heating_ok(40.5, 189.5, 230., 205.))
         a.begin_nozzle_dock_recovery(30.)
         self.assertIs(a.nozzle_dock_heating_ok(31., 195., 230., 205.), True)
         self.assertIsNone(a.nozzle_dock_heating_ok(37., 205., 230., 205.))
         self.assertIsNone(a.nozzle_dock_recovery)
         a.begin_nozzle_dock_recovery(40.)
         self.assertIs(a.nozzle_dock_heating_ok(41., 195., 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(69., 195., 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(70., 195., 230., 205.), False)
+        self.assertIs(a.nozzle_dock_heating_ok(79., 195., 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(80., 195., 230., 205.), False)
         a.begin_nozzle_dock_recovery(70.)
-        for i in range(40):
-            self.assertIs(a.nozzle_dock_heating_ok(70.+i, 181.+.5*i, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(110., 201., 230., 205.), False)
+        for i in range(60):
+            self.assertIs(a.nozzle_dock_heating_ok(70.+i, 181.+.35*i, 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(130., 202., 230., 205.), False)
 
     def test_two_retries_then_park_and_pause(self):
         for _ in range(2):

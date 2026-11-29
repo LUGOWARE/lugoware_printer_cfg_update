@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.69",
+    "version": "1.2.70",
     "date": "2026/11/29",
     "notes": {
       "ko": [
-        "도킹 직후 노즐 온도가 처음 1°C 상승하기까지의 시간을 30초로 조정했습니다."
+        "도킹 직후 노즐 온도의 첫 1°C 상승은 최대 40초, 전체 회복은 최대 60초까지 기다립니다."
       ],
       "en": [
-        "The nozzle now has up to 30 seconds to start recovering by 1°C after docking."
+        "After docking, nozzle recovery allows up to 40 seconds for the first 1°C rise and up to 60 seconds for overall recovery."
       ],
       "zh_CN": [
-        "对接工具后，喷嘴温度首次回升 1°C 的等待时间调整为 30 秒。"
+        "对接后，喷嘴温度首次回升 1°C 最多等待 40 秒，整体恢复最多等待 60 秒。"
       ]
     }
   }
