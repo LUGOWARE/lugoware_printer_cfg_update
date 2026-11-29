@@ -295,7 +295,7 @@ class DetachableHeaterSensor:
         # Track the trough during the cooling transition, then require
         # new gains above the recovery peak so oscillation cannot reset the timer.
         elapsed = now - window['start']
-        first_gain_timeout = 20.
+        first_gain_timeout = 30.
         if elapsed < first_gain_timeout and temp < window['low']:
             window['low'] = temp
             window['peak'] = None

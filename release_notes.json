@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.68",
+    "version": "1.2.69",
     "date": "2026/11/29",
     "notes": {
       "ko": [
-        "차가운 툴을 도킹한 후 노즐 온도가 다시 오르기 시작할 때까지의 대기 시간을 조정했습니다."
+        "도킹 직후 노즐 온도가 처음 1°C 상승하기까지의 시간을 30초로 조정했습니다."
       ],
       "en": [
-        "Adjusted the nozzle temperature recovery timing after docking a cold tool."
+        "The nozzle now has up to 30 seconds to start recovering by 1°C after docking."
       ],
       "zh_CN": [
-        "调整了对接冷工具后喷嘴温度的回升判定时间。"
+        "对接工具后，喷嘴温度首次回升 1°C 的等待时间调整为 30 秒。"
       ]
     }
   }
