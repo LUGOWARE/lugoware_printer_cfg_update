@@ -330,6 +330,8 @@ class BasePanel(ScreenPanel):
             logging.debug(f"Couldn't create heaters box: {e}")
 
     def clear_titlebar_items(self):
+        from ks_includes.design3_native import preserve_header_space
+        preserve_header_space(self)
         if self.spoolman_update is not None:
             GLib.source_remove(self.spoolman_update)
             self.spoolman_update = None

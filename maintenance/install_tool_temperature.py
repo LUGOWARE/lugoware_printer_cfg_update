@@ -7,6 +7,10 @@ import shutil
 
 
 def job_patch(text):
+    from install_design3 import existing_ui
+    modern = existing_ui(text, 'panels/job_status.py')
+    if modern is not None:
+        return modern
     old = '{"panel": "temperature", "extra": extruder}'
     new = '{"panel": "tool_temperature"}'
     if old not in text and new not in text:

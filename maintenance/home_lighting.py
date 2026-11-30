@@ -69,6 +69,10 @@ def screen_config(text):
 
 
 def home_panel(source):
+    from install_design3 import existing_ui
+    modern = existing_ui(source, 'panels/main_menu.py')
+    if modern is not None:
+        return modern
     if '    def create_home_buttons(self, items):' in source and '("print", 1, 2, 2)' in source:
         return source
 

@@ -40,6 +40,10 @@ def status_layout(text, reverse=False):
 
 
 def job_status(text):
+    from install_design3 import existing_ui
+    modern = existing_ui(text, 'panels/job_status.py')
+    if modern is not None:
+        return modern
     old = '                self.labels["lcdmessage"].set_label(f"{data[\'display_status\'][\'message\']}")'
     new = ('                from ks_includes.lugo_i18n import translate_text\n'
            '                self.labels["lcdmessage"].set_label(translate_text(str(data["display_status"]["message"])))')

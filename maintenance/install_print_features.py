@@ -13,6 +13,10 @@ from paused_tool_service_hooks import SUBSCRIPTION, add_subscription
 
 
 def patch_ui(source, name):
+    from install_design3 import existing_ui
+    modern = existing_ui(source, {'job_status.py':'panels/job_status.py','gcodes.py':'panels/gcodes.py','screen_panel.py':'ks_includes/screen_panel.py'}.get(name, ''))
+    if modern is not None:
+        return modern
     dock_edits = []
     if name == 'job_status.py':
         from install_toolhead_variant import patch_ui as variant_ui

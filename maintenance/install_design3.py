@@ -59,6 +59,32 @@ def install(screen, backup, check=False):
     print('Design 3 phase 1: %d UI files installed; no machine action performed' % len(changed))
 
 
+
+def existing_ui(source, relative):
+    """Recognize phase-1 panels before running legacy whole-block migrations."""
+    import ast
+    tree = ast.parse(source)
+    modules = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    required = {
+        'panels/job_status.py': {'ks_includes.design3_job', 'ks_includes.print_controls'},
+        'panels/gcodes.py': {'ks_includes.design3_files'},
+        'panels/main_menu.py': {'panels.tool_prepare', 'ks_includes.lugo_tool_cards'},
+        'panels/base_panel.py': {'ks_includes.design3_native'},
+    }
+    recognized = relative in required and required[relative].issubset(modules)
+    if relative == 'ks_includes/screen_panel.py':
+        constants = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+        recognized = 'design3-detail' in constants and 'design3-' in constants
+    if not recognized:
+        return None
+    digest = manifest()['files'][relative]
+    data = Path(__file__).with_name('design3').joinpath(relative).read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError('UI asset integrity failure: ' + relative)
+    compile(data, relative, 'exec')
+    return data.decode('utf-8')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')

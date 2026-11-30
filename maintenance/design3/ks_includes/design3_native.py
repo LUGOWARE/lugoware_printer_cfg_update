@@ -111,6 +111,88 @@ def refresh_language(panel):
 
 
 
+def remember_header_space(panel):
+    if not getattr(panel, '_d3_auxiliary_header', False):
+        return
+    if not panel.control['item_box'].get_children():
+        return
+    widths = (panel.control['item_box'].get_allocated_width(),
+              panel.control['time_box'].get_allocated_width())
+    if min(widths) <= 1 or widths == getattr(panel, '_d3_header_widths', None):
+        return
+    panel._d3_header_widths = widths
+    try:
+        import json
+        path = Path.home()/'.cache/KlipperScreen/design3-header.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'widths': widths, 'screen_width': panel._screen.width}))
+    except OSError:
+        pass
+
+
+def preserve_header_space(panel):
+    remember_header_space(panel)
+    if getattr(panel, '_d3_auxiliary_header', False):
+        widths = getattr(panel, '_d3_header_widths', (132, 50))
+        panel.control['item_box'].set_size_request(widths[0], -1)
+        panel.control['time_box'].set_size_request(widths[1], -1)
+
+
+def configure_header(panel):
+    """Give both auxiliary profiles room for three temperatures at unchanged font size."""
+    if not hasattr(panel, '_d3_header_boot_aux'):
+        panel._d3_header_boot_aux = False
+        try:
+            import json
+            profile = json.loads((Path.home()/'.local/share/lugoware/variant.json').read_text())
+            panel._d3_header_boot_aux = profile.get('variant') in ('toolhead', 'toolhead_single')
+            cache = json.loads((Path.home()/'.cache/KlipperScreen/design3-header.json').read_text())
+            widths = cache.get('widths', [])
+            if (cache.get('screen_width') == panel._screen.width and len(widths) == 2
+                    and all(isinstance(w, int) and 1 < w < panel._screen.width for w in widths)):
+                panel._d3_header_widths = tuple(widths)
+        except (OSError, ValueError, TypeError):
+            pass
+    configured = bool(panel._printer and panel._printer.get_config_section('extruder'))
+    auxiliary = (bool(panel._printer.get_config_section('heater_generic Toolhead')) if configured
+                 else getattr(panel, '_d3_auxiliary_header', panel._d3_header_boot_aux))
+    if auxiliary:
+        populated = bool(panel.control['item_box'].get_children())
+        widths = getattr(panel, '_d3_header_widths', (132, 50))
+        panel.control['item_box'].set_size_request(-1 if populated else widths[0], -1)
+        panel.control['time_box'].set_size_request(-1 if populated else widths[1], -1)
+    if auxiliary:
+        label = panel.titlebar_labels.get('heater_generic Toolhead')
+        if label is not None:
+            value = panel._printer.get_stat('heater_generic Toolhead', 'temperature')
+            label.set_text('—' if value is None else f'{value:.0f}°')
+    for device, label in panel.titlebar_labels.items():
+        if auxiliary and isinstance(label, Gtk.Label):
+            label.set_ellipsize(Pango.EllipsizeMode.NONE)
+    previous = getattr(panel, '_d3_auxiliary_header', None)
+    if auxiliary == previous:
+        return
+    panel._d3_auxiliary_header = auxiliary
+    if not auxiliary and previous is None:
+        return  # Preserve the standard model's existing layout.
+    bar = panel.titlebar
+    temperatures = panel.control['item_box']
+    version_box = panel.control['time_box']
+    bar.set_homogeneous(not auxiliary)
+    bar.set_spacing(8 if auxiliary else 5)
+    bar.set_margin_start(10 if auxiliary else 0)
+    bar.set_margin_end(10 if auxiliary else 0)
+    if not auxiliary:
+        temperatures.set_size_request(-1, -1)
+        version_box.set_size_request(-1, -1)
+    panel.titlelbl.set_halign(Gtk.Align.FILL if auxiliary else Gtk.Align.CENTER)
+    panel.titlelbl.set_xalign(.5)
+    bar.set_child_packing(temperatures, False, True, 0, Gtk.PackType.START)
+    bar.set_child_packing(panel.titlelbl, auxiliary, True, 0, Gtk.PackType.START)
+    bar.set_child_packing(version_box, False, True, 0, Gtk.PackType.START)
+    version_box.set_child_packing(panel.control['time'], True, True,
+                                  0 if auxiliary else 10, Gtk.PackType.END)
+
 def install(panel):
     css=Gtk.CssProvider()
     css.load_from_path(str(Path(__file__).resolve().parent.parent/'styles'/'design3.css'))
@@ -173,6 +255,7 @@ def install(panel):
     panel.control['item_box'].set_spacing(3)
     panel.titlebar.set_valign(Gtk.Align.FILL)
     panel.titlebar.set_size_request(-1,48)
+    panel.control['item_box'].connect('size-allocate', lambda *args: remember_header_space(panel))
     # The route belongs below the status bar, as in the approved prototype.
     bar.remove(panel.control['back'])
     sub=Gtk.Box(spacing=12,vexpand=False)
@@ -199,6 +282,7 @@ def install(panel):
     panel.titlelbl.set_attributes(None)
     def tick():
         now=datetime.now();time_label.set_text(now.strftime('%H:%M'));date_label.set_text(now.strftime('%y.%m.%d'))
+        configure_header(panel)
         if panel._printer:
             panel.design3_led_feedback.sync()
         return True

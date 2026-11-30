@@ -17,6 +17,10 @@ def replace_once(text, old, new):
 
 
 def panel_patch(text):
+    from install_design3 import existing_ui
+    modern = existing_ui(text, 'panels/job_status.py')
+    if modern is not None:
+        return modern
     if 'def _fast_cancel_response(' not in text:
         text = replace_once(text, '        self._screen._ws.api.print_cancel()', '''        self._screen._lugo_cancel_pending = True
         sent = self._screen._ws.send_method(

@@ -5,6 +5,10 @@ from pathlib import Path
 
 
 def patch(source):
+    from install_design3 import existing_ui
+    modern = existing_ui(source, 'panels/gcodes.py')
+    if modern is not None:
+        return modern
     if '# Filament details table' in source:
         return fit_preview(source)
     start = source.index('        if "filament_type" in fileinfo or "filament_name" in fileinfo:')

@@ -9,6 +9,10 @@ from install_update_progress import patch as patch_update_progress
 
 
 def patch_ui(source, name, assets):
+    from install_design3 import existing_ui
+    modern = existing_ui(source, {'job_status.py':'panels/job_status.py','gcodes.py':'panels/gcodes.py'}.get(name, ''))
+    if modern is not None:
+        return modern
     for old, new in json.loads((assets/'ui_patches.json').read_text(encoding='utf-8'))[name]:
         if new in source:
             continue
