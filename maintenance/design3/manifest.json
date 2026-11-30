@@ -95,7 +95,7 @@
     "panels/retraction.py": "a0899cc16d4cd17768665974d8237e89e72df97a1624118ffb7dd133ed1559b6",
     "panels/settings.py": "e4703f41f3849cdedba2162c3bb5c391166e1f1c31827df728db387a7647a085",
     "panels/shutdown.py": "db59a1ce8921558a2fc75cf2a18118dedcf5908931880652bbbe4a88d7d72d72",
-    "panels/splash_screen.py": "294033b4bf7ad3ab7a4ce926a86d27ff3a5c4c8c030dd18aafa4ae79d5052c0e",
+    "panels/splash_screen.py": "e8de41e2a7e23426ca74d8567ef4c9c56d6f64ef9b25b030dafb6d6e84d4cf6b",
     "panels/spoolman.py": "3b337a459f952e2976b606e8d65827bcac5540383c259f63b5ce49ecca9eece3",
     "panels/spool_editor.py": "24c44db11c87fc53be06040f12f479d7d7c8cde5e0f58fffc11b31b306b624fc",
     "panels/system.py": "2149ad8aaa68a3dbca8090b7526ac8d8e79010fd17b642330b2841cf3d7c33cd",

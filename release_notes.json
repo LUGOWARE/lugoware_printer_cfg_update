@@ -10,16 +10,19 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.74",
+    "version": "1.2.75",
     "date": "2026/11/30",
     "notes": {
       "ko": [
+        "재시작·연결 실패 화면의 버튼을 한 줄에 하나씩 배치하고 글자와 아이콘 크기를 통일했습니다. 한국어·영어·일본어·중국어·스페인어에서 버튼 문구의 줄바꿈과 잘림을 수정했습니다.",
         "M5P + CB2에서 최초 설치 또는 시스템 업데이트 시 LOOM 링크를 자동으로 설치합니다. 기존 LOOM 링크 서비스와 프린터 등록은 유지합니다."
       ],
       "en": [
+        "Use full-width action rows with consistent captions and icons on restart and connection failure screens. Fix wrapped and clipped button captions in Korean, English, Japanese, Chinese and Spanish.",
         "Install LOOM Link automatically on M5P + CB2 during initial installation or a system update. Existing LOOM Link services and printer enrollments are preserved."
       ],
       "zh_CN": [
+        "重启和连接失败界面的操作按钮改为每行一个，并统一文字和图标大小。修复韩语、英语、日语、中文和西班牙语按钮文字换行和截断的问题。",
         "在 M5P + CB2 上首次安装或更新系统时自动安装 LOOM Link，并保留已有的 LOOM Link 服务和打印机注册。"
       ]
     }

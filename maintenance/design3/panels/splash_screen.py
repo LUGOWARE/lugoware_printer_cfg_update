@@ -38,7 +38,8 @@ class Panel(ScreenPanel):
         self.labels["retry"] = self._gtk.Button("load", _("Retry"), "color3")
         self.labels["retry"].connect("clicked", self.retry)
 
-        self.labels["actions"] = Gtk.Box(hexpand=True, vexpand=False, homogeneous=True)
+        self.labels["actions"] = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                                        spacing=8, hexpand=True, vexpand=False, homogeneous=True)
 
         scroll = self._gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -85,7 +86,36 @@ class Panel(ScreenPanel):
             or not self._screen.state.connecting
         ):
             self.labels["actions"].add(self.labels["retry"])
+        for button in self.labels["actions"].get_children():
+            self.format_action(button)
         self.labels["actions"].show_all()
+
+    def format_action(self, button):
+        """Keep all recovery actions readable without changing their callbacks."""
+        if getattr(button, '_d3_recovery_row', False):
+            return
+        from ks_includes.KlippyGtk import find_widget
+        from ks_includes.lugo_layout import single_line
+        old_label = find_widget(button, Gtk.Label)
+        caption = old_label.get_text() if old_label else button.get_label()
+        icon = button.get_name()
+        child = button.get_child()
+        if child is not None:
+            button.remove(child)
+        button.set_size_request(-1, 64)
+        button.set_vexpand(False)
+        row = Gtk.Box(spacing=12, valign=Gtk.Align.CENTER)
+        row.set_margin_start(14)
+        row.set_margin_end(14)
+        row.pack_start(self._gtk.Image(icon, 20, 20), False, False, 0)
+        label = Gtk.Label(label=caption, xalign=0, hexpand=True)
+        single_line(label)
+        provider = Gtk.CssProvider()
+        provider.load_from_data(b'label {font-size:20px;font-weight:400;}')
+        label.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 80)
+        row.pack_start(label, True, True, 0)
+        button.add(row)
+        button._d3_recovery_row = True
 
     def add_power_button(self, powerdevs):
         self.labels["power"] = self._gtk.Button("shutdown", _("Power On Printer"), "color3")
