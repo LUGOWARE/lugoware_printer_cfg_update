@@ -92,6 +92,7 @@ mkdir -m 700 -p "$BACKUP_DIR"
 MOONRAKER_UPDATER="${MOONRAKER_DIR:-$HOME/moonraker}/moonraker/components/update_manager/update_manager.py"
 PANEL_DIR="${KLIPPERSCREEN_DIR:-$HOME/KlipperScreen}/panels"
 python3 "$COMMON_REPO/maintenance/install_panels.py" --target "$PANEL_DIR" --backup "$BACKUP_DIR/panels" --check
+python3 "$COMMON_REPO/maintenance/install_loom_link.py" --check
 sudo -v
 echo "설치 환경을 확인하고 있습니다..."
 python3 "$COMMON_REPO/maintenance/upgrade_klipperscreen.py" --check
@@ -296,6 +297,8 @@ for attempt in range(30):
 else:
     raise SystemExit('업데이트 항목 숨김 확인 실패: ' + last)
 PY
+
+python3 "$COMMON_REPO/maintenance/install_loom_link.py"
 
 echo ""
 echo "============================================"

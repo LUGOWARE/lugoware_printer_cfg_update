@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.73",
+    "version": "1.2.74",
     "date": "2026/11/30",
     "notes": {
       "ko": [
-        "기존 3안 출력 UI에서 시스템 업데이트가 중단되는 문제를 수정했습니다. 보조형 상단 온도 공간을 확보하고 IP를 온도와 버전 사이 중앙에 배치하며 재시작 중에도 위치를 유지합니다.",
-        "M5P 툴헤드 보조 1·2에서 프라임 이후에도 노즐 온도 회복을 감시합니다. 첫 1°C 상승은 80초, 전체 회복은 최대 100초입니다."
+        "M5P + CB2에서 최초 설치 또는 시스템 업데이트 시 LOOM 링크를 자동으로 설치합니다. 기존 LOOM 링크 서비스와 프린터 등록은 유지합니다."
       ],
       "en": [
-        "Fix system update reentry on existing Design 3 print screens. Keep auxiliary header temperatures visible, center the IP between temperatures and version, and preserve its position during restart.",
-        "M5P auxiliary profiles 1 and 2 monitor nozzle recovery through priming. The first 1°C rise has an 80-second limit and recovery has a 100-second limit."
+        "Install LOOM Link automatically on M5P + CB2 during initial installation or a system update. Existing LOOM Link services and printer enrollments are preserved."
       ],
       "zh_CN": [
-        "修复已有 Design 3 打印界面导致系统更新中断的问题。辅助版顶部温度完整显示，IP 位于温度与版本之间居中，并在重启时保持位置。",
-        "M5P 辅助工具头 1、2 版在预挤出后继续监测喷嘴温度恢复。首次升温 1°C 的时限为 80 秒，总恢复时限为 100 秒。"
+        "在 M5P + CB2 上首次安装或更新系统时自动安装 LOOM Link，并保留已有的 LOOM Link 服务和打印机注册。"
       ]
     }
   }

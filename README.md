@@ -106,6 +106,12 @@ tail -n 80 ~/printer_data/logs/lugoware_system.log
 
 config 단독 업데이트는 위 경로의 `system`을 `config`로 바꾸면 됩니다. 상태 파일의 `state`가 `complete`여야 실제 설치 완료입니다. 실패 원인을 해결한 뒤 Mainsail 서비스 제어에서 `lugoware_system` 또는 `lugoware_config`를 재시작하면 재시도할 수 있습니다.
 
+## LOOM 원격 출력
+
+M5P + CB2의 표준 및 보조 버전은 최초 설치 또는 `lugoware_system` 업데이트 시 LOOM Link를 설치합니다. 새 설치는 부팅 시 또는 설치 후 1분 이내에 프린터 사용자로 시작합니다. 원격 사용은 LOOM 앱에서 등록한 뒤 활성화됩니다. 기존 `loom-link.service`와 등록은 유지합니다.
+
+배포에는 Go 표준 라이브러리로 빌드한 Linux ARM64 실행 파일과 [Go 라이선스](maintenance/loom_link/LICENSE-Go.txt)가 포함됩니다.
+
 ## 설정 파일과 개인 설정 관리
 
 | 대상 | 업데이트 처리 |

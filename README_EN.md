@@ -106,6 +106,12 @@ tail -n 80 ~/printer_data/logs/lugoware_system.log
 
 For a config-only update, replace `system` with `config` in those paths. The status file must report `state: complete` for actual installation completion. After resolving a failure, restart `lugoware_system` or `lugoware_config` from Mainsail service controls to retry.
 
+## LOOM Remote Printing
+
+On a CB2 with an M5P, initial installation and `lugoware_system` updates install LOOM Link for both standard and auxiliary profiles. A new installation starts at boot or within one minute of installation, as the printer user. To enable remote printing, enroll the printer in the LOOM app. Any existing `loom-link.service` and enrollment are preserved.
+
+The distribution includes a Linux ARM64 executable built with the Go standard library and its [license](maintenance/loom_link/LICENSE-Go.txt).
+
 ## Managing Configuration and Personal Settings
 
 | Item | Update behavior |
