@@ -64,7 +64,7 @@ class TimedTests(unittest.TestCase):
         self.f.begin(5,'a'*32)
         with self.assertRaises(ValueError):self.f.heartbeat('b'*32)
     def test_three_rounds_in_five_minute_mode(self):
-        self.f.begin(5,'a'*32);self.f.phase='docking';self.f.test_start=-1000
+        self.f.begin(5,'a'*32);self.f.phase='docking';self.f.test_start=0;self.f.planned['docking']=3;self.f.profile=dict(docking=1,motor=1,probe=1)
         for n in range(12):
             self.f.heartbeat('a'*32);self.f.tick(self.h.clock)
             if n<11:self.assertEqual(self.f.phase,'docking')
@@ -72,7 +72,7 @@ class TimedTests(unittest.TestCase):
     def test_long_modes_keep_five_rounds(self):
         for minutes in (30,60):
             self.h.active=False
-            self.f.begin(minutes,'a'*32);self.f.phase='docking';self.f.test_start=-10000
+            self.f.begin(minutes,'a'*32);self.f.phase='docking';self.f.test_start=0;self.f.planned['docking']=5;self.f.profile=dict(docking=1,motor=1,probe=1)
             for n in range(20):
                 self.f.heartbeat('a'*32);self.f.tick(self.h.clock)
                 if n<19:self.assertEqual(self.f.phase,'docking')
@@ -84,7 +84,7 @@ class TimedTests(unittest.TestCase):
         self.h.status=lambda n:{'filament_detected':True} if n=='filament_switch_sensor toolhead_sensor' else old(n)
         with self.assertRaisesRegex(ValueError,'still detected'):self.f.park()
     def test_finish_at_probe_phase(self):
-        self.f.begin(5,'a'*32);self.f.phase='probe';self.f.test_start=-400;self.f.deploys=10;self.f.probe_sets=9;self.f.probe_z=20
+        self.f.begin(5,'a'*32);self.f.phase='probe';self.f.test_start=-400;self.f.deploys=10;self.f.probe_sets=9;self.f.probe_z=20;self.f.cycle_deploys=10;self.f.cycle_sets=9;self.f.learning=False
         self.f.tick(0);self.assertEqual(self.h.outcome,'review');self.assertFalse(self.h.active)
 
 

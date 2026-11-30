@@ -44,6 +44,7 @@ def install(config,screen,klipper,backup,model):
     changes={screen/'panels/diagnostics.py':(assets/'diagnostics.py').read_text(encoding='utf-8'),
              klipper/'klippy/extras/lugo_diagnostics.py':(assets/'lugo_diagnostics.py').read_text(encoding='utf-8'),
              klipper/'klippy/extras/lugo_factory_qc.py':(assets/'lugo_factory_qc.py').read_text(encoding='utf-8')}
+    changes[klipper/'klippy/extras/lugo_heater_profile.py']=(assets/'lugo_heater_profile.py').read_text(encoding='utf-8')
     p=config/'printer_base.cfg';changes[p]=printer_config(strip_legacy(p.read_text(encoding='utf-8')))
     p=config/'printer.cfg';changes[p]=header(strip_legacy(p.read_text(encoding='utf-8')),model)
     p=config/'KlipperScreen.conf';changes[p]=screen_menu(screen_config(p.read_text(encoding='utf-8')))

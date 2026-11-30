@@ -32,7 +32,7 @@ class Fixture:
             'print_stats': {'state': 'standby'}, 'pause_resume': {'is_paused': False},
             'virtual_sdcard': {'is_active': False},
             'toolhead': {'homed_axes': 'xyz', 'axis_minimum': [-2., -2., -4.], 'axis_maximum': [277.,257.,275.]},
-            'configfile': {'settings': {'extruder': {'heater_pin': 'multi_pin:dual_hotend_heater'}, 'bed_mesh': {'mesh_min':[0,27],'mesh_max':[200,240]}, 'probe': {'x_offset':-30.7,'y_offset':28.5}}},
+            'configfile': {'settings': {'multi_pin dual_hotend_heater': {'pins': ['PC5','PA7']}, 'extruder': {'heater_pin': 'multi_pin:dual_hotend_heater'}, 'bed_mesh': {'mesh_min':[0,27],'mesh_max':[200,240]}, 'probe': {'x_offset':-30.7,'y_offset':28.5}}},
             'heaters': {'available_heaters': ['extruder', 'heater_bed']},
             'extruder': {'temperature': 25., 'target': 0}, 'heater_bed': {'target': 0},
             'filament_switch_sensor toolhead_sensor': {'filament_detected': False, 'enabled': True},

@@ -2,6 +2,10 @@
 import math
 import re
 import statistics
+try:
+    from .lugo_heater_profile import heater_profile
+except ImportError:
+    from lugo_heater_profile import heater_profile
 
 
 def dual_nozzle(host, require=True):
@@ -72,6 +76,7 @@ class FactoryQC:
         if h.status('extruder').get('temperature',999)>=50:
             raise ValueError('Wait until nozzle is below 50C')
         cfg=h.status('configfile')['settings']
+        profile=heater_profile(cfg)
         if cfg['extruder']['max_temp']<=250 or cfg['heater_bed']['max_temp']<=60:
             raise ValueError('QC temperatures exceed heater configuration')
         bounds=h.status('toolhead')
@@ -101,6 +106,7 @@ class FactoryQC:
         h.start('factory');self.armed=True
         h.data={'schema':1,'minutes':minutes,'docking_rounds':0,'motor_cycles':0,'probe_sets':0,'deployment_cycles':0,
                 'nozzle_target':250,'bed_target':60,'extrusion':False}
+        h.data['heater_profile']=profile
         h.data['factory_qc']=True
         h.data.update(qc_revision=3,calibration=calibration,cycle_seconds={},planning_cycle_seconds=self.profile.copy(),probe_cycles=0)
 

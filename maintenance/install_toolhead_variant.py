@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import stat
 import paused_tool_service_hooks as paused_tools
+import install_design3
 from install_panels import TOOL_CARD_RUNTIME, runtime_payload
 from patch_print_controls import prepare_extrusion_distance
 
@@ -878,6 +879,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
         if new != base:
             changes[base_path] = new.encode()
+        changes.update(install_design3.plan(home / 'KlipperScreen'))
         return changes
     auxiliary = config / 'toolhead_auxiliary.cfg'
     if variant == 'toolhead':
@@ -926,6 +928,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     base = pause_return_profile(base, variant == 'toolhead')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     for rel, edits in patches.items():
+        if install_design3.managed(rel):
+            continue  # Profile-neutral phase-1 UI is installed after hardware hooks.
         path = home / rel
         old = path.read_text(encoding='utf-8')
         if rel == 'KlipperScreen/panels/tool_prepare.py' and 'from ks_includes.lugo_tool_cards import ' in old:
@@ -961,6 +965,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     changes[index] = text.encode()
     # Unused module files/auxiliary cfg remain for rollback, but no config loads
     # them in standard mode. The Mainsail script is likewise not included.
+    changes.update(install_design3.plan(home / 'KlipperScreen'))
     changes[marker] = json.dumps({'variant': profile}).encode()
     return changes
 
@@ -1044,6 +1049,7 @@ def restore(backup):
 
 def preflight(home, variant, assets, screen_upgrade_pending=None):
     """Check package integrity and non-replaced UI before system mutations."""
+    install_design3.plan(home / 'KlipperScreen')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     json.loads((assets / 'translations.json').read_text(encoding='utf-8'))
     json.loads((assets / 'dock_retry_paths.json').read_text(encoding='utf-8'))
@@ -1085,6 +1091,8 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
         print('Variant preflight: pinned screen upgrade will run before UI checks.')
         return
     for rel, edits in patches.items():
+        if install_design3.managed(rel):
+            continue  # Profile-neutral phase-1 UI is installed after hardware hooks.
         # The common installer supplies these files before applying the variant.
         if rel in ('KlipperScreen/panels/tool_prepare.py', 'klipper/klippy/extras/fast_cancel.py',
                    'klipper/klippy/extras/lugo_tool_temperature.py'):

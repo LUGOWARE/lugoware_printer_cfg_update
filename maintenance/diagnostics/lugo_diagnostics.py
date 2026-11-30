@@ -1,5 +1,6 @@
 """Bounded, user-started appliance diagnostics. No test runs on load."""
 from .lugo_factory_qc import FactoryQC, dual_nozzle
+from .lugo_heater_profile import heater_profile
 import json
 import logging
 import math
@@ -66,6 +67,7 @@ class Diagnostics:
     def validate(self, kind, from_command=False):
         if kind not in ('heater', 'motor', 'probe', 'fan'):
             raise ValueError('Unknown diagnostic')
+        heater_profile(self.status('configfile').get('settings', {}))
         if self.active or self.printing():
             raise ValueError('Diagnostics require an idle printer')
         if not from_command and self.gcode.get_mutex().test():
@@ -230,7 +232,8 @@ class Diagnostics:
             dual = dual_nozzle(self)
             self.saved['heater'] = True
             self.data = {'reference': {'normal': 7., 'degraded': 5.}, 'schema': 2,
-                         'heater_count': 2 if dual else 1}
+                         'heater_count': 2 if dual else 1,
+                         'heater_profile': heater_profile(self.status('configfile')['settings'])}
             self.script('M104 S0\nSET_MULTI_PIN_MODE PIN=dual_hotend_heater MODE=1' if dual else 'M104 S0')
             self.heater_start = float(self.status('extruder')['temperature'])
             self.script('M104 S200')
@@ -522,7 +525,11 @@ class Diagnostics:
             self.finish('failed', 'Printer shutdown; inspect before retrying', cleanup=False)
 
     def get_status(self, eventtime):
-        return {'factory_qc_version': 3, 'active': self.active, 'kind': self.kind, 'phase': self.phase,
+        try:
+            profile = heater_profile(self.status('configfile').get('settings', {}))
+        except ValueError as exc:
+            profile = {'error': str(exc)}
+        return {'heater_profile': profile, 'factory_qc_version': 3, 'active': self.active, 'kind': self.kind, 'phase': self.phase,
                 'serial': self.serial, 'data': getattr(self, 'data', {}),
                 'elapsed': round(eventtime-self.started, 1) if self.active else 0,
                 'result': self.result, 'results': self.results,

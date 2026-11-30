@@ -10,17 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.70",
-    "date": "2026/11/29",
+    "version": "1.2.71",
+    "date": "2026/11/30",
     "notes": {
       "ko": [
-        "도킹 직후 노즐 온도의 첫 1°C 상승은 최대 40초, 전체 회복은 최대 60초까지 기다립니다."
+        "3안 UI 1차 완성본을 적용하고 5개 언어의 메뉴와 입력창을 정리했습니다.",
+        "노즐 점검과 PC QC가 실제 히터 핀 구성과 단일·이중 히터를 확인합니다."
       ],
       "en": [
-        "After docking, nozzle recovery allows up to 40 seconds for the first 1°C rise and up to 60 seconds for overall recovery."
+        "Applies the completed phase-1 Design 3 UI with menus and inputs for five languages.",
+        "Nozzle diagnostics and PC QC validate the configured pins and single/dual heater layout."
       ],
       "zh_CN": [
-        "对接后，喷嘴温度首次回升 1°C 最多等待 40 秒，整体恢复最多等待 60 秒。"
+        "应用第三方案第一阶段界面，整理五种语言的菜单和输入界面。",
+        "喷嘴检测和电脑QC核验实际引脚及单/双加热器配置。"
       ]
     }
   }

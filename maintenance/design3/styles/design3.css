@@ -1,0 +1,167 @@
+.design3-detail { background-color:#121212; padding:6px; }
+.design3-base_panel {padding:0;margin:0;}
+.design3-sidebar button label {font-size:12px;}
+.design3-sidebar button {padding:3px;min-width:0;margin:2px;}
+.design3-clock {font-size:12px;}
+.design3-detail button, .design3-keypad button {background-image:none;background-color:#303030;border:1px solid #3a3a3a;border-radius:7px;box-shadow:none;text-shadow:none;padding:7px;margin:3px;}
+.design3-detail button:active, .design3-detail button:checked,
+.design3-detail button.button_active, .design3-detail button.lugo-selected,
+.design3-detail button.horizontal_togglebuttons_active {background-color:#555555;border-color:#bcbcbc;}
+.design3-detail button:disabled {opacity:.4;}
+.design3-detail .frame-item, .design3-detail .fine-card,
+.design3-detail .diagnostic-card {background-color:#222222;border-radius:8px;padding:5px;border:0;}
+.design3-detail entry, .design3-keypad entry {background-image:none;background-color:#181818;color:#eee;border:1px solid #626262;border-radius:6px;padding:8px;}
+.design3-detail switch {background-image:none;background-color:#333333;border-radius:16px;}
+.design3-detail switch:checked {background-color:#777777;}
+.design3-detail switch slider {background-image:none;background-color:#dddddd;border-radius:16px;}
+.design3-detail progressbar trough {background-color:#333333;border-radius:4px;min-height:6px;}
+.design3-detail progressbar progress {background-color:#cccccc;border-radius:4px;min-height:6px;}
+.design3-detail scrollbar slider {background-color:#888888;min-width:5px;border-radius:4px;}
+.design3-detail .printing-info button {background-color:transparent;border:0;}
+.design3-bed_level button {font-size:15px;}
+.design3-bed_level .bed-point {background-color:alpha(#191919,.8);padding:4px;margin:3px;}
+.design3-keypad button {min-height:36px;padding:4px;}
+.design3-shutdown button {min-height:48px;}
+.design3-fine_tune .fine-card {padding:5px;}
+.design3-fine_tune button {padding:4px;margin:2px;}
+.design3-fine_tune .fine-title {font-size:18px;}
+.design3-fine_tune .fine-value {font-size:22px;}
+.design3-detail .dialog-error, .design3-detail .dialog-warning {border-color:#ad8250;}
+/* Measured design-3 home: 480 x 800, 62px navigation and 48px header. */
+.design3-home {padding:0;margin:0;background-color:#121212;}
+.design3-home button {margin:0;padding:0;min-width:0;min-height:0;border:0;box-shadow:none;background-image:none;}
+.design3-home .d3-heat {background-color:#242424;border-radius:10px;}
+.design3-home .d3-heat-heading label {font-size:12px;color:#bcbcbc;}
+.design3-home .d3-heat-value {font-size:18px;color:#eeeeee;}
+.design3-home .d3-print {background-color:#414141;border-radius:12px;}
+.design3-home .d3-print label {font-size:27px;font-weight:500;}
+.design3-home .d3-print .d3-print-arrow {font-size:24px;color:#bdbdbd;}
+.design3-home .d3-tools {background-color:#212121;border-radius:14px;}
+.design3-home button.lugo-tool-card {background-color:transparent;border:0;border-bottom:3px solid transparent;border-radius:9px;padding:0;}
+.design3-home button.lugo-tool-card.lugo-tool-mounted {background-color:#3c3c3c;border-bottom:3px solid #cccccc;}
+.design3-home .d3-tool-title {font-size:17px;font-weight:400;color:#bbbbbb;}
+.design3-home button.lugo-tool-card label.lugo-tool-temp {font-size:18px;color:#eeeeee;}
+.design3-home .d3-menu {background-color:#292929;border-radius:10px;}
+.design3-home .d3-menu label {font-size:20px;font-weight:400;}
+.design3-sidebar {background-color:#1d1d1d;border-radius:0 20px 0 0;padding:0;margin-left:0;margin-right:0;}
+.design3-sidebar button {background-image:none;background-color:transparent;box-shadow:none;border:0;border-radius:14px;padding:0;min-width:0;min-height:0;margin:0;}
+.design3-sidebar button label {font-size:12px;color:#bdbdbd;}
+.design3-sidebar button.d3-nav-active {background-color:#393939;}
+.design3-sidebar button.d3-nav-active label {color:#eeeeee;}
+.design3-sidebar .d3-clock-time {font-size:18px;}
+.design3-sidebar .d3-clock-date {font-size:12px;}
+.d3-header {background-color:#161819;border-bottom:1px solid #333333;padding:0;margin:0;}
+.d3-header label {font-size:15px;}
+.design3-detail {font-size:15px;padding:8px;}
+.design3-base_panel {padding:0;}
+.design3-detail.design3-home {padding:0;}
+.design3-detail.design3-home button {margin:0;padding:0;}
+.design3-detail button {padding:6px;margin:2px;border:0;border-radius:9px;min-width:0;min-height:0;}
+.design3-detail button label {font-size:15px;}
+.design3-detail scale highlight {background-color:#bdbdbd;}
+.d3-subheader {min-height:50px;margin:8px 10px 0 8px;}
+.d3-subheader button {min-width:0;min-height:0;margin:0;padding:0;border-radius:7px;background-color:#303030;}
+.d3-subheader .d3-subtitle {font-size:21px;font-weight:600;}
+.d3-subheader .d3-print-state {font-size:18px;font-weight:600;}
+.d3-group {background-color:#222222;border-radius:10px;padding:8px;}
+.d3-caption {font-size:12px;color:#aaaaaa;}
+.design3-job_status button {padding:4px;margin:2px;}
+.design3-job_status button label {font-size:15px;}
+.design3-job_status .printing-progress-text {font-size:23px;}
+.design3-job_status .printing-filename {font-size:15px;}
+.design3-job_status .printing-status {font-size:12px;}
+.design3-job_status .printing-thumbnail {padding:0;background-color:#242424;}
+.design3-job_status .d3-stat {background-color:transparent;}
+.design3-job_status .d3-stat label {font-size:12px;}
+.design3-job_status .d3-reading,
+.design3-job_status .d3-temperature-reading label,
+.design3-job_status .d3-stat label {font-size:15px;}
+.design3-job_status .d3-temperature-reading {padding:0;margin:0;}
+.design3-job_status .d3-print-band {background-color:#222222;border-radius:8px;padding:4px 8px;}
+.design3-job_status .d3-print-phase {background-color:#222222;border-radius:8px;padding:4px 8px;}
+.design3-job_status .d3-print-progress,
+.design3-job_status .d3-print-progress trough,
+.design3-job_status .d3-print-progress progress {margin:0;padding:0;min-height:9px;}
+.design3-keypad button {min-height:36px;border:0;border-radius:8px;padding:4px;margin:2px;}
+.design3-keypad button label {font-size:18px;}
+.d3-position-keypad entry {margin:2px;min-width:0;min-height:42px;}
+.d3-position-keypad .design3-keypad button {min-height:48px;}
+.d3-position-value {font-size:28px;}
+.d3-z-value {font-size:20px;}
+.design3-detail .numpad button {font-size:18px;}
+.design3-move button {min-height:0;padding:4px;margin:2px;}
+.design3-move button label {font-size:15px;}
+.design3-extrude button {padding:4px;margin:2px;}
+.design3-gcodes .print-filename {font-size:15px;}
+.design3-gcodes .print-info {font-size:12px;}
+.design3-detail .d3-temperature-readout {background-color:transparent;padding:0;margin:0;}
+.design3-detail .d3-temperature-readout label {font-size:17px;}
+.design3-network .d3-network-name {font-size:15px;}
+.design3-network .d3-network-info {font-size:12px;}
+.design3-home .lugo-tool-popup button {background-color:#353535;border-radius:8px;padding:8px;}
+.design3-tool_temperature .lugo-temperature-info label {font-size:12px;}
+.design3-tool_temperature button label {font-size:12px;}
+.design3-system .system-card {background-color:#222222;border-radius:10px;padding:9px;}
+.design3-system .system-card label {font-size:15px;}
+.design3-system .system-card .system-heading {font-size:17px;}
+.design3-system .system-card .system-core {font-size:12px;}
+.design3-system .system-card progressbar trough,.design3-system .system-card progressbar progress {min-height:6px;}
+
+.design3-job_status .d3-job-state {font-size:19px;}
+.design3-job_status .d3-exclude-overlay {background-color:#3c3c3c;border:1px solid #777777;border-radius:7px;}
+
+.d3-print-header-lock label {font-size:12px;}
+
+.design3-tool_temperature .d3-group {padding:6px;}
+
+.d3-subheader button.d3-print-header-lock {border-radius:6px;padding:3px 8px;margin:0;background-color:#303030;}
+
+.design3-tool_temperature .d3-group button label {font-size:15px;}
+.design3-tool_temperature .design3-keypad button label {font-size:18px;}
+
+.design3-move .d3-home-xy label {font-size:15px;}
+.design3-timezone button {margin:0;padding:8px 12px;}
+
+.d3-subheader.d3-print-tight {min-height:46px;margin-top:10px;margin-bottom:0;}
+
+.design3-exclude button.d3-object-selected {box-shadow:inset 0 0 0 2px #ffda4c;}
+
+/* Keep all four temperature readings on one line at the 12px floor. */
+.design3-tool_temperature .d3-group {padding:6px;}
+.design3-diagnostics .diagnostic-card {padding:7px;}
+.design3-diagnostics .diagnostic-card button {padding:4px;min-height:24px;}
+.design3-diagnostics progressbar trough,.design3-diagnostics progressbar progress {min-height:10px;}
+
+.design3-diagnostics .diagnostic-card label {font-size:13px;}
+.design3-diagnostics .diagnostic-card button label {font-size:13px;}
+
+/* Four tool values retain both temperatures on a single readable line. */
+.design3-tool_temperature .d3-group {padding:4px;}
+.design3-tool_temperature .d3-group button {padding:0; margin:0;}
+.design3-tool_temperature .d3-group button label {padding:0; margin:0; font-size:13px;}
+
+/* Shared spacing and readable controls, 2026-11-30. */
+.design3-home.d3-standard-home .d3-heat-value {font-size:20px;}
+.design3-detail button label {font-size:17px;}
+.design3-detail.design3-job_status button label {font-size:15px;}
+.design3-detail.design3-tool_temperature .d3-group button label {font-size:13px;}
+.design3-detail .design3-keypad button label {font-size:18px;}
+.design3-keypad {padding:0;margin:0;}
+.design3-keypad button {padding:4px;margin:0;border-radius:7px;}
+.design3-keypad entry {margin:0;}
+.design3-keyboard {padding:0;margin-top:8px;}
+.design3-keyboard button {padding:2px;margin:0;border-radius:6px;min-height:0;min-width:0;}
+.design3-keyboard button label {font-size:16px;}
+.design3-diagnostics progressbar trough,.design3-diagnostics progressbar progress {min-height:14px;}
+.design3-diagnostics .diagnostic-card button label {font-size:15px;}
+.design3-settings .frame-item label,.design3-timezone button label {font-size:17px;font-weight:400;}
+
+/* Requested menu typography: 20px, with per-label fit for long translations. */
+.design3-design3_hub button label,
+.design3-design3_calibration button label,
+.design3-design3_print_menu button label,
+.design3-settings .frame-item label,
+.design3-timezone button label {font-size:20px;font-weight:400;}
+
+/* Inset the selected home background from the sidebar top edge. */
+.design3-sidebar {padding-top:6px;}
