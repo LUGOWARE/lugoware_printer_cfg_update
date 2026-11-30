@@ -805,9 +805,12 @@ NOZZLE_DOCK_MONITOR = '''        if self.heater_name == 'extruder' and target > 
                     return self.heater_fault()
                 if dock_ok is True:
                     self.approaching_target = self.starting_approach = False
+                    self.error = 0.
                     self.last_target = target
                     return eventtime + 1.
 '''
+PREVIOUS_NOZZLE_DOCK_MONITOR = NOZZLE_DOCK_MONITOR.replace(
+    '                    self.error = 0.\n', '', 1)
 LEGACY_NOZZLE_DOCK_MONITOR = '''        deferred = False
         if (self.heater_name == 'extruder' and target > 0.
                 and temp < target - self.hysteresis
@@ -828,7 +831,7 @@ LEGACY_NOZZLE_DOCK_MONITOR = '''        deferred = False
 
 def patch_nozzle_verifier(source, enabled):
     # Migrate the previous device-only patch without altering unrelated checks.
-    source = source.replace(NOZZLE_DOCK_MONITOR, '')
+    source = source.replace(NOZZLE_DOCK_MONITOR, '').replace(PREVIOUS_NOZZLE_DOCK_MONITOR, '')
     if LEGACY_NOZZLE_DOCK_MONITOR in source:
         source = source.replace(LEGACY_NOZZLE_DOCK_MONITOR, '')
         source = source.replace('        self.dock_hold_deferred = False\n', '')

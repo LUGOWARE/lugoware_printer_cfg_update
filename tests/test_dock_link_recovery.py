@@ -46,29 +46,40 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.failed = False
         a.valid_samples = 9
         self.nozzle.get_temp = lambda now: (201.5, 230.)
+        self.fast.phase = 'docking'
         a.source.get_status = lambda now: {'state': 'connected'}
-        a.context = lambda now: (0, 'printing', 'test.gcode', False)
+        a.context = lambda now: (1, 'printing', 'test.gcode', False)
+        a.printer.lookup_object = lambda name, *_: (
+            self.fast if name == 'fast_cancel' else NS(get_heater=lambda: self.nozzle))
         a.dock_open_until = None
-        a.begin_nozzle_dock_recovery(0.)
-        for tick, temp in enumerate([201.5, 203., 195., 190., 186., 182.] + [181.5] * 9
-                                    + [182.8, 183.7, 185., 186., 188.]):
-            self.assertIs(a.nozzle_dock_heating_ok(tick, temp, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(30., 189.5, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(39., 189.5, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(40., 189.5, 230., 205.), False)
-        self.assertIsNone(a.nozzle_dock_heating_ok(40.5, 189.5, 230., 205.))
-        a.begin_nozzle_dock_recovery(30.)
-        self.assertIs(a.nozzle_dock_heating_ok(31., 195., 230., 205.), True)
-        self.assertIsNone(a.nozzle_dock_heating_ok(37., 205., 230., 205.))
-        self.assertIsNone(a.nozzle_dock_recovery)
-        a.begin_nozzle_dock_recovery(40.)
-        self.assertIs(a.nozzle_dock_heating_ok(41., 195., 230., 205.), True)
+
+        a.begin_nozzle_dock_recovery(0., 225.)
+        self.assertIs(a.nozzle_dock_heating_ok(1., 195., 230., 205.), True)
         self.assertIs(a.nozzle_dock_heating_ok(79., 195., 230., 205.), True)
         self.assertIs(a.nozzle_dock_heating_ok(80., 195., 230., 205.), False)
-        a.begin_nozzle_dock_recovery(70.)
-        for i in range(60):
-            self.assertIs(a.nozzle_dock_heating_ok(70.+i, 181.+.35*i, 230., 205.), True)
-        self.assertIs(a.nozzle_dock_heating_ok(130., 202., 230., 205.), False)
+
+        a.begin_nozzle_dock_recovery(0., 225.)
+        self.assertIs(a.nozzle_dock_heating_ok(1., 195., 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(25., 196., 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(34., 196., 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(35., 196., 230., 205.), False)
+
+        a.begin_nozzle_dock_recovery(0., 225.)
+        a.dock_stage = 'prime'
+        self.fast.phase = 'priming'
+        self.assertIs(a.nozzle_dock_heating_ok(1., 190., 225., 200.), True)
+        a.dock_stage = None
+        self.fast.phase = 'docked'
+        self.assertIs(a.nozzle_dock_heating_ok(3., 193., 225., 200.), True)
+        self.assertIsNone(a.nozzle_dock_heating_ok(7., 200., 225., 200.))
+        self.assertIsNone(a.nozzle_dock_recovery)
+
+        a.dock_stage = 'preheat'
+        self.fast.phase = 'docking'
+        a.begin_nozzle_dock_recovery(0., 225.)
+        for second in range(100):
+            self.assertIs(a.nozzle_dock_heating_ok(second, 181. + .15 * second, 230., 205.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(100., 196., 230., 205.), False)
 
     def test_two_retries_then_park_and_pause(self):
         for _ in range(2):

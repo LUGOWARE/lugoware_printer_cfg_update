@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.71",
+    "version": "1.2.72",
     "date": "2026/11/30",
     "notes": {
       "ko": [
-        "3안 UI 1차 완성본을 적용하고 5개 언어의 메뉴와 입력창을 정리했습니다.",
-        "노즐 점검과 PC QC가 실제 히터 핀 구성과 단일·이중 히터를 확인합니다."
+        "M5P 툴헤드 보조 1·2에서 프라임 이후에도 노즐 온도 회복을 감시합니다. 첫 1°C 상승은 80초, 전체 회복은 최대 100초입니다."
       ],
       "en": [
-        "Applies the completed phase-1 Design 3 UI with menus and inputs for five languages.",
-        "Nozzle diagnostics and PC QC validate the configured pins and single/dual heater layout."
+        "M5P auxiliary profiles 1 and 2 monitor nozzle recovery through priming. The first 1°C rise has an 80-second limit and recovery has a 100-second limit."
       ],
       "zh_CN": [
-        "应用第三方案第一阶段界面，整理五种语言的菜单和输入界面。",
-        "喷嘴检测和电脑QC核验实际引脚及单/双加热器配置。"
+        "M5P 辅助工具头 1、2 版在预挤出后继续监测喷嘴温度恢复。首次升温 1°C 的时限为 80 秒，总恢复时限为 100 秒。"
       ]
     }
   }

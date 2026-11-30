@@ -257,11 +257,16 @@ class DetachableHeaterSensor:
             return False
         return True
 
-    def begin_nozzle_dock_recovery(self, now):
+    def begin_nozzle_dock_recovery(self, now, slicer_target):
         self.nozzle_dock_recovery = None
         if self.dock_stage != 'preheat' or self.dock_open_until is not None or self.valid_samples < 9:
             return
         if self.source.get_status(now)['state'] != 'connected':
+            return
+        fast = self.printer.lookup_object('fast_cancel', None)
+        _, state, filename, blocked = self.context(now)
+        if (blocked or state != 'printing' or not filename or not fast
+                or fast.slot not in range(4)):
             return
         nozzle = self.printer.lookup_object('extruder').get_heater()
         temp, target = nozzle.get_temp(now)
@@ -270,24 +275,41 @@ class DetachableHeaterSensor:
         self.nozzle_dock_recovery = {
             'start': now, 'target': target, 'low': temp, 'peak': None,
             'last_gain': now, 'below_range': False,
+            'slicer_target': slicer_target, 'slot': fast.slot, 'file': filename,
         }
 
     def nozzle_dock_heating_ok(self, now, temp, target, lower):
         window = getattr(self, 'nozzle_dock_recovery', None)
         if window is None:
             return None
-        if (self.failed or self.dock_stage != 'preheat' or self.dock_open_until is not None
-                or self.valid_samples < 9 or target != window['target']
+        if (self.failed or self.dock_open_until is not None or self.valid_samples < 9
                 or not math.isfinite(temp) or temp <= 0.):
             self.nozzle_dock_recovery = None
             return None
-        _, print_state, _, blocked = self.context(now)
-        if blocked or print_state != 'printing' or self.source.get_status(now)['state'] != 'connected':
+        tool, print_state, filename, blocked = self.context(now)
+        fast = self.printer.lookup_object('fast_cancel', None)
+        if (blocked or print_state != 'printing' or filename != window['file']
+                or not fast or fast.slot != window['slot']
+                or fast.phase not in ('docking', 'priming', 'docked')
+                or (fast.phase == 'docked' and tool != window['slot'])
+                or self.source.get_status(now)['state'] != 'connected'):
             self.nozzle_dock_recovery = None
             return None
-        recovery_timeout = 60.
+        if target != window['target']:
+            # The dock macro lowers the temporary nozzle setpoint to the
+            # slicer target during prime. Keep the original recovery clock.
+            if not math.isclose(target, window['slicer_target'], abs_tol=.01):
+                self.nozzle_dock_recovery = None
+                return None
+            window['target'] = target
+        elapsed = now - window['start']
+        recovery_timeout = 100.
         if temp >= lower:
-            if window['below_range'] or now - window['start'] >= recovery_timeout:
+            if window['below_range']:
+                logging.info('Nozzle dock recovery reached %.1f/%.1fC (lower %.1fC) after %.1fs',
+                             temp, target, lower, elapsed)
+                self.nozzle_dock_recovery = None
+            elif elapsed >= recovery_timeout:
                 self.nozzle_dock_recovery = None
             return None
         if not window['below_range']:
@@ -295,8 +317,7 @@ class DetachableHeaterSensor:
         window['below_range'] = True
         # Track the trough during the cooling transition, then require
         # new gains above the recovery peak so oscillation cannot reset the timer.
-        elapsed = now - window['start']
-        first_gain_timeout = 40.
+        first_gain_timeout = 80.
         if elapsed < first_gain_timeout and temp < window['low']:
             window['low'] = temp
             window['peak'] = None
@@ -307,9 +328,9 @@ class DetachableHeaterSensor:
         elif temp >= window['peak'] + 1.:
             window['peak'] = temp
             window['last_gain'] = now
-        fault = (temp < target - 80. or elapsed >= recovery_timeout
-                 or (elapsed >= first_gain_timeout
-                     and (window['peak'] is None or now - window['last_gain'] >= 10.)))
+        stalled = (elapsed >= first_gain_timeout if window['peak'] is None
+                   else now - window['last_gain'] >= 10.)
+        fault = temp < target - 80. or elapsed >= recovery_timeout or stalled
         if fault:
             self.nozzle_dock_recovery = None
             logging.warning('Nozzle dock recovery failed at %.1f/%.1fC after %.1fs; trough %.1fC',
@@ -332,7 +353,7 @@ class DetachableHeaterSensor:
         self.dock_target = target
         self.dock_deadline = self.source.reactor.monotonic() + 5.
         self.dock_pending = bool(target)
-        self.begin_nozzle_dock_recovery(self.source.reactor.monotonic())
+        self.begin_nozzle_dock_recovery(self.source.reactor.monotonic(), target)
 
     def wait_for_prime(self, gcmd):
         target = gcmd.get_float('TARGET', above=30., maxval=self.maximum)
@@ -603,7 +624,7 @@ class DetachableHeaterSensor:
                 nozzle.set_temp(nozzle_target)
                 self.heater.set_temp(target)
                 if not after_prime and target > 0.:
-                    self.begin_nozzle_dock_recovery(reactor.monotonic())
+                    self.begin_nozzle_dock_recovery(reactor.monotonic(), target)
                 return True
             if after_prime:
                 break
@@ -711,6 +732,7 @@ class DetachableHeaterSensor:
         return False
 
     def park_off(self, gcmd):
+        self.nozzle_dock_recovery = None
         if self.dock_exit is not None:
             # A following toolchange may be parsed before its preceding exit ran.
             self.printer.lookup_object('toolhead').wait_moves()
