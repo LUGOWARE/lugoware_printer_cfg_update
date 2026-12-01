@@ -70,6 +70,53 @@ class Tests(unittest.TestCase):
  def test_idle_detach(self):
   self.h.set_temp(0);self.h.last_pwm_value=0;self.detach();self.reconnect();self.assertEqual(self.h.target_temp,0);self.assertFalse(self.shutdown)
 
+ def manual_detach_candidate(self):
+  self.a.manual_controls = (self.a.nozzle_heater.control, self.h.control)
+  self.a.sample(self.now, 'connected', -3.265)
+
+ def test_manual_cold_sample_followed_by_open_circuit(self):
+  self.manual_detach_candidate()
+  self.assertEqual((self.h.target_temp, self.h.last_pwm_value), (0, 0))
+  self.assertEqual(self.h.get_status(self.now)['sensor_state'], 'checking')
+  self.assertIsNone(self.a.reconnect)
+  self.now += .2
+  self.detach()
+  self.assertFalse(self.shutdown)
+  self.assertEqual(self.h.get_status(self.now)['sensor_state'], 'disconnected')
+  self.a.source.sync_manual_preheat = False
+  self.reconnect()
+  self.assertEqual(self.h.target_temp, 200)
+
+ def test_unconfirmed_detachment_stays_off_and_faults(self):
+  self.manual_detach_candidate()
+  self.now += .2
+  self.a.sample(self.now, 'connected', 25)
+  self.assertEqual((self.a.valid_samples, self.h.target_temp), (0, 0))
+  self.now += .4
+  self.a.watchdog(self.now)
+  self.assertIn('without confirmed detachment', self.shutdown[0])
+
+ def test_manual_detach_window_does_not_mask_short_or_overheat(self):
+  for state, temperature in (('short_circuit', None), ('connected', 301)):
+   with self.subTest(state=state, temperature=temperature):
+    self.setUp()
+    self.manual_detach_candidate()
+    self.a.sample(self.now + .1, state, temperature)
+    self.assertTrue(self.shutdown)
+
+ def test_print_cold_sample_retains_shutdown(self):
+  self.print_state = 'printing'
+  self.manual_detach_candidate()
+  self.assertTrue(self.shutdown)
+
+ def test_manual_off_during_confirmation_prevents_reheat(self):
+  self.manual_detach_candidate()
+  self.h.set_temp(0)
+  self.detach()
+  self.a.source.sync_manual_preheat = False
+  self.reconnect()
+  self.assertEqual(self.h.target_temp, 0)
+
  def test_prime_uses_configured_margin_and_timeout(self):
   self.h.set_temp(230)
   self.cancel.stop_wait = lambda: False
