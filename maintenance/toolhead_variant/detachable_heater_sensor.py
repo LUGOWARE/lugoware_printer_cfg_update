@@ -407,6 +407,15 @@ class DetachableHeaterSensor:
                 raise gcmd.error('Toolhead heating target changed before prime')
             if now >= deadline:
                 if getattr(self, 'dock_stage', None) == 'preheat' and fast_cancel:
+                    if self.dock_retries < 2 and self.wait_dock_link(fast_cancel, 'connected'):
+                        logging.info('Toolhead preheat timed out; attempting redock %d/2',
+                                     self.dock_retries + 1)
+                        if not self.recover_dock(gcmd, fast_cancel, target, after_prime=False):
+                            return
+                        now = reactor.monotonic()
+                        deadline = now + self.source.prime_timeout
+                        connected = False
+                        continue
                     self.pause_at_dock(gcmd, fast_cancel, 'Toolhead preheat timed out; print paused')
                     return
                 self.dock_stage = None

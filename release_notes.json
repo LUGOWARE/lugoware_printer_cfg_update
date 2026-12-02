@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.76",
-    "date": "2026/12/01",
+    "version": "1.2.77",
+    "date": "2026/12/02",
     "notes": {
       "ko": [
-        "툴헤드 보조 1·2에서 수동 예열 중 툴을 분리하면 보조 히터를 즉시 끄고, 센서 분리가 확인되면 오류 없이 미부착으로 표시합니다."
+        "도킹 후 프라임 예열 시간이 초과되면 툴헤드 보조 1·2에서 안전 조건을 확인한 뒤 최대 두 번 재도킹합니다. 복구 일시정지 상태에서 터치스크린의 재개 버튼이 툴 거치 확인창을 엽니다."
       ],
       "en": [
-        "On auxiliary toolhead profiles 1 and 2, turn off the auxiliary heater immediately when the tool is removed during manual preheat and report detachment without an error once the sensor confirms separation."
+        "On auxiliary profiles 1 and 2, retry docking up to twice after a prime preheat timeout when safety checks pass. Resume on the touchscreen opens the tool parking confirmation for a recoverable pause."
       ],
       "zh_CN": [
-        "辅助工具头 1、2 版在手动预热中取下工具头时立即关闭辅助加热器，确认传感器断开后显示未安装且不报错。"
+        "辅助工具头 1、2 版在预挤出加热超时后，通过安全检查时最多重新停靠两次。对可恢复的暂停，在触摸屏点击继续会打开工具归位确认。"
       ]
     }
   }

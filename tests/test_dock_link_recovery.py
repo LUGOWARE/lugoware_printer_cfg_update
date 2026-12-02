@@ -16,7 +16,8 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.fast = NS(slot=1, requested=False, cleaning=False)
         self.time = 10.
         self.trace = []
-        a.printer = NS(lookup_object=lambda name: NS(get_heater=lambda: self.nozzle),
+        a.printer = NS(lookup_object=lambda name, default=None: (
+            NS(get_heater=lambda: self.nozzle) if name == 'extruder' else default),
                        is_shutdown=lambda: False)
         a.source = NS(reactor=NS(monotonic=lambda: self.time, pause=self.pause),
                       gcode=NS(error=ValueError, respond_info=Mock(),
@@ -24,6 +25,8 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.heater = NS(set_temp=Mock())
         a.dock_open_until = 15.
         a.dock_stage = 'preheat'
+        a.manual_detach = None
+        a.context = Mock(return_value=(1, 'printing', 'file.gcode', False))
         a.valid_samples = 0  # Attachment sampling is mocked in retry flow tests.
         a.dock_retries = 0
         a.prime_incomplete = False

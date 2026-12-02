@@ -1,4 +1,5 @@
 import importlib.util, unittest
+from unittest.mock import Mock
 from types import SimpleNamespace as N
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('adapter',Path(__file__).resolve().parents[1]/'maintenance/toolhead_variant/detachable_heater_sensor.py')
@@ -160,6 +161,29 @@ class Tests(unittest.TestCase):
    self.a.wait_for_prime(gcmd)
   self.assertEqual(pauses[-1] - self.now, 40.)
   self.assertEqual(self.h.target_temp, 0.)
+
+ def test_dock_prime_timeout_shares_two_retry_budget(self):
+  self.a.source.prime_timeout = 1.
+  self.a.source.prime_temperature_margin = 5.
+  self.a.dock_stage = 'preheat'
+  self.a.source.get_status = lambda now: {'state': 'connected', 'temperature': 181.}
+  self.cancel.stop_wait = lambda: False
+  self.a.wait_dock_link = Mock(return_value=True)
+  self.a.pause_at_dock = Mock()
+  retry_times = []
+  def redock(*args, **kwargs):
+   retry_times.append(self.now)
+   self.a.dock_retries += 1
+   return True
+  def pause(until):
+   self.now = until
+   return until
+  self.a.source.reactor.pause = pause
+  self.a.recover_dock = redock
+  self.a.wait_for_prime(N(get_float=lambda *args, **kwargs: 200., error=RuntimeError))
+  self.assertEqual(retry_times, [11., 12.])
+  self.assertEqual(self.now, 13.)
+  self.a.pause_at_dock.assert_called_once()
 
 if __name__=='__main__':unittest.main(verbosity=2)
 
