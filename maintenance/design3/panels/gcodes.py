@@ -405,7 +405,7 @@ class Panel(ScreenPanel):
             Gtk.Orientation.VERTICAL if self._screen.vertical_mode else Gtk.Orientation.HORIZONTAL
         )
         inside_box = Gtk.Box(orientation=orientation, vexpand=True)
-        inside_box.set_spacing(18)
+        inside_box.set_spacing(8)
 
         if self._screen.vertical_mode:
             width = self._screen.width * 0.9
@@ -442,7 +442,7 @@ class Panel(ScreenPanel):
             card.pack_start(child, False, True, 0)
             return card
         info_box.remove(fileinfo)
-        info_box.set_spacing(18)
+        info_box.set_spacing(8)
         info_box.pack_start(information_card(build_table(fileinfo_data)), False, True, 0)
         metadata_card = information_card(fileinfo)
         info_box.pack_start(metadata_card, False, True, 0)
@@ -473,7 +473,7 @@ class Panel(ScreenPanel):
         from ks_includes.print_controls import text, install_style
         install_style()
         options_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        options_box.set_margin_top(18)
+        options_box.set_margin_top(8)
         mesh_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8,
                            hexpand=True, valign=Gtk.Align.CENTER)
         mesh_row.get_style_context().add_class('d3-file-info-card')

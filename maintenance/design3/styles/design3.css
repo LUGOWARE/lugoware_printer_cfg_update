@@ -202,5 +202,5 @@
 .d3-file-mesh-card switch slider {min-width:26px; min-height:26px;}
 
 /* Transfer 5px from preview to metadata cards: 2 + 2 + 1. */
-.d3-file-info-card:not(.d3-file-mesh-card) {padding-bottom:6px;}
-.d3-file-info-card.d3-file-mesh-card {padding-bottom:5px;}
+.d3-file-info-card:not(.d3-file-mesh-card) {padding-top:6px; padding-bottom:8px;}
+.d3-file-info-card.d3-file-mesh-card {padding-top:6px; padding-bottom:7px;}

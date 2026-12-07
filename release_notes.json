@@ -10,18 +10,21 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.91",
+    "version": "1.2.92",
     "date": "2026/12/07",
     "notes": {
       "ko": [
+        "출력 준비창의 썸네일·필라멘트·파일정보·베드 메쉬 사이 간격을 8px로 줄이고, 세 정보칸 높이를 각각 4px 늘렸습니다. 기존 UI 수정과 최신 펌웨어 변경을 유지합니다.",
         "툴헤드 보조 1·2의 도킹 검사 전 보조 가열을 차단하고, 파킹 중 노즐은 다음 소재의 목표 온도를 사용합니다.",
         "툴헤드 보조 1·2에서 같은 출력의 복구를 다시 시도할 때 최초 출력 Z와 확인된 여유 높이를 재사용합니다."
       ],
       "en": [
+        "Set print preparation gaps to 8px and increase each of the three information cards by 4px. Preserve previous UI fixes and the latest firmware changes.",
         "On both auxiliary-heater profiles, hold auxiliary heat until the dock check passes and use the next material's nozzle target during parking.",
         "On both auxiliary-heater profiles, reuse the original print Z and verified clearance height when retrying recovery for the same print."
       ],
       "zh_CN": [
+        "打印准备界面各区域间距缩至8px，三个信息区域高度各增加4px，保留此前界面修正和最新固件更新。",
         "两种工具头辅助加热配置均在停靠检查通过后才启动辅助加热，归位时喷嘴使用下一种材料的目标温度。",
         "两种工具头辅助加热配置均在同一打印任务的重复恢复中沿用原始打印 Z 和已验证的安全高度。"
       ]
