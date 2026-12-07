@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.83",
+    "version": "1.2.84",
     "date": "2026/12/07",
     "notes": {
       "ko": [
-        "툴헤드 보조 1에서 노즐 듀티 가드의 경고 기준을 60초에서 90초로 늘렸습니다. 긴급정지 기준은 120초를 유지합니다."
+        "타임랩스 프레임 매크로의 반복 안내를 기본으로 숨깁니다."
       ],
       "en": [
-        "Auxiliary profile 1 warns after 90 seconds of sustained nozzle duty guard conditions. The 120-second emergency stop threshold stays in place."
+        "Hide repetitive notices from the timelapse frame macro by default."
       ],
       "zh_CN": [
-        "辅助工具头 1 版的喷嘴加热占空比警告阈值从 60 秒延长到 90 秒，紧急停机阈值保持 120 秒。"
+        "默认隐藏延时摄影逐帧宏的重复提示。"
       ]
     }
   }
