@@ -92,8 +92,8 @@
 .design3-move button {min-height:0;padding:4px;margin:2px;}
 .design3-move button label {font-size:15px;}
 .design3-extrude button {padding:4px;margin:2px;}
-.design3-gcodes .print-filename {font-size:15px;}
-.design3-gcodes .print-info {font-size:12px;}
+.design3-gcodes .print-filename {font-size:17.5px;}
+.design3-gcodes .print-info {font-size:15px;}
 .design3-detail .d3-temperature-readout {background-color:transparent;padding:0;margin:0;}
 .design3-detail .d3-temperature-readout label {font-size:17px;}
 .design3-network .d3-network-name {font-size:15px;}
