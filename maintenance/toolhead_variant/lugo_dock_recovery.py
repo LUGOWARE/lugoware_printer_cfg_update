@@ -33,6 +33,8 @@ class DockRecovery:
             self.candidate = (depth, int(dock[1]), line)
 
     def begin_hold(self, slot, returned=False):
+        if self.recovering_print():
+            return
         now = self.reactor.monotonic()
         position = tuple(self.printer.lookup_object('toolhead').get_status(now)['position'][:3])
         move = self.printer.lookup_object('gcode_move').get_status(now)
@@ -115,6 +117,10 @@ class DockRecovery:
                     and self.fast.slot == record['slot']
                     and sd.current_file is record['file']
                     and sd.file_position == record['offset'] and not sd.is_active())
+
+    def recovering_print(self):
+        return (self.recovering and self.record is not None
+                and self.record.get('kind') == 'print')
 
     def heaters(self):
         return (self.printer.lookup_object('extruder').get_heater(),
@@ -320,7 +326,8 @@ class DockRecovery:
 
     def resume_print(self, gcmd, record):
         self.require_empty(gcmd, record)
-        self.check_print_pose(gcmd, record['xyz'], record['position'])
+        start_xyz, start_position = record.get('retry_pose', (record['xyz'], record['position']))
+        self.check_print_pose(gcmd, start_xyz, start_position)
         run = self.gcode.run_script_from_command
         temps = self.printer.lookup_object('lugo_tool_temperature')
         mover = self.printer.lookup_object('gcode_move')
@@ -328,13 +335,21 @@ class DockRecovery:
         nozzle_target, auxiliary_target = record['targets']
         x, y, z = record['xyz']
         safe_z = z + 5.
+        can_retry = True
         self.recovering = True
         temps.depth += 1
         temps.changing += 1
         try:
-            run('G1 Z%.9f F1000\nM400' % safe_z)
+            if abs(start_xyz[2] - safe_z) > .1:
+                run('G1 Z%.9f F1000\nM400' % safe_z)
             self.require_empty(gcmd, record)
-            self.check_print_pose(gcmd, (x, y, safe_z))
+            self.check_print_pose(gcmd, (*start_xyz[:2], safe_z))
+            for retreat in record.get('retry_retreat', ()):
+                run(retreat + '\nM400')
+                self.require_empty(gcmd, record)
+                self.check_print_pose(gcmd)
+                if abs(mover.get_status(self.reactor.monotonic())['gcode_position'][2] - safe_z) > .1:
+                    raise gcmd.error('Safe Z height changed during dock retreat.')
             self.home_xy()
             self.require_empty(gcmd, record)
             self.check_print_pose(gcmd)
@@ -359,6 +374,8 @@ class DockRecovery:
             self.check_print_pose(gcmd, record['xyz'], record['position'])
             speed = tool['tc_deretract_speed'] or tool['toolchange_retract_speed']
             length = tool['toolchange_retract'] + tool['tc_deretract_extra']
+            # Never repeat extrusion when we cannot tell whether it completed.
+            can_retry = False
             run('M83\nG1 E%.9f F%.9f\nM400' % (length, speed * 60.))
             self.require_redocked(gcmd, record)
             mover.saved_states['PAUSE_STATE'] = record['pause_state']
@@ -371,12 +388,49 @@ class DockRecovery:
                 auxiliary.set_temp(0.)
                 self.fast.phase = 'dock_sensor_hold'
                 self.fast.critical = True
+                if can_retry and self.save_print_retry_pose(gcmd, record, safe_z):
+                    self.record = record
             logging.exception('Toolhead print recovery stopped')
             raise
         finally:
             temps.depth -= 1
             temps.changing -= 1
             self.recovering = False
+
+    def save_print_retry_pose(self, gcmd, record, safe_z):
+        try:
+            self.require_hold(gcmd, record)
+            self.gcode.run_script_from_command('M400')
+            self.require_hold(gcmd, record)
+            self.check_print_pose(gcmd)
+        except self.gcode.error:
+            return False
+        now = self.reactor.monotonic()
+        head = self.printer.lookup_object('toolhead').get_status(now)
+        move = self.printer.lookup_object('gcode_move').get_status(now)
+        xyz = tuple(move['gcode_position'][:3])
+        if (abs(xyz[2] - safe_z) > .1 and
+                any(abs(a - b) > .1 for a, b in zip(xyz, record['xyz']))):
+            return False
+        route = self.printer.lookup_object(
+            'gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (record['slot'] + 1), None)
+        if route is None:
+            return False
+        route = route.get_status(now)
+        _, release_x, clear_x = route['retry_exit']
+        retreat = ()
+        if xyz[0] > clear_x + .1:
+            if abs(xyz[0] - route['retry_x']) > .1 or abs(xyz[1] - route['retry_y']) > .1:
+                return False
+            retreat = ('G1 X%g F700' % release_x, 'G1 X%g F1800' % clear_x)
+        record['retry_pose'] = (xyz, tuple(head['position'][:3]))
+        record['retry_retreat'] = retreat
+        self.sequence += 1
+        record['id'] = self.sequence
+        self.fast.slot = record['slot']
+        logging.info('Toolhead print recovery paused again: offset=%s print_xyz=%s retry_xyz=%s',
+                     record['offset'], record['xyz'], xyz)
+        return True
 
     def require_empty_carriage_for_dock(self, gcmd, record):
         self.require_hold(gcmd, record)

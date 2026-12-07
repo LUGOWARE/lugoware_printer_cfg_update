@@ -16,6 +16,7 @@ class DetachableHeaterSensor:
         self.dock_pending = False
         self.reconnect = None
         self.manual_detach = None
+        self.dock_checked_slot = None
         self.manual_controls = None
         self.manual_targets = None
         self.manual_parked = False
@@ -62,6 +63,8 @@ class DetachableHeaterSensor:
             if not degrees:
                 self.dock_pending = False
             if degrees:
+                if self.preheat_dock_unchecked():
+                    return
                 status = self.source.get_status(self.source.reactor.monotonic())
                 if self.failed or status['state'] != 'connected' or self.valid_samples < 9:
                     raise self.printer.command_error('Toolhead sensor is not connected; heating blocked')
@@ -71,6 +74,8 @@ class DetachableHeaterSensor:
             if not degrees and self.manual_detach is not None:
                 deadline, _, context = self.manual_detach
                 self.manual_detach = (deadline, 0., context)
+            if degrees and self.preheat_dock_unchecked():
+                return
             if degrees and (self.failed or self.valid_samples < 9 or self.source.get_status(
                     self.source.reactor.monotonic())['state'] != 'connected'):
                 self.fault('Sensor unavailable during heater control')
@@ -89,15 +94,23 @@ class DetachableHeaterSensor:
         heater.alter_target = guarded_alter_target
         heater.get_status = status
 
+    def preheat_dock_unchecked(self):
+        fast = self.printer.lookup_object('fast_cancel', None)
+        return (fast is not None and fast.phase == 'docking'
+                and fast.slot != self.dock_checked_slot)
+
     def check_dock_before_heat(self, gcmd):
         fast = self.printer.lookup_object('fast_cancel')
         self.dock_retries = 0
         self.prime_incomplete = False
         if fast.phase != 'docking' or fast.slot not in range(4):
             raise gcmd.error('Dock sensor check requires an active dock slot')
+        self.dock_checked_slot = None
+        self.dock_pending = False
+        self.reconnect = None
         if self.heater.target_temp or self.heater.last_pwm_value:
-            self.fault('Auxiliary heater still active during preheat dock check')
-            raise gcmd.error('Unsafe heater state before dock check')
+            logging.warning('Auxiliary heater active before dock validation; switching it off')
+            self.wait_aux_output_off()
         reactor = self.source.reactor
         for attempt in range(3):
             if self.failed or self.printer.is_shutdown():
@@ -108,10 +121,12 @@ class DetachableHeaterSensor:
             status = self.source.get_status(reactor.monotonic())
             temp = status['temperature']
             if status['state'] == 'connected' and temp is not None and self.minimum <= temp <= self.maximum and self.valid_samples >= 9:
+                self.dock_checked_slot = fast.slot
                 return
             if status['state'] == 'disconnected' and self.context(reactor.monotonic())[1] == 'printing':
                 self.dock_open_until = reactor.monotonic() + 5.
-                self.recover_dock(gcmd, fast, 0., after_prime=False)
+                if self.recover_dock(gcmd, fast, 0., after_prime=False):
+                    self.dock_checked_slot = fast.slot
                 return
             if not attempt:
                 self.printer.lookup_object('extruder').get_heater().set_temp(0.)
@@ -139,7 +154,7 @@ class DetachableHeaterSensor:
         self.printer.lookup_object('extruder').get_heater().set_temp(0.)
         if replay:
             fast.dock_recovery.begin_hold(fast.slot, returned=returned)
-        else:
+        elif not fast.dock_recovery.recovering_print():
             fast.dock_recovery.record = None
         fast.phase = 'dock_sensor_hold'
         fast.critical = True
@@ -753,6 +768,7 @@ class DetachableHeaterSensor:
         return False
 
     def park_off(self, gcmd):
+        self.dock_checked_slot = None
         self.nozzle_dock_recovery = None
         if self.dock_exit is not None:
             # A following toolchange may be parsed before its preceding exit ran.
@@ -765,11 +781,16 @@ class DetachableHeaterSensor:
                 return
         self.manual_parked = True
         self.dock_pending = False
-        self.heater.set_temp(0.)
+        self.wait_aux_output_off()
+        # This explicit normal-parking command is the only early guard release.
+        self.last_active = None
+
+    def wait_aux_output_off(self):
         # Preserve the normal fault guard until queued PWM is physically off.
         reactor = self.source.reactor
         mcu = self.heater.mcu_pwm.get_mcu()
         now = reactor.monotonic()
+        self.heater.set_temp(0.)
         print_time = mcu.estimated_print_time(now)
         # Park requires a real zero command even below the PID update deadband.
         with self.heater.lock:
@@ -780,14 +801,17 @@ class DetachableHeaterSensor:
             finally:
                 self.heater.min_pwm_change = deadband
         off_time = print_time + self.heater.get_pwm_delay() + .05
+        deadline = now + self.heater.get_pwm_delay() + 1.
         while mcu.estimated_print_time(reactor.monotonic()) < off_time:
+            if self.printer.is_shutdown() or reactor.monotonic() >= deadline:
+                self.fault('Auxiliary heater output-off could not be confirmed')
+                raise self.printer.command_error('Toolhead heater output-off could not be confirmed')
             reactor.pause(reactor.monotonic() + .025)
         if self.failed or self.printer.is_shutdown():
             raise self.printer.command_error('Toolhead heater safety stop during parking')
         if self.heater.target_temp or self.heater.last_pwm_value:
-            raise self.printer.command_error('Toolhead heater is not off; parking blocked')
-        # This explicit normal-parking command is the only early guard release.
-        self.last_active = None
+            self.fault('Auxiliary heater output-off could not be confirmed')
+            raise self.printer.command_error('Toolhead heater output-off could not be confirmed')
 
     def fault(self, reason):
         if self.failed:
@@ -1003,7 +1027,7 @@ class DetachableHeaterSensor:
         changing = bool(tool_status.get('changing', 0))
         changing = changing or bool(temperatures and (
             temperatures.depth or temperatures.changing or temperatures.start_tool is not None))
-        if (target == self.heater.target_temp or blocked or changing
+        if (target == self.heater.target_temp or blocked or changing or self.preheat_dock_unchecked()
                 or tool_status.get('is_parked', 0)
                 or state != 'printing' or tool not in (0, 1, 2, 3)
                 or self.dock_pending or self.reconnect is not None
@@ -1033,6 +1057,7 @@ class DetachableHeaterSensor:
         previous = self.manual_targets
         self.manual_targets = (*observed, connected)
         if (blocked or self.manual_parked or self.dock_pending or self.reconnect is not None
+                or self.preheat_dock_unchecked()
                 or state not in ('standby', 'complete', 'cancelled')
                 or (tools and tools.get_status(now).get('changing', 0))
                 or (temperatures and (temperatures.depth or temperatures.start_tool is not None))

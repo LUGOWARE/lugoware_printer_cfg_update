@@ -39,7 +39,8 @@ class DockRecoveryTest(unittest.TestCase):
                      is_active=lambda: self.from_sd, is_cmd_from_sd=lambda: self.from_sd)
         self.from_sd = True
         self.registered = {}
-        self.gcode = NS(register_command=self.registered.__setitem__, run_script_from_command=self.execute)
+        self.gcode = NS(register_command=self.registered.__setitem__,
+                        run_script_from_command=self.execute, error=ValueError)
         self.pause = NS(is_paused=True)
         objs = {
             'toolhead': NS(get_status=lambda t: {
@@ -99,6 +100,42 @@ class DockRecoveryTest(unittest.TestCase):
         self.sd.file_position = 20
         self.assertTrue(self.rec.available())
         self.trace.clear()
+
+    def test_print_retry_reuses_clearance_and_restores_original_z(self):
+        from unittest.mock import Mock
+
+        self.from_sd = False
+        self.pause.sd_paused = True
+        self.pose[:3] = [25., 120., 4.]
+        self.settings['gcode_macro resume_action_t1'] = {}
+        self.heater.set_temp = lambda target: setattr(self.heater, 'target_temp', target)
+        self.rec.begin_print_hold(1, (250., 250.))
+        record = self.rec.record
+        self.fast.phase = 'dock_sensor_hold'
+        self.rec.home_xy = Mock()
+        self.rec.require_redocked = Mock(return_value={
+            'tc_deretract_speed': 10., 'toolchange_retract': 1., 'tc_deretract_extra': 0.,
+        })
+        self.rec.wait_print_temperature = Mock(side_effect=ValueError('redock interrupted'))
+
+        def run(script):
+            self.trace.append(script)
+            if script.startswith('G1 Z'):
+                self.pose[2] = float(script.split()[1][1:])
+
+        self.gcode.run_script_from_command = run
+        with self.assertLogs(level='ERROR'):
+            with self.assertRaisesRegex(ValueError, 'redock interrupted'):
+                self.rec.resume_print(self.command, record)
+        self.assertIs(self.rec.record, record)
+        self.assertEqual(record['xyz'][2], 4.)
+        self.assertEqual(record['retry_pose'][0][2], 9.)
+        self.assertTrue(self.rec.available())
+        self.rec.wait_print_temperature.side_effect = None
+        self.rec.resume_print(self.command, record)
+        self.assertEqual(self.trace.count('G1 Z9.000000000 F1000\nM400'), 1)
+        self.assertEqual(self.pose[2], 4.)
+        self.assertIsNone(self.rec.record)
 
     def test_home_defers_only_background_work_and_restores_timers_on_failure(self):
         now = [10.]

@@ -8,7 +8,7 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class Tests(unittest.TestCase):
  def setUp(self):
   self.now=10.;self.state='connected';self.tool=1;self.print_state='standby';self.filename='a';self.shutdown=[];self.commands=[];self.callbacks=[]
-  self.cancel=N(requested=False,cleaning=False)
+  self.cancel=N(requested=False,cleaning=False,phase='normal',slot=-1)
   self.pause=N(is_paused=False)
   self.objects={'gcode_macro TOOL_STATE':N(get_status=lambda t:{'active_tool':self.tool}), 'print_stats':N(get_status=lambda t:{'state':self.print_state,'filename':self.filename}), 'fast_cancel':self.cancel,'pause_resume':self.pause}
   p=N(lookup_object=lambda key,default=None:self.objects.get(key,default),register_event_handler=lambda *a:None,command_error=RuntimeError,invoke_shutdown=self.shutdown.append,is_shutdown=lambda:bool(self.shutdown))
@@ -64,6 +64,23 @@ class Tests(unittest.TestCase):
   self.a.sample(self.now,'short_circuit',None);self.assertTrue(self.shutdown);self.assertEqual(self.h.target_temp,0)
  def test_hot_idle(self):
   self.h.set_temp(0);self.h.last_pwm_value=0;self.a.sample(self.now,'connected',301);self.assertTrue(self.shutdown)
+
+ def test_early_heat_is_cleared_then_sensor_check_allows_heating(self):
+  from threading import Lock
+  self.cancel.phase, self.cancel.slot = 'docking', 1
+  self.cancel.stop_wait = lambda: False
+  self.h.lock, self.h.min_pwm_change = Lock(), .05
+  self.h.get_pwm_delay = lambda: .1
+  self.a.source.reactor.pause = lambda until: setattr(self, 'now', until)
+  self.a.source.get_status = lambda now: {'state': 'connected', 'temperature': 40.}
+  self.h.set_temp(250.)
+  self.h.alter_target(250.)
+  self.assertEqual(self.h.target_temp, 200.)
+  self.a.check_dock_before_heat(N(error=RuntimeError))
+  self.assertEqual((self.h.target_temp, self.h.last_pwm_value), (0., 0.))
+  self.assertFalse(self.shutdown)
+  self.h.set_temp(250.)
+  self.assertEqual(self.h.target_temp, 250.)
  def test_short_after_detach(self):
   self.detach();self.a.sample(self.now,'short_circuit',None);self.assertTrue(self.shutdown)
  def test_stale(self):
