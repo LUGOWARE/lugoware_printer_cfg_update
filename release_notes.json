@@ -10,16 +10,19 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.88",
+    "version": "1.2.89",
     "date": "2026/12/07",
     "notes": {
       "ko": [
+        "네트워크 목록 글자를 2px 확대하고 항목·선택·삭제 버튼 및 아이콘 크기를 조정했습니다. MAC·LOOM 정보를 별도 정보 버튼으로 분리하고 기존 LOOM Link 업데이트를 유지합니다.",
         "CB2에서 LOOM 링크 1.3.0, 원격 진단 및 Mainsail 터널 화면을 시스템 업데이트로 설치합니다."
       ],
       "en": [
+        "Enlarge network list text by 2px and expand rows, action buttons and icons. Move MAC and LOOM details into an information button while preserving existing LOOM Link updates.",
         "Install LOOM Link 1.3.0, remote diagnostics and Mainsail tunnel controls on supported CB2 systems."
       ],
       "zh_CN": [
+        "网络列表字号增大2px，并调整列表项、操作按钮和图标大小。MAC与LOOM信息移至独立信息按钮，保留现有LOOM Link更新。",
         "支持的 CB2 可通过系统更新安装 LOOM Link 1.3.0、远程诊断和 Mainsail 隧道控制。"
       ]
     }

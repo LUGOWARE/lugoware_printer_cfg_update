@@ -132,6 +132,123 @@ class Panel(ScreenPanel):
 
         self.labels["main_box"].pack_start(sbox, False, False, 5)
 
+        # Keep auxiliary network information out of the access-point list.
+        details_button = self._gtk.Button("info", None)
+        details_button.set_size_request(44, 42)
+        details_button.set_hexpand(False)
+        details_button.set_image(self._gtk.Image("info", 22, 22))
+        sbox.pack_start(details_button, False, False, 0)
+        details = Gtk.Popover(relative_to=details_button)
+        details.get_style_context().add_class('lugo-theme')
+        details_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        details_box.set_size_request(320, -1)
+        for side in ('top', 'bottom', 'start', 'end'):
+            getattr(details_box, 'set_margin_' + side)(12)
+        details.add(details_box)
+        details_button.connect('clicked', lambda _button: (details.show_all(), details.popup()))
+        self._network_details = details
+        # LOOM network identity information.
+        import json
+        from pathlib import Path
+
+        names = {"ethernet": [], "wifi": []}
+        for device in self.network_devices:
+            if device["type"] == enums.DeviceType.ETHERNET:
+                names["ethernet"].append(device["interface"])
+            elif device["type"] == enums.DeviceType.WIFI:
+                names["wifi"].append(device["interface"])
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        for kind, title in (("ethernet", "Ethernet MAC"), ("wifi", "Wi-Fi MAC")):
+            for name in names[kind] or [None]:
+                address = "—"
+                if name is not None:
+                    try:
+                        address = (Path("/sys/class/net") / name / "address").read_text().strip()
+                    except OSError:
+                        pass
+                info.pack_start(Gtk.Label(label=f"{title}  {address}", xalign=0), False, False, 0)
+        try:
+            notice = json.loads((Path.home() / ".loom-link" / "notice.json").read_text(encoding="utf-8"))
+            if notice.get("state") == "server_changed" and isinstance(notice.get("server"), str):
+                message = _("LOOM server address changed") + "\n" + notice["server"]
+            elif notice.get("state") == "upgrade_required":
+                message = _("LOOM Link update required")
+            else:
+                message = ""
+            if message:
+                label = Gtk.Label(label=message, xalign=0)
+                label.set_line_wrap(True)
+                info.pack_start(label, False, False, 0)
+        except (OSError, ValueError, AttributeError):
+            pass
+        details_box.pack_start(info, False, False, 0)
+
+        # LOOM remote Mainsail control.
+        import subprocess
+
+        loom_cli = Path.home() / ".local/share/lugoware/loom-link/loom-link"
+        if not loom_cli.is_file():
+            loom_cli = Path("/usr/local/bin/loom-link")
+        if loom_cli.is_file():
+            local_text = {
+                "ko": ("원격 Mainsail", "켜기", "끄기", "연결됨", "연결 중", "꺼짐", "서버 미제공", "오류"),
+                "zh_CN": ("远程 Mainsail", "开启", "关闭", "已连接", "连接中", "已关闭", "服务器未提供", "错误"),
+                "jp": ("リモート Mainsail", "オン", "オフ", "接続済み", "接続中", "オフ", "未提供", "エラー"),
+                "es": ("Mainsail remoto", "Activar", "Desactivar", "Conectado", "Conectando", "Desactivado", "No disponible", "Error"),
+                "en": ("Remote Mainsail", "On", "Off", "Connected", "Connecting", "Disabled", "Not offered", "Error"),
+            }
+            lang = self._config.get_main_config().get("language", "en")
+            title, on_text, off_text, connected, connecting, disabled, missing, fault = local_text.get(lang, local_text["en"])
+            labels = {"connected": connected, "connecting": connecting, "off": disabled,
+                      "not_offered": missing, "error": fault}
+            loom_home = Path.home() / ".loom-link"
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            status = Gtk.Label(xalign=0)
+            status.set_line_wrap(True)
+            toggle = Gtk.Button()
+            row.pack_start(status, True, True, 0)
+            row.pack_start(toggle, False, False, 0)
+
+            def tunnel_on():
+                try:
+                    return json.loads((loom_home / "tunnel-pref.json").read_text())["tunnel"] is True
+                except FileNotFoundError:
+                    return True
+                except (OSError, ValueError, KeyError, TypeError):
+                    return False
+
+            def refresh_tunnel():
+                if not row.get_mapped():
+                    return False
+                is_on = tunnel_on()
+                state = "not_offered" if is_on else "off"
+                saved = loom_home / "tunnel-state.json"
+                try:
+                    import time
+                    if is_on and time.time() - saved.stat().st_mtime < 6:
+                        state = json.loads(saved.read_text()).get("state", state)
+                except (OSError, ValueError, AttributeError):
+                    pass
+                status.set_text(f"{title} · {labels.get(state, fault)}")
+                toggle.set_label(off_text if is_on else on_text)
+                return True
+
+            def toggle_tunnel(_widget):
+                action = "off" if tunnel_on() else "on"
+                try:
+                    subprocess.Popen([str(loom_cli), "tunnel", action], stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL)
+                except OSError:
+                    status.set_text(f"{title} · {fault}")
+
+            def watch_tunnel(_widget):
+                if refresh_tunnel():
+                    GLib.timeout_add_seconds(1, refresh_tunnel)
+
+            toggle.connect("clicked", toggle_tunnel)
+            row.connect("map", watch_tunnel)
+            details_box.pack_start(row, False, False, 0)
+
         if self.sdbus_nm.wifi and primary_is_wifi:
             GLib.idle_add(self.load_networks)
             self.scroll.add(self.network_list)
@@ -206,8 +323,8 @@ class Panel(ScreenPanel):
         info = Gtk.Label(halign=Gtk.Align.START)
         info.get_style_context().add_class('d3-network-info')
         for control in (connect,delete):
-            control.set_size_request(36,42)
-            control.set_image(self._gtk.Image('arrow-right' if control is connect else 'delete',18,18))
+            control.set_size_request(48,50)
+            control.set_image(self._gtk.Image('arrow-right' if control is connect else 'delete',22,22))
         labels = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
             vexpand=True,
@@ -221,6 +338,7 @@ class Panel(ScreenPanel):
         self.network_rows[bssid] = Gtk.Box(spacing=5, hexpand=True, vexpand=False)
         self.network_rows[bssid].get_style_context().add_class("frame-item")
         self.network_rows[bssid].set_margin_bottom(8)
+        self.network_rows[bssid].set_size_request(-1,104)
         self.network_rows[bssid].add(icon)
         self.network_rows[bssid].add(labels)
         self.network_rows[bssid].add(buttons)

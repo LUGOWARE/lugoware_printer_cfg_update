@@ -96,8 +96,8 @@
 .design3-gcodes .print-info {font-size:15px;}
 .design3-detail .d3-temperature-readout {background-color:transparent;padding:0;margin:0;}
 .design3-detail .d3-temperature-readout label {font-size:17px;}
-.design3-network .d3-network-name {font-size:15px;}
-.design3-network .d3-network-info {font-size:12px;}
+.design3-network .d3-network-name {font-size:17px;}
+.design3-network .d3-network-info {font-size:14.4px;}
 .design3-home .lugo-tool-popup button {background-color:#353535;border-radius:8px;padding:8px;}
 .design3-tool_temperature .lugo-temperature-info label {font-size:12px;}
 .design3-tool_temperature button label {font-size:12px;}
