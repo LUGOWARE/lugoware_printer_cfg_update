@@ -10,18 +10,21 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.89",
+    "version": "1.2.90",
     "date": "2026/12/07",
     "notes": {
       "ko": [
+        "오늘 UI 수정 누락을 통합했습니다. 메인 온도 제목 16px·아이콘 18px와 영역 간격 9px, 출력 상세 정보칸·18px 간격, LOOM 안내 번역·불필요 문구 제거, 두 필라멘트 직경의 기본 MVS 10을 반영했습니다.",
         "네트워크 목록 글자를 2px 확대하고 항목·선택·삭제 버튼 및 아이콘 크기를 조정했습니다. MAC·LOOM 정보를 별도 정보 버튼으로 분리하고 기존 LOOM Link 업데이트를 유지합니다.",
         "CB2에서 LOOM 링크 1.3.0, 원격 진단 및 Mainsail 터널 화면을 시스템 업데이트로 설치합니다."
       ],
       "en": [
+        "Consolidate UI fixes: 16px home heater captions, 18px icons, 9px section gaps, grouped print details with 18px gaps, localized LOOM notices without redundant server-change text, and default MVS 10 for both filament diameters.",
         "Enlarge network list text by 2px and expand rows, action buttons and icons. Move MAC and LOOM details into an information button while preserving existing LOOM Link updates.",
         "Install LOOM Link 1.3.0, remote diagnostics and Mainsail tunnel controls on supported CB2 systems."
       ],
       "zh_CN": [
+        "整合界面修正：首页温度标题16px、图标18px、区域间距9px；打印详情分组与18px间距；LOOM提示翻译并去除多余服务器变更文字；两种耗材直径默认MVS均为10。",
         "网络列表字号增大2px，并调整列表项、操作按钮和图标大小。MAC与LOOM信息移至独立信息按钮，保留现有LOOM Link更新。",
         "支持的 CB2 可通过系统更新安装 LOOM Link 1.3.0、远程诊断和 Mainsail 隧道控制。"
       ]

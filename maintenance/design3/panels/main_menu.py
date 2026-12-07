@@ -18,7 +18,7 @@ class Panel(PreparePanel):
         self._retained_prepare_widgets=list(layout.get_children())
         for child in layout.get_children():layout.remove(child)
         layout.set_border_width(0)
-        layout.set_spacing(14)
+        layout.set_spacing(9)
         layout.set_margin_start(8);layout.set_margin_end(10)
         layout.set_margin_top(12);layout.set_margin_bottom(12)
         self.heat_labels={}
@@ -37,7 +37,7 @@ class Panel(PreparePanel):
             box.set_margin_top(12);box.set_margin_bottom(12)
             heading=Gtk.Box(spacing=5,vexpand=False)
             heading.get_style_context().add_class('d3-heat-heading')
-            heading.pack_start(self._gtk.Image(icon,14,14),False,False,0)
+            heading.pack_start(self._gtk.Image(icon,18,18),False,False,0)
             caption=Gtk.Label(label=name,xalign=0)
             wrap_label(caption,18,2);caption.set_xalign(0)
             heading.pack_start(caption,True,True,0)

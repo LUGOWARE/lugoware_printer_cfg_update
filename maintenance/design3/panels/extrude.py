@@ -20,7 +20,7 @@ class Panel(ScreenPanel):
     def __init__(self, screen, title):
         super().__init__(screen, title or _('Extrude'))
         self.diameter = 1.75
-        self.flows = {1.75: 10, 2.85: 5}
+        self.flows = {1.75: 10, 2.85: 10}
         self.distance = 15
         self.busy = False
         self.actions = []
@@ -168,7 +168,7 @@ class Panel(ScreenPanel):
     def activate(self):
         # A fresh visit always starts with the requested defaults.
         self.diameter = 1.75
-        self.flows = {1.75: 10, 2.85: 5}
+        self.flows = {1.75: 10, 2.85: 10}
         self.distance = 15
         self.render()
         self.update_state()

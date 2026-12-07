@@ -151,6 +151,15 @@ class Panel(ScreenPanel):
         import json
         from pathlib import Path
 
+        notice_language = self._config.get_main_config().get("language", "en")
+        notice_texts = {
+            "ko": ("유선 MAC 주소", "Wi-Fi MAC 주소", "LOOM 서버 주소가 변경되었습니다", "LOOM Link 업데이트가 필요합니다"),
+            "en": ("Ethernet MAC", "Wi-Fi MAC", "LOOM server address changed", "LOOM Link update required"),
+            "jp": ("有線 MAC アドレス", "Wi-Fi MAC アドレス", "LOOM サーバーアドレスが変更されました", "LOOM Link の更新が必要です"),
+            "zh_CN": ("有线 MAC 地址", "Wi-Fi MAC 地址", "LOOM 服务器地址已更改", "需要更新 LOOM Link"),
+            "es": ("MAC Ethernet", "MAC Wi-Fi", "La dirección del servidor LOOM ha cambiado", "Se requiere actualizar LOOM Link"),
+        }
+        ethernet_text, wifi_text, changed_text, update_text = notice_texts.get(notice_language, notice_texts["en"])
         names = {"ethernet": [], "wifi": []}
         for device in self.network_devices:
             if device["type"] == enums.DeviceType.ETHERNET:
@@ -158,7 +167,7 @@ class Panel(ScreenPanel):
             elif device["type"] == enums.DeviceType.WIFI:
                 names["wifi"].append(device["interface"])
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        for kind, title in (("ethernet", "Ethernet MAC"), ("wifi", "Wi-Fi MAC")):
+        for kind, title in (("ethernet", ethernet_text), ("wifi", wifi_text)):
             for name in names[kind] or [None]:
                 address = "—"
                 if name is not None:
@@ -170,14 +179,16 @@ class Panel(ScreenPanel):
         try:
             notice = json.loads((Path.home() / ".loom-link" / "notice.json").read_text(encoding="utf-8"))
             if notice.get("state") == "server_changed" and isinstance(notice.get("server"), str):
-                message = _("LOOM server address changed") + "\n" + notice["server"]
+                message = notice["server"]
             elif notice.get("state") == "upgrade_required":
-                message = _("LOOM Link update required")
+                message = update_text
             else:
                 message = ""
             if message:
                 label = Gtk.Label(label=message, xalign=0)
                 label.set_line_wrap(True)
+                label.set_max_width_chars(34)
+                label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
                 info.pack_start(label, False, False, 0)
         except (OSError, ValueError, AttributeError):
             pass

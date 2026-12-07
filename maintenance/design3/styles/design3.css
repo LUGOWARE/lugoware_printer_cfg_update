@@ -31,7 +31,7 @@
 .design3-home {padding:0;margin:0;background-color:#121212;}
 .design3-home button {margin:0;padding:0;min-width:0;min-height:0;border:0;box-shadow:none;background-image:none;}
 .design3-home .d3-heat {background-color:#242424;border-radius:10px;}
-.design3-home .d3-heat-heading label {font-size:12px;color:#bcbcbc;}
+.design3-home .d3-heat-heading label {font-size:16px;color:#bcbcbc;}
 .design3-home .d3-heat-value {font-size:18px;color:#eeeeee;}
 .design3-home .d3-print {background-color:#414141;border-radius:12px;}
 .design3-home .d3-print label {font-size:27px;font-weight:500;}
@@ -194,3 +194,13 @@
 /* Auxiliary print temperature row: 12px captions, 14px readings. */
 .design3-detail.design3-job_status .d3-aux-temperature-band .d3-caption {font-size:12px;}
 .design3-detail.design3-job_status .d3-aux-temperature-band button.d3-temperature-reading label {font-size:14px;}
+
+.d3-file-info-card {background-color:#242424; border-radius:8px; padding:4px 8px;}
+
+.d3-file-info-card.d3-file-mesh-card {background-color:#242424; border-radius:8px; padding:4px 8px; min-height:0;}
+.d3-file-mesh-card switch {min-width:58px; min-height:28px; margin:0;}
+.d3-file-mesh-card switch slider {min-width:26px; min-height:26px;}
+
+/* Transfer 5px from preview to metadata cards: 2 + 2 + 1. */
+.d3-file-info-card:not(.d3-file-mesh-card) {padding-bottom:6px;}
+.d3-file-info-card.d3-file-mesh-card {padding-bottom:5px;}

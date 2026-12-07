@@ -405,6 +405,7 @@ class Panel(ScreenPanel):
             Gtk.Orientation.VERTICAL if self._screen.vertical_mode else Gtk.Orientation.HORIZONTAL
         )
         inside_box = Gtk.Box(orientation=orientation, vexpand=True)
+        inside_box.set_spacing(18)
 
         if self._screen.vertical_mode:
             width = self._screen.width * 0.9
@@ -416,7 +417,9 @@ class Panel(ScreenPanel):
             height = self._screen.height - self._gtk.dialog_buttons_height - self._gtk.font_size * 6
 
         info_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
-        info_box.pack_start(label,False,False,0)
+        main_box.pack_start(label,False,False,0)
+        label.set_vexpand(False)
+        label.set_margin_bottom(6)
         fileinfo_data = self._screen.files.get_file_info(filename)
         fileinfo_text = self.get_file_info_extended(fileinfo_data).rstrip()
         fileinfo = Gtk.Label(
@@ -433,15 +436,23 @@ class Panel(ScreenPanel):
 
         # Filament details table: wrap names, keep dialog buttons visible.
         from ks_includes.filament_details import build_table
-        info_box.pack_start(build_table(fileinfo_data), False, False, 0)
-        info_box.reorder_child(fileinfo, -1)
-        fileinfo.set_margin_top(10)
+        def information_card(child):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            card.get_style_context().add_class('d3-file-info-card')
+            card.pack_start(child, False, True, 0)
+            return card
+        info_box.remove(fileinfo)
+        info_box.set_spacing(18)
+        info_box.pack_start(information_card(build_table(fileinfo_data)), False, True, 0)
+        metadata_card = information_card(fileinfo)
+        info_box.pack_start(metadata_card, False, True, 0)
+        fileinfo.set_margin_top(0)
         fileinfo.set_ellipsize(Pango.EllipsizeMode.NONE)
         fileinfo.set_line_wrap(True)
         fileinfo.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
         fileinfo.set_max_width_chars(36)
         fileinfo.set_xalign(0)
-        info_box.set_child_packing(fileinfo, False, False, 0, Gtk.PackType.START)
+        info_box.set_child_packing(metadata_card, False, True, 0, Gtk.PackType.START)
         scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         # Fit metadata to its content instead of reserving an empty lower area.
@@ -449,7 +460,7 @@ class Panel(ScreenPanel):
         if self._screen.vertical_mode:
             natural_height = info_box.get_preferred_height_for_width(int(self._screen.width - 24))[1]
             history_space = int(self._gtk.font_size * 1.6) if fileinfo_data.get("job_id") else 0
-            info_height = natural_height + 2
+            info_height = natural_height
             height = max(self._gtk.font_size * 4, height - history_space)
         else:
             info_height = int(height)
@@ -462,12 +473,14 @@ class Panel(ScreenPanel):
         from ks_includes.print_controls import text, install_style
         install_style()
         options_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        options_box.set_margin_top(10)
+        options_box.set_margin_top(18)
         mesh_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8,
                            hexpand=True, valign=Gtk.Align.CENTER)
+        mesh_row.get_style_context().add_class('d3-file-info-card')
         mesh_row.get_style_context().add_class('trial-sensor-pill')
-        mesh_row.set_margin_start(4)
-        mesh_row.set_margin_end(6)
+        mesh_row.get_style_context().add_class('d3-file-mesh-card')
+        mesh_row.set_margin_start(0)
+        mesh_row.set_margin_end(0)
         language = self._screen._config.get_main_config().get('language', 'en')
         mesh_label = Gtk.Label(label=_('Bed Mesh') if language.startswith('ko') else _('Bed Mesh'),
                                xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
@@ -484,7 +497,7 @@ class Panel(ScreenPanel):
                 return
             main_box.show_all()
             available_width = int(self._screen.width - 24)
-            image_height = max(self._gtk.font_size * 4, height - 8)
+            image_height = max(self._gtk.font_size * 4, height - 52)
             budget = int(self._screen.height - self._gtk.dialog_buttons_height - image_height
                          - label.get_preferred_height_for_width(available_width)[1]
                          - options_box.get_preferred_height_for_width(available_width)[1] - 48)
@@ -502,7 +515,7 @@ class Panel(ScreenPanel):
                     attributes = original.copy()
                     attributes.insert(Pango.attr_scale_new(scale))
                     item.set_attributes(attributes)
-                natural = info_box.get_preferred_height_for_width(available_width)[1] + 2
+                natural = info_box.get_preferred_height_for_width(available_width)[1]
                 if natural <= budget:
                     break
             scroll.set_min_content_height(0)
@@ -518,7 +531,7 @@ class Panel(ScreenPanel):
         self.load_image_async(
             filename,
             width,
-            max(self._gtk.font_size * 4, height - 8),
+            max(self._gtk.font_size * 4, height - 52),
             callback=lambda p: self._add_print_image(p, inside_box, filename),
         )
 
