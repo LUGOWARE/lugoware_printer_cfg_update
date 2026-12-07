@@ -10,16 +10,19 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.84",
+    "version": "1.2.85",
     "date": "2026/12/07",
     "notes": {
       "ko": [
+        "툴헤드 보조형 출력 화면에 노즐 블럭·베드·핫엔드 온도를 3칸으로 표시합니다. 온도 제목은 12px, 수치는 14px로 맞췄으며 표준형은 기존 표시를 유지합니다.",
         "타임랩스 프레임 매크로의 반복 안내를 기본으로 숨깁니다."
       ],
       "en": [
+        "Show nozzle block, bed and hotend temperatures in three columns on auxiliary-toolhead print screens, with 12px captions and 14px values. Standard models retain their existing display.",
         "Hide repetitive notices from the timelapse frame macro by default."
       ],
       "zh_CN": [
+        "辅助工具头机型打印界面以三列显示喷嘴加热块、热床和热端温度，标题为12px，数值为14px。标准机型保持原有显示。",
         "默认隐藏延时摄影逐帧宏的重复提示。"
       ]
     }

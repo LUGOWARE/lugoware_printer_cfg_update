@@ -190,3 +190,7 @@
 /* Keep 68px information rows despite larger captions and values. */
 .design3-detail.design3-job_status .d3-print-band,
 .design3-detail.design3-job_status .d3-print-phase {padding:0 8px; min-height:0;}
+
+/* Auxiliary print temperature row: 12px captions, 14px readings. */
+.design3-detail.design3-job_status .d3-aux-temperature-band .d3-caption {font-size:12px;}
+.design3-detail.design3-job_status .d3-aux-temperature-band button.d3-temperature-reading label {font-size:14px;}

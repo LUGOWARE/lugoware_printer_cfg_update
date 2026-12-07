@@ -132,6 +132,7 @@ def install(p):
     status.attach(phase,0,2,3,1)
     def cell(caption,widget,col,row,icon=None):
         box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=3,valign=Gtk.Align.CENTER,vexpand=True)
+        caption = 'Bloque boquilla' if row == 0 and caption == 'Bloque de boquilla' else caption
         title=Gtk.Label(label=caption,xalign=0);title.get_style_context().add_class('d3-caption')
         title.set_width_chars(1);title.set_max_width_chars(18)
         title.set_line_wrap(True);title.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -180,6 +181,13 @@ def install(p):
     if bed:
         bed.set_image(None);bed.get_style_context().add_class('d3-temperature-reading')
         cell(_('Bed'),bounded(p,bed),1,0,'d3-bed')
+    auxiliary = p._printer.get_config_section('heater_generic Toolhead')
+    hotend = p.buttons['heater'].get('heater_generic Toolhead')
+    if auxiliary and hotend:
+        bands[0].get_style_context().add_class('d3-aux-temperature-band')
+        hotend.set_image(None)
+        hotend.get_style_context().add_class('d3-temperature-reading')
+        cell(_('Hotend'),bounded(p,hotend),2,0,'d3-extruder')
     for key,caption,col,row in [('tool',_('Current tool'),0,1),('layer',_('Layer'),1,1),('changes',_('Tool changes'),2,1),('speed',_('Speed'),0,2),('fan',_('Fan'),1,2)]:
         value=Gtk.Label(label='—',xalign=0);bounded(p,value);p.d3_readouts[key]=value
         value.get_style_context().add_class('d3-reading')
@@ -228,7 +236,7 @@ def sync(p):
             label.set_lines(2);label.set_ellipsize(Pango.EllipsizeMode.END)
     # Temperature and power occupy separate lines; never append power to the
     # current/target line, which must fit one equal-width column.
-    for dev,button in [(p.current_extruder,p.buttons['extruder'].get(p.current_extruder)),('heater_bed',p.buttons['heater'].get('heater_bed'))]:
+    for dev,button in [(p.current_extruder,p.buttons['extruder'].get(p.current_extruder)),('heater_bed',p.buttons['heater'].get('heater_bed')),('heater_generic Toolhead',p.buttons['heater'].get('heater_generic Toolhead'))]:
         if button is None:continue
         data=p._printer.get_stat(dev) or {}
         value=f"{float(data.get('temperature') or 0):.0f}°C / {float(data.get('target') or 0):.0f}°C"
@@ -236,7 +244,7 @@ def sync(p):
 
         label=find_widget(button,Gtk.Label)
         label.set_text(value);label.set_xalign(.5);label.set_justify(Gtk.Justification.CENTER)
-        label.set_width_chars(1);label.set_max_width_chars(16);label.set_lines(2)
+        label.set_width_chars(1);label.set_max_width_chars(16);label.set_lines(1);label.set_line_wrap(False)
     p.design3_progress.set_fraction(max(0,min(1,p.progress)))
     state=p._printer.get_stat('gcode_macro TOOL_STATE') or {}
     mounted=p._printer.get_stat('filament_switch_sensor toolhead_sensor','filament_detected') is True
