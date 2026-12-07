@@ -625,8 +625,29 @@ class Panel(ScreenPanel):
             set_policy(self._screen, False, self.restart_print)
 
     def resume(self, widget):
-        cancel = self._printer.get_stat("fast_cancel") or {}
+        dialog = getattr(self, "_resume_dock_dialog", None)
+        if dialog is not None and dialog in self._screen.dialogs:
+            dialog.present()
+            return
+        sent = self._screen._ws.send_method(
+            "printer.objects.query", {"objects": {"fast_cancel": None, "pause_resume": ["is_paused"]}},
+            self._resume_status, widget)
+        if sent is False:
+            self._screen.show_popup_message(_("Unable to connect to Moonraker"))
+
+    def _resume_status(self, response, _method, _params, widget):
+        status = response.get("result", {}).get("status", {})
+        if not status:
+            self._screen.show_popup_message(_("Unable to confirm printer state"))
+            return
+        if not status.get("pause_resume", {}).get("is_paused"):
+            return
+        cancel = status.get("fast_cancel") or {}
         if cancel.get("phase") == "dock_sensor_hold":
+            dialog = getattr(self, "_resume_dock_dialog", None)
+            if dialog is not None and dialog in self._screen.dialogs:
+                dialog.present()
+                return
             recovery_id = cancel.get("dock_recovery_id")
             if not cancel.get("dock_recovery_ready") or not isinstance(recovery_id, int) or recovery_id <= 0:
                 self._screen.show_popup_message(_("Dock recovery is unavailable. Inspect the tool and cancel the held print."))
@@ -638,13 +659,15 @@ class Panel(ScreenPanel):
                 {"name": _("예"), "response": Gtk.ResponseType.YES, "style": "dialog-info"},
                 {"name": _("아니요"), "response": Gtk.ResponseType.NO, "style": "dialog-error"},
             ]
-            self._gtk.Dialog(_("툴 거치 확인"), buttons, label, self.resume_dock_confirm, recovery_id)
+            self._resume_dock_dialog = self._gtk.Dialog(
+                _("툴 거치 확인"), buttons, label, self.resume_dock_confirm, recovery_id)
             return
         self._screen._send_action(widget, "printer.print.resume", {})
         self._screen.show_all()
 
     def resume_dock_confirm(self, dialog, response_id, recovery_id):
         self._gtk.remove_dialog(dialog)
+        self._resume_dock_dialog = None
         if response_id == Gtk.ResponseType.YES:
             self._screen._send_action(None, "printer.gcode.script",
                                       {"script": f"RESUME DOCK_CONFIRMED={recovery_id:d}"})

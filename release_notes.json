@@ -10,20 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.78",
-    "date": "2026/12/02",
+    "version": "1.2.79",
+    "date": "2026/12/07",
     "notes": {
       "ko": [
-        "출력 파일이 적어도 목록을 상단부터 배치하고 폴더·파일 카드 사이에 8px 간격을 유지합니다.",
-        "도킹 후 프라임 예열 시간이 초과되면 툴헤드 보조 1·2에서 안전 조건을 확인한 뒤 최대 두 번 재도킹합니다. 복구 일시정지 상태에서 터치스크린의 재개 버튼이 툴 거치 확인창을 엽니다."
+        "복구 가능한 일시정지에서 재개 버튼이 현재 복구 상태를 다시 확인하고 툴 거치 확인창을 엽니다.",
+        "출력 중 다른 화면에서 30초 동안 조작이 없으면 출력 화면으로 돌아갑니다."
       ],
       "en": [
-        "Align short print file lists to the top and keep an 8px gap between folder and file cards.",
-        "On auxiliary profiles 1 and 2, retry docking up to twice after a prime preheat timeout when safety checks pass. Resume on the touchscreen opens the tool parking confirmation for a recoverable pause."
+        "Resume checks the current recovery state and opens the tool parking confirmation for recoverable pauses.",
+        "When printing, return to the job screen after 30 seconds of inactivity on another screen."
       ],
       "zh_CN": [
-        "打印文件较少时列表仍从顶部排列，文件夹和文件卡片之间保持 8px 间距。",
-        "辅助工具头 1、2 版在预挤出加热超时后，通过安全检查时最多重新停靠两次。对可恢复的暂停，在触摸屏点击继续会打开工具归位确认。"
+        "在可恢复的暂停状态下，点击继续会重新查询恢复状态并打开工具归位确认。",
+        "打印时，其他界面 30 秒无操作后自动返回打印界面。"
       ]
     }
   }

@@ -48,6 +48,17 @@ class BasePanel(ScreenPanel):
     def __init__(self, screen, title=None):
         super().__init__(screen, title)
         self.current_panel = None
+        self.print_return_timer = None
+        self.print_return_controllers = (
+            (Gtk.GestureMultiPress.new(screen), ("pressed", "released")),
+            (Gtk.GestureDrag.new(screen), ("drag-update", "drag-end")),
+            (Gtk.EventControllerScroll.new(screen, Gtk.EventControllerScrollFlags.BOTH_AXES), ("scroll",)),
+            (Gtk.EventControllerKey.new(screen), ("key-pressed", "key-released")),
+        )
+        for controller, signals in self.print_return_controllers:
+            controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+            for name in signals:
+                controller.connect(name, self.reset_print_return)
         self.time_min = -1
         self.time_format = self._config.get_main_config().getboolean("24htime", True)
         self.time_update = None
@@ -430,6 +441,32 @@ class BasePanel(ScreenPanel):
         self.update_action_bar()
         self.set_title(panel.title)
         self.content.add(panel.content)
+        self.reset_print_return()
+
+    def can_return_to_print(self):
+        screen = self._screen
+        return (screen.printer is not None and screen.printer.state == "printing"
+                and bool(screen._cur_panels)
+                and screen._cur_panels[-1] not in ("job_status", "splash_screen", "printer_select"))
+
+    def reset_print_return(self, *args):
+        if self.print_return_timer is not None:
+            GLib.source_remove(self.print_return_timer)
+            self.print_return_timer = None
+        if self.can_return_to_print():
+            self.print_return_timer = GLib.timeout_add(30000, self.return_to_print)
+        return False
+
+    def return_to_print(self):
+        self.print_return_timer = None
+        if self.can_return_to_print():
+            screen = self._screen
+            if (screen.dialogs or screen.keyboard is not None or screen.lock_screen.lock_box is not None
+                    or screen.screensaver.is_showing or Gtk.grab_get_current() is not None):
+                self.reset_print_return()
+            else:
+                screen.show_panel("job_status", remove_all=True)
+        return False
 
     def update_spoolman_alert_visuals(self, alert):
         if alert:
