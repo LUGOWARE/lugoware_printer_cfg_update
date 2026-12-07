@@ -185,5 +185,17 @@ class Tests(unittest.TestCase):
   self.assertEqual(self.now, 13.)
   self.a.pause_at_dock.assert_called_once()
 
+ def test_single_nozzle_does_not_delay_prime_after_redock(self):
+  self.a.source.single_nozzle_heater = True
+  self.a.source.prime_timeout = 60.
+  self.a.source.prime_temperature_margin = 5.
+  self.a.source.get_status = lambda now: {'state': 'connected', 'temperature': 196.}
+  self.a.dock_stage = 'preheat'
+  self.a.dock_restored_nozzle = 200.
+  self.cancel.stop_wait = lambda: False
+  self.a.source.reactor.pause = Mock(side_effect=AssertionError('Nozzle added a prime delay'))
+  self.a.wait_for_prime(N(get_float=lambda *args, **kwargs: 200., error=RuntimeError))
+  self.assertEqual(self.a.dock_stage, 'prime')
+
 if __name__=='__main__':unittest.main(verbosity=2)
 

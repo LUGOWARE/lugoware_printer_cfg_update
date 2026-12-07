@@ -84,6 +84,24 @@ class DockLinkRecoveryTests(unittest.TestCase):
             self.assertIs(a.nozzle_dock_heating_ok(second, 181. + .15 * second, 230., 205.), True)
         self.assertIs(a.nozzle_dock_heating_ok(100., 196., 230., 205.), False)
 
+    def test_single_nozzle_progress_does_not_require_reaching_target_by_100_seconds(self):
+        a = self.adapter
+        a.failed = False
+        a.valid_samples = 9
+        a.source.single_nozzle_heater = True
+        a.source.get_status = lambda now: {'state': 'connected'}
+        self.nozzle.get_temp = lambda now: (200., 250.)
+        self.fast.phase = 'docking'
+        a.dock_open_until = None
+        a.printer.lookup_object = lambda name, *_: (
+            self.fast if name == 'fast_cancel' else NS(get_heater=lambda: self.nozzle))
+        a.begin_nozzle_dock_recovery(0., 250.)
+        self.assertIs(a.nozzle_dock_heating_ok(1., 185., 250., 225.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(61., 190., 250., 225.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(121., 195., 250., 225.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(200., 199.9, 250., 225.), True)
+        self.assertIs(a.nozzle_dock_heating_ok(201., 199.9, 250., 225.), False)
+
     def test_two_retries_then_park_and_pause(self):
         for _ in range(2):
             self.adapter.dock_open_until = self.time + 5.

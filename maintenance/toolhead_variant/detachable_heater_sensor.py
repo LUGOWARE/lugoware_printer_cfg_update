@@ -312,13 +312,14 @@ class DetachableHeaterSensor:
                 return None
             window['target'] = target
         elapsed = now - window['start']
+        single = getattr(self.source, 'single_nozzle_heater', False)
         recovery_timeout = 100.
         if temp >= lower:
             if window['below_range']:
                 logging.info('Nozzle dock recovery reached %.1f/%.1fC (lower %.1fC) after %.1fs',
                              temp, target, lower, elapsed)
                 self.nozzle_dock_recovery = None
-            elif elapsed >= recovery_timeout:
+            elif not single and elapsed >= recovery_timeout:
                 self.nozzle_dock_recovery = None
             return None
         if not window['below_range']:
@@ -327,19 +328,21 @@ class DetachableHeaterSensor:
         # Track the trough during the cooling transition, then require
         # new gains above the recovery peak so oscillation cannot reset the timer.
         first_gain_timeout = 80.
+        minimum_gain = 5. if single else 1.
         if elapsed < first_gain_timeout and temp < window['low']:
             window['low'] = temp
             window['peak'] = None
         if window['peak'] is None:
-            if temp >= window['low'] + 1.:
+            if temp >= window['low'] + minimum_gain:
                 window['peak'] = temp
                 window['last_gain'] = now
-        elif temp >= window['peak'] + 1.:
+        elif temp >= window['peak'] + minimum_gain:
             window['peak'] = temp
             window['last_gain'] = now
         stalled = (elapsed >= first_gain_timeout if window['peak'] is None
-                   else now - window['last_gain'] >= 10.)
-        fault = temp < target - 80. or elapsed >= recovery_timeout or stalled
+                   else now - window['last_gain'] >= (first_gain_timeout if single else 10.))
+        # Single-heater recovery is judged by progress, with a no-rise guard.
+        fault = temp < target - 80. or (not single and elapsed >= recovery_timeout) or stalled
         if fault:
             self.nozzle_dock_recovery = None
             logging.warning('Nozzle dock recovery failed at %.1f/%.1fC after %.1fs; trough %.1fC',
@@ -395,8 +398,8 @@ class DetachableHeaterSensor:
             if state == 'connected' and self.valid_samples >= 9:
                 connected = True
                 nozzle = getattr(self, 'dock_restored_nozzle', 0.)
-                nozzle_ready = not nozzle or self.printer.lookup_object(
-                    'extruder').get_heater().get_temp(now)[0] >= nozzle - 5.
+                nozzle_ready = (not nozzle or getattr(self.source, 'single_nozzle_heater', False)
+                                or self.printer.lookup_object('extruder').get_heater().get_temp(now)[0] >= nozzle - 5.)
                 if self.heater.target_temp == target and sensor['temperature'] >= threshold and nozzle_ready:
                     if getattr(self, 'dock_stage', None) == 'preheat':
                         self.dock_stage = 'prime'

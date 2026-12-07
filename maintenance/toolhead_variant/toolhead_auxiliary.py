@@ -11,6 +11,9 @@ class ToolheadAuxiliary:
         self.reactor = self.printer.get_reactor()
         self.gcode = self.printer.lookup_object('gcode')
         self.heater_adapter = None
+        self.single_nozzle_heater = (
+            config.getsection('extruder').get('heater_pin') == 'PC5'
+            and config.getsection('heater_generic Toolhead').get('heater_pin') == 'PA7')
         self.sync_manual_preheat = config.getboolean('sync_manual_preheat', False)
         self.prime_temperature_margin = config.getfloat(
             'prime_temperature_margin', 5., minval=0., maxval=20.)
