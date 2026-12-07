@@ -28,6 +28,32 @@ def profile():
 
 
 class VariantTests(unittest.TestCase):
+    def test_single_nozzle_duty_warning_is_90_seconds_and_reversible(self):
+        cfg = (
+            '[verify_heater extruder]\nmax_error: 150\n\n'
+            '[delayed_gcode duty_guard_check]\ninitial_duration: 10\ngcode:\n'
+            '    ' + variant.DUTY_CHECK + '\n'
+            '    {% endif %}\n'
+            '    {% if cnt == 6 %}\n'
+            '        RESPOND TYPE=error MSG="WARNING: heater duty >85% without temp rise (1 min)"\n'
+            '    {% endif %}\n'
+            '    {% if cnt >= 12 %}\n'
+            '        {action_emergency_stop("Heater duty >85% without temp rise for 2 min")}\n'
+            '    {% endif %}\n'
+            '    UPDATE_DELAYED_GCODE ID=duty_guard_check DURATION=10\n\n'
+            '[gcode_macro CHANGE_TOOL]\ngcode:\n'
+            '    {% if st.active_tool|int != next_tool %}\n'
+            '    M220 S{(sf * 100)|round(1)}\n'
+        )
+        install = variant.auxiliary_print_profile
+        single = install(cfg, True, single=True)
+        self.assertIn('if cnt == 9', single)
+        self.assertIn('without temp rise (90 sec)', single)
+        self.assertIn('if cnt >= 12', single)
+        self.assertEqual(install(single, True, single=True), single)
+        self.assertEqual(install(single, True), install(cfg, True))
+        self.assertNotIn('if cnt == 9', install(single, False))
+
     def test_nozzle_monitor_migrates_legacy_and_is_reversible(self):
         init = "        self.dock_hold_deferred = False\n"
         anchor = "        if temp >= target - self.hysteresis or target <= 0.:\n"

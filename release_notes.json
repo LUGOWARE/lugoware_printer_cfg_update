@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.82",
+    "version": "1.2.83",
     "date": "2026/12/07",
     "notes": {
       "ko": [
-        "툴헤드 보조 1에서 도킹 후 노즐 회복에 전체 100초 제한을 적용하지 않습니다. 5°C씩 온도가 상승하는지 감시하며, 보조 툴헤드 온도로 프라임을 판단합니다."
+        "툴헤드 보조 1에서 노즐 듀티 가드의 경고 기준을 60초에서 90초로 늘렸습니다. 긴급정지 기준은 120초를 유지합니다."
       ],
       "en": [
-        "For auxiliary profile 1, remove the 100-second total nozzle recovery deadline after docking. Monitor progress in 5°C steps and use auxiliary toolhead temperature for prime readiness."
+        "Auxiliary profile 1 warns after 90 seconds of sustained nozzle duty guard conditions. The 120-second emergency stop threshold stays in place."
       ],
       "zh_CN": [
-        "辅助工具头 1 版在停靠后取消喷嘴恢复的 100 秒总时限，按每次升温 5°C 监测恢复，并根据辅助工具头温度判断是否开始预挤出。"
+        "辅助工具头 1 版的喷嘴加热占空比警告阈值从 60 秒延长到 90 秒，紧急停机阈值保持 120 秒。"
       ]
     }
   }

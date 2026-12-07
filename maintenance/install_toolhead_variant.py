@@ -700,7 +700,7 @@ DUTY_CHECK = '{% if target > 0 and duty > 0.85 and rise < 5.0 %}'
 AUX_DUTY_CHECK = DUTY_CHECK.replace('and duty', 'and (target - temp) > 5.0 and duty')
 
 
-def auxiliary_print_profile(base, enabled):
+def auxiliary_print_profile(base, enabled, single=False):
     verifier = section(base, 'verify_heater extruder')
     if verifier:
         backup = re.search(r'(?m)^# lugoware_standard_max_error: ([0-9.eE+-]+)\n', verifier[0])
@@ -725,6 +725,13 @@ def auxiliary_print_profile(base, enabled):
             if block.count(DUTY_CHECK) != 1:
                 raise ValueError('Unsupported nozzle duty guard')
             block = block.replace(DUTY_CHECK, AUX_DUTY_CHECK)
+        warning = re.compile(r'{% if cnt == (?:6|9) %}')
+        if single and len(warning.findall(block)) != 1:
+            raise ValueError('Unsupported nozzle duty warning threshold')
+        block = warning.sub('{% if cnt == 9 %}' if single else '{% if cnt == 6 %}', block)
+        block = block.replace('without temp rise (90 sec)', 'without temp rise (1 min)')
+        if single:
+            block = block.replace('without temp rise (1 min)', 'without temp rise (90 sec)')
         base = base[:duty.start()] + block + base[duty.end():]
     change = section(base, 'gcode_macro CHANGE_TOOL')
     if enabled and (not change or not duty):
@@ -927,7 +934,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if single:
         base = single_heater_base(base)
     if variant == 'toolhead' or is_auxiliary(previous):
-        base = auxiliary_print_profile(base, variant == 'toolhead')
+        base = auxiliary_print_profile(base, variant == 'toolhead', single=single)
     base = pause_return_profile(base, variant == 'toolhead')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     for rel, edits in patches.items():
