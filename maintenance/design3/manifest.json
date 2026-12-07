@@ -4,7 +4,7 @@
   "files": {
     "ks_includes/config.py": "d2e2656a7b2197e2f10d012b64ca06cb18053a966adda3018901109ccda72a0c",
     "ks_includes/design3_bedmap.py": "9e92bfeedbd56c72515c4eb15201a5310555ff292907f5c2cfa24ff1b5540dfb",
-    "ks_includes/design3_calibration_views.py": "64cb996d516120bba24d93c82a4dd951131270908c52e772346b58d920e992a5",
+    "ks_includes/design3_calibration_views.py": "69d440f03cee9af7dc38688e965b6ddc07f6117b1f69974d6b397fff7ef2ebb8",
     "ks_includes/design3_details.py": "15b1906ad8e8f46113bc40601130c70478dac8dab9e398e0731153a0c9f194b3",
     "ks_includes/design3_drawings.py": "6fb29affcbe77864e74deb57e7496a64a4cfeab896e874e98f06f037fe2cb6e6",
     "ks_includes/design3_files.py": "1573506db380ee0f96b9983ac26fef014250ae5a008b55fd5cb4193d49e7f77f",

@@ -52,7 +52,10 @@ def level(p):
                     direction=_('Clockwise') if result['sign']=='CW' else _('Counterclockwise')
                     mark='✓' if turns==0 and minutes<6 else ('↻' if result['sign']=='CW' else '↺')
                     text=f"{mark} {direction} {turns+minutes/60:.3g} {_('turns')}"
-                p._d3_level_results[key].set_markup(escape(text)+f"\n<small>Z: {result['z']:.3f} mm</small>")
+                result_markup = escape(text)
+                if text.startswith('✓'):
+                    result_markup = result_markup.replace('✓', '<span foreground="#66dd88" weight="bold">✓</span>', 1)
+                p._d3_level_results[key].set_markup(result_markup+f"\n<small>Z: {result['z']:.3f} mm</small>")
     p.process_update=update
     show_results(p._printer.get_stat('screws_tilt_adjust') or {})
 
