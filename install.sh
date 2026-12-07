@@ -251,6 +251,7 @@ fi
 
 python3 "$COMMON_REPO/maintenance/install_toolhead_variant.py" --backup "$BACKUP_DIR/hardware-variant"
 python3 "$COMMON_REPO/maintenance/install_design3.py"
+python3 "$COMMON_REPO/maintenance/install_loom_link.py"
 
 # 공통 시스템 설정 (재실행해도 cron 중복 없음)
 echo "설정을 적용하고 있습니다. 완료될 때까지 전원을 유지해 주세요..."
@@ -298,8 +299,6 @@ for attempt in range(30):
 else:
     raise SystemExit('업데이트 항목 숨김 확인 실패: ' + last)
 PY
-
-python3 "$COMMON_REPO/maintenance/install_loom_link.py"
 
 echo ""
 echo "============================================"

@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.87",
+    "version": "1.2.88",
     "date": "2026/12/07",
     "notes": {
       "ko": [
-        "모든 언어에서 출력 파일 목록의 파일명과 상세정보를 각각 3px 확대했습니다.",
-        "출력 화면의 툴 장착 표시가 실제 장착된 툴 번호를 실시간으로 반영합니다."
+        "CB2에서 LOOM 링크 1.3.0, 원격 진단 및 Mainsail 터널 화면을 시스템 업데이트로 설치합니다."
       ],
       "en": [
-        "Increase print file-list filenames and details by 3px in all languages.",
-        "The print screen now updates the mounted tool number as tools change."
+        "Install LOOM Link 1.3.0, remote diagnostics and Mainsail tunnel controls on supported CB2 systems."
       ],
       "zh_CN": [
-        "所有语言的打印文件列表中文件名和详细信息字号均增大3px。",
-        "打印界面现在会实时更新已安装的工具编号。"
+        "支持的 CB2 可通过系统更新安装 LOOM Link 1.3.0、远程诊断和 Mainsail 隧道控制。"
       ]
     }
   }
