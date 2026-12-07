@@ -10,20 +10,23 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.80",
+    "version": "1.2.81",
     "date": "2026/12/07",
     "notes": {
       "ko": [
+        "출력 정보 글자를 14px·18px로 확대하면서 기존 칸 높이와 하단 버튼 위치를 유지했습니다. 온도 칸 전체 터치, 히터 단일 선택·키패드 전환, 히터 제목 번역 및 베드 메쉬 진입 오류를 수정했습니다.",
         "전원 메뉴 선택 표시와 출력 조정 버튼 크기를 개선했습니다. 온도 화면의 간격·키패드 비율·베드 온도 글자 크기를 통일하고 전력 그래프를 제거했습니다. 메인 및 온도 메뉴의 히터 이름을 모델과 언어에 맞게 표시합니다.",
         "복구 가능한 일시정지에서 재개 버튼이 현재 복구 상태를 다시 확인하고 툴 거치 확인창을 엽니다.",
         "출력 중 다른 화면에서 30초 동안 조작이 없으면 출력 화면으로 돌아갑니다."
       ],
       "en": [
+        "Use 14px captions and 18px values without enlarging print information rows. Add full-cell heater touch feedback and fix exclusive heater selection, keypad switching, heater titles and bed mesh entry.",
         "Improve power-menu selection and print adjustment buttons. Unify temperature spacing, keypad proportions and bed temperature text; remove power plots. Localize heater names by model on home and temperature screens.",
         "Resume checks the current recovery state and opens the tool parking confirmation for recoverable pauses.",
         "When printing, return to the job screen after 30 seconds of inactivity on another screen."
       ],
       "zh_CN": [
+        "打印信息采用14px标题和18px数值，保持原有行高和底部按钮位置。完善温度整格触控，并修复加热器单选、键盘切换、标题翻译和热床网格界面错误。",
         "改进电源菜单选中状态和打印调节按钮，统一温度界面间距、键盘比例和热床温度文字，移除功率曲线，并按机型和语言显示加热器名称。",
         "在可恢复的暂停状态下，点击继续会重新查询恢复状态并打开工具归位确认。",
         "打印时，其他界面 30 秒无操作后自动返回打印界面。"

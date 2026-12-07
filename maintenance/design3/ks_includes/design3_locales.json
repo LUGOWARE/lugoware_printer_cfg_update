@@ -81,7 +81,9 @@
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.",
     "Hotend": "Hotend",
     "Bed": "Bed",
-    "Nozzle block": "Nozzle block"
+    "Nozzle block": "Nozzle block",
+    "Hotend temperature": "Hotend temperature",
+    "Nozzle block temperature": "Nozzle block temperature"
   },
   "ko": {
     "Adjust": "조정",
@@ -282,7 +284,9 @@
     "Check the tool. The print remains paused.": "툴 확인 필요 · 출력 일시정지",
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "설정된 노즐 히터를 점검합니다. 툴을 거치하고 50°C 미만에서 시작하세요.",
     "Hotend": "핫엔드",
-    "Nozzle block": "노즐 블럭"
+    "Nozzle block": "노즐 블럭",
+    "Hotend temperature": "핫엔드 온도",
+    "Nozzle block temperature": "노즐 블럭 온도"
   },
   "jp": {
     "Adjust": "調整",
@@ -474,7 +478,9 @@
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
     "Hotend": "ホットエンド",
     "Bed": "ベッド",
-    "Nozzle block": "ノズルブロック"
+    "Nozzle block": "ノズルブロック",
+    "Hotend temperature": "ホットエンド温度",
+    "Nozzle block temperature": "ノズルブロック温度"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -666,7 +672,9 @@
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "检查已配置的喷嘴加热器。请停放工具头，并在低于50°C时开始。",
     "Hotend": "热端",
     "Bed": "热床",
-    "Nozzle block": "喷嘴加热块"
+    "Nozzle block": "喷嘴加热块",
+    "Hotend temperature": "热端温度",
+    "Nozzle block temperature": "喷嘴加热块温度"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -1005,7 +1013,9 @@
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "Comprueba los calentadores configurados. Retire el cabezal e inicie por debajo de 50°C.",
     "Hotend": "Hotend",
     "Bed": "Cama",
-    "Nozzle block": "Bloque de boquilla"
+    "Nozzle block": "Bloque de boquilla",
+    "Hotend temperature": "Temperatura del hotend",
+    "Nozzle block temperature": "Temperatura del bloque"
   },
   "it": {
     "Adjust": "Regola",

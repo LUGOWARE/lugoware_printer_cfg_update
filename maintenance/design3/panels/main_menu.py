@@ -97,8 +97,8 @@ class Panel(PreparePanel):
         self.refresh_heaters();layout.show_all()
 
     def open_heat(self,widget,device):
-        if device=='extruder':self._screen.show_panel('nozzle_temperature',title=_('Nozzle temperature'))
-        else:self._screen.show_panel('heater_temperature',title=_('Bed temperature') if device=='heater_bed' else _('Toolhead temperature'),extra=device)
+        if device=='extruder':self._screen.show_panel('nozzle_temperature',title=(_('Nozzle block temperature') if self._printer.get_config_section('heater_generic Toolhead') else _('Hotend temperature')))
+        else:self._screen.show_panel('heater_temperature',title=_('Bed temperature') if device=='heater_bed' else _('Hotend temperature'),extra=device)
 
     def refresh_heaters(self):
         for device,label in self.heat_labels.items():

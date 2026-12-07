@@ -69,12 +69,12 @@ class Panel(ScreenPanel):
             self.activate_mesh(self._printer.get_stat("bed_mesh", "profile_name"))
 
     def activate_mesh(self, profile):
-        if self.active_mesh is not None:
+        if self.active_mesh in self.profiles:
             self.profiles[self.active_mesh]["name"].set_sensitive(True)
             self.profiles[self.active_mesh]["name"].get_style_context().remove_class(
                 "button_active"
             )
-        if profile == "":
+        if not profile:
             logging.info("Clearing active profile")
             self._clear_profile()
             return

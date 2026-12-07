@@ -214,14 +214,10 @@ class Panel(ScreenPanel):
             current_extruder = self._printer.data["toolhead"]["extruder"]
             selection.append(current_extruder)
 
-        for heater in list(self.active_heaters):
-            if heater not in selection:
-                self.select_heater(None, heater)
-        for heater in selection:
-            if heater.startswith("temperature_sensor "):
-                continue
-            if heater not in self.active_heaters:
-                self.select_heater(None, heater)
+        selection = [h for h in selection if h in self.devices and self._printer.device_has_target(h)]
+        self.active_heaters[:] = []
+        if selection:
+            self.select_heater(None, selection[0])
         self.extra_selection = None
 
     def deactivate(self):
@@ -232,22 +228,17 @@ class Panel(ScreenPanel):
             self.hide_numpad()
 
     def select_heater(self, widget, device):
-        if (
-            self.active_heater is None
-            and device in self.devices
-            and self._printer.device_has_target(device)
-        ):
-            if device in self.active_heaters:
-                self.active_heaters.pop(self.active_heaters.index(device))
-                self.devices[device]["name_button"].get_style_context().remove_class(
-                    "button_active"
-                )
-                logging.info(f"Deselecting {device}")
-                return
-            self.active_heaters.append(device)
-            self.devices[device]["name_button"].get_style_context().add_class("button_active")
-            logging.info(f"Selecting {device}")
-        return
+        if device not in self.devices or not self._printer.device_has_target(device):
+            return
+        if self.numpad_visible:
+            self.show_numpad(widget, device)
+            return
+        self.active_heaters[:] = [device]
+        for key, item in self.devices.items():
+            context = item['name_button'].get_style_context()
+            context.remove_class('button_active')
+            if key == device:
+                context.add_class('button_active')
 
     def set_temperature(self, widget, setting):
         if len(self.active_heaters) == 0:
@@ -619,9 +610,10 @@ class Panel(ScreenPanel):
             )
 
     def show_numpad(self, widget, device=None):
-        for d in self.active_heaters:
+        for d in self.devices:
             self.devices[d]["name_button"].get_style_context().remove_class("button_active")
         self.active_heater = self.popover_device if device is None else device
+        self.active_heaters[:] = [self.active_heater]
         self.devices[self.active_heater]["name_button"].get_style_context().add_class(
             "button_active"
         )
@@ -651,6 +643,9 @@ class Panel(ScreenPanel):
                 label=_("Calibrate") + " MPC",
             )
         self.labels["keypad"].clear()
+        if self.numpad_visible:
+            self.popover.popdown()
+            return
 
         if self._screen.vertical_mode:
             if not self._gtk.ultra_tall:

@@ -171,3 +171,22 @@
 /* Match shared temperature controls without tightly packed buttons. */
 .design3-temperature button {padding:7px; margin:0; border-radius:7px;}
 .design3-temperature button label {font-size:17px;}
+
+/* Visible heater press and mutually exclusive temperature selection. */
+.design3-job_status button.d3-temperature-reading:active,
+.design3-temperature button:active,
+.design3-temperature button.button_active,
+.design3-nozzle_temperature button.button_active,
+.design3-heater_temperature button.button_active {background-color:#555555; border-color:#bcbcbc; box-shadow:inset 0 0 0 1px #bcbcbc;}
+
+.design3-job_status .d3-temperature-hit {background-color:transparent; border:0; border-radius:7px;}
+.design3-job_status .d3-temperature-hit.d3-temperature-pressed {background-color:#555555; box-shadow:inset 0 0 0 1px #bcbcbc;}
+
+/* Print information: captions 14px, values 18px. */
+.design3-detail.design3-job_status .d3-caption {font-size:14px;}
+.design3-detail.design3-job_status .d3-reading,
+.design3-detail.design3-job_status button.d3-temperature-reading label {font-size:18px;}
+
+/* Keep 68px information rows despite larger captions and values. */
+.design3-detail.design3-job_status .d3-print-band,
+.design3-detail.design3-job_status .d3-print-phase {padding:0 8px; min-height:0;}

@@ -143,11 +143,39 @@ def install(p):
         title.set_xalign(.5)
         heading.pack_start(title,False,False,0)
         box.pack_start(heading,False,True,0);box.pack_start(detach(widget),False,True,0)
-        bands[row].attach(box,col,0,1,1)
+        if row == 0 and isinstance(widget, Gtk.Button):
+            from gi.repository import Gdk
+            hit = Gtk.EventBox(hexpand=True, vexpand=True)
+            hit.set_above_child(True)
+            hit.get_style_context().add_class('d3-temperature-hit')
+            hit.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+            hit.add(box)
+            def press(area, event):
+                if event.button != 1: return False
+                area._d3_pressed = True
+                area.get_style_context().add_class('d3-temperature-pressed')
+                return True
+            def release(area, event):
+                pressed = getattr(area, '_d3_pressed', False)
+                area._d3_pressed = False
+                area.get_style_context().remove_class('d3-temperature-pressed')
+                if pressed and event.button == 1 and 0 <= event.x < area.get_allocated_width() and 0 <= event.y < area.get_allocated_height() and widget.get_sensitive():
+                    widget.clicked()
+                return True
+            def leave(area, event):
+                area._d3_pressed = False
+                area.get_style_context().remove_class('d3-temperature-pressed')
+                return False
+            hit.connect('button-press-event', press)
+            hit.connect('button-release-event', release)
+            hit.connect('leave-notify-event', leave)
+            bands[row].attach(hit,col,0,1,1)
+        else:
+            bands[row].attach(box,col,0,1,1)
     extruder=p.buttons['extruder'].get(p.current_extruder)
     if extruder:
         extruder.set_image(None);extruder.get_style_context().add_class('d3-temperature-reading')
-        cell(_('Nozzle'),bounded(p,extruder),0,0,'d3-extruder')
+        cell(_('Nozzle block') if p._printer.get_config_section('heater_generic Toolhead') else _('Hotend'),bounded(p,extruder),0,0,'d3-extruder')
     bed=p.buttons['heater'].get('heater_bed')
     if bed:
         bed.set_image(None);bed.get_style_context().add_class('d3-temperature-reading')

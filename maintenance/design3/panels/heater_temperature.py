@@ -23,7 +23,7 @@ class Panel(TemperaturePanel):
         return super().hide_numpad(widget)
     def set_extra(self,extra=None,**kwargs):
         if extra and extra != self.only_device:
-            self.__init__(self._screen,_('Bed temperature') if extra=='heater_bed' else _('Toolhead temperature'),extra=extra)
+            self.__init__(self._screen,_('Bed temperature') if extra=='heater_bed' else _('Hotend temperature'),extra=extra)
     def show_numpad(self,widget,device=None):
         if self.numpad_visible: return
         super().show_numpad(widget,device)
@@ -47,7 +47,7 @@ class Panel(TemperaturePanel):
         if getattr(self,'_d3_temperature_ready',False):return
         self._d3_temperature_ready=True
         device=self.only_device
-        title=_('Nozzle temperature') if device.startswith('extruder') else _('Bed temperature') if device=='heater_bed' else _('Toolhead temperature')
+        title=(_('Nozzle block temperature') if self._printer.get_config_section('heater_generic Toolhead') else _('Hotend temperature')) if device.startswith('extruder') else _('Bed temperature') if device=='heater_bed' else _('Hotend temperature')
         self.title=title
         keypad=self.labels['keypad']
         readout=self.devices[device]['temp']
