@@ -24,9 +24,9 @@ class Panel(PreparePanel):
         self.heat_labels={}
         heat=Gtk.Grid(column_homogeneous=True,column_spacing=6,vexpand=False)
         heat.set_size_request(-1,95)
-        self.heaters=[('extruder',_('Nozzle'),'d3-extruder'),('heater_bed',_('Bed'),'d3-bed')]
+        self.heaters=[('extruder',_('Nozzle block') if self._printer.get_config_section('heater_generic Toolhead') else _('Hotend'),'d3-extruder'),('heater_bed',_('Bed'),'d3-bed')]
         if self._printer.get_config_section('heater_generic Toolhead'):
-            self.heaters.append(('heater_generic Toolhead',_('Toolhead'),'d3-extruder'))
+            self.heaters.append(('heater_generic Toolhead',_('Hotend'),'d3-extruder'))
         for col,(device,name,icon) in enumerate(self.heaters):
             button=Gtk.Button(vexpand=False)
             button.set_size_request(-1,95)

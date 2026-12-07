@@ -62,6 +62,8 @@ class HeaterGraph(Gtk.DrawingArea):
             logging.info("Entering Fullscreen")
 
     def add_object(self, name, ev_type, rgb=None, dashed=False, fill=False):
+        if ev_type in ('power', 'powers'):
+            return
         rgb = [0, 0, 0] if rgb is None else rgb
         if name not in self.store:
             self.store.update({name: {"show": True}})

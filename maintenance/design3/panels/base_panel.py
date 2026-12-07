@@ -433,6 +433,8 @@ class BasePanel(ScreenPanel):
             ctx.add_class('d3-nav-active') if selected else ctx.remove_class('d3-nav-active')
         ctx=self.control['shortcut'].get_style_context()
         ctx.add_class('d3-nav-active') if current=='notifications' else ctx.remove_class('d3-nav-active')
+        power_context = self.control['shutdown'].get_style_context()
+        power_context.add_class('d3-nav-active') if current == 'shutdown' else power_context.remove_class('d3-nav-active')
 
     def add_content(self, panel):
         from ks_includes.design3_details import install

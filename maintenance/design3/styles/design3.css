@@ -165,3 +165,9 @@
 
 /* Inset the selected home background from the sidebar top edge. */
 .design3-sidebar {padding-top:6px;}
+
+.design3-detail.design3-tool_temperature .d3-group .d3-bed-temperature-row label {font-size:17px;}
+
+/* Match shared temperature controls without tightly packed buttons. */
+.design3-temperature button {padding:7px; margin:0; border-radius:7px;}
+.design3-temperature button label {font-size:17px;}

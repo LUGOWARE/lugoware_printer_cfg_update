@@ -21,6 +21,7 @@ class Panel(ScreenPanel):
     def __init__(self, screen, title, **kwargs):
         title = title or _("Temperature")
         super().__init__(screen, title)
+        self._show_heater_power = False
         self.left_panel = None
         self.devices = {}
         self._filtered = {}
@@ -33,7 +34,7 @@ class Panel(ScreenPanel):
         self.tempdelta = self.tempdeltas[-2]
         self.show_preheat = self._printer.state not in ("printing", "paused")
         self.preheat_options = self._screen._config.get_preheat_options()
-        self.grid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True)
+        self.grid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=8, column_spacing=8)
         self._gtk.reset_temp_color()
         self.extra_selection = kwargs.get("extra", None)
         self.numpad_visible = False
@@ -57,7 +58,7 @@ class Panel(ScreenPanel):
         cooldown.connect("clicked", self.set_temperature, "cooldown")
         adjust.connect("clicked", self.switch_preheat_adjust)
 
-        right = Gtk.Grid(row_homogeneous=True, column_homogeneous=True)
+        right = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=8, column_spacing=8)
         right.attach(cooldown, 0, 0, 2, 1)
         right.attach(adjust, 2, 0, 1, 1)
         if self.show_preheat:
@@ -78,7 +79,7 @@ class Panel(ScreenPanel):
         self.grid.show_all()
 
     def preheat(self):
-        self.labels["preheat_grid"] = Gtk.Grid(row_homogeneous=True, column_homogeneous=True)
+        self.labels["preheat_grid"] = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=8, column_spacing=8)
         i = 0
         for option in self.preheat_options:
             if option != "cooldown":
@@ -107,12 +108,12 @@ class Panel(ScreenPanel):
                 ctx.add_class("horizontal_togglebuttons_active")
 
         # Create grid for temperature deltas
-        tempgrid = Gtk.Grid()
+        tempgrid = Gtk.Grid(row_spacing=8, column_spacing=8, column_homogeneous=True)
         for j, i in enumerate(self.tempdeltas):
             tempgrid.attach(self.labels[f"deg{i}"], j, 0, 1, 1)
 
         # Create grid for decrease button, increase button, temperature labels, and grid
-        deltagrid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True)
+        deltagrid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=8, column_spacing=8)
         if self._screen.vertical_mode:
             deltagrid.attach(self.labels["decrease"], 0, 1, 1, 1)
             deltagrid.attach(self.labels["increase"], 1, 1, 1, 1)
@@ -361,8 +362,17 @@ class Panel(ScreenPanel):
 
         rgb = self._gtk.get_temp_color(dev_type)
 
+        auxiliary = bool(self._printer.get_config_section('heater_generic Toolhead'))
+        if device.startswith('extruder'):
+            display_name = _('Nozzle block') if auxiliary else _('Hotend')
+        elif device == 'heater_bed':
+            display_name = _('Bed')
+        elif device == 'heater_generic Toolhead':
+            display_name = _('Hotend')
+        else:
+            display_name = self.prettify(devname)
         name = self._gtk.Button(
-            image, self.prettify(devname), None, self.bts, Gtk.PositionType.LEFT, 1
+            image, display_name, None, self.bts, Gtk.PositionType.LEFT, 1
         )
         name.set_alignment(0, 0.5)
         name.get_style_context().add_class(class_name)
@@ -508,14 +518,9 @@ class Panel(ScreenPanel):
             )
 
     def create_left_panel(self):
-        self.labels["devices"] = Gtk.Grid(vexpand=False)
+        self.labels["devices"] = Gtk.Grid(vexpand=False, row_spacing=8, column_spacing=8)
         self.labels["devices"].get_style_context().add_class("heater-grid")
 
-        name = Gtk.Label()
-        temp = Gtk.Label(_("Temp (°C)"))
-
-        self.labels["devices"].attach(name, 0, 0, 1, 1)
-        self.labels["devices"].attach(temp, 1, 0, 1, 1)
 
         self.labels["da"] = HeaterGraph(self._screen, self._printer, self._gtk.font_size)
 
@@ -562,6 +567,12 @@ class Panel(ScreenPanel):
             bottom = self.grid.get_child_at(0, 2)
             self.grid.remove(top)
             self.grid.remove(bottom)
+            spacer = getattr(self, '_d3_keypad_spacer', None)
+            if spacer is not None and spacer.get_parent() is self.grid:
+                self.grid.remove(spacer)
+            top.set_size_request(-1, -1)
+            top.set_vexpand(True)
+            self.grid.set_row_homogeneous(True)
             self.grid.attach(top, 0, 0, 1, 3)
             self.grid.attach(self.create_right_panel(), 0, 3, 1, 2)
         else:
@@ -643,13 +654,21 @@ class Panel(ScreenPanel):
 
         if self._screen.vertical_mode:
             if not self._gtk.ultra_tall:
+                self._d3_device_height = self.labels["devices"].get_allocated_height()
                 self.update_graph_visibility(force_hide=True)
             top = self.grid.get_child_at(0, 0)
             bottom = self.grid.get_child_at(0, 3)
             self.grid.remove(top)
             self.grid.remove(bottom)
+            self.grid.set_row_homogeneous(False)
+            top.set_vexpand(False)
+            top.set_size_request(-1, getattr(self, '_d3_device_height', self.labels["devices"].get_allocated_height()))
+            self.labels["keypad"].set_vexpand(False)
+            self.labels["keypad"].set_size_request(-1, 340)
             self.grid.attach(top, 0, 0, 1, 2)
             self.grid.attach(self.labels["keypad"], 0, 2, 1, 2)
+            self._d3_keypad_spacer = Gtk.Box(vexpand=True)
+            self.grid.attach(self._d3_keypad_spacer, 0, 4, 1, 1)
         else:
             self.grid.remove_column(1)
             self.grid.attach(self.labels["keypad"], 1, 0, 1, 1)

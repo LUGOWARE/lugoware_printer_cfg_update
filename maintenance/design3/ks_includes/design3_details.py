@@ -113,7 +113,7 @@ def install(p):
                     compact(p,child,'arrow-right',42);child.set_size_request(44,42)
     elif name in ('fine_tune','design3_z_offset','design3_print_speed','design3_flow'):
         for w in children(p.content):
-            if isinstance(w,Gtk.Button):compact(p,w,height=40)
+            if isinstance(w,Gtk.Button):compact(p,w,height=46)
             elif isinstance(w,Gtk.Label):
                 w.set_width_chars(1);w.set_max_width_chars(20)
                 w.set_line_wrap(True);w.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -295,7 +295,10 @@ def tool_temperature(p):
         cards.pack_start(card,True,True,0)
     p.layout.pack_start(cards,False,True,0)
     bed=Gtk.Box(spacing=8)
-    bed.pack_start(Gtk.Label(label=_('Bed'),xalign=0),False,True,0)
+    bed.get_style_context().add_class('d3-bed-temperature-row')
+    bed_label=Gtk.Label(label=_('Bed'),xalign=0)
+    bed_label.set_margin_start(4)
+    bed.pack_start(bed_label,False,True,0)
     bed.pack_start(detach(p.bed_current),True,True,0)
     bed.pack_start(compact(p,detach(p.bed_button),height=52),True,True,0)
     p.layout.pack_start(group(bed),False,True,0)
