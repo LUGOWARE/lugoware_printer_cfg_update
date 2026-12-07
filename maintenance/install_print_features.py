@@ -13,6 +13,11 @@ from paused_tool_service_hooks import SUBSCRIPTION, add_subscription
 
 
 def patch_ui(source, name):
+    tool_state_legacy = '"gcode_macro TOOL_STATE": ["tc_count", "tc_total"],'
+    tool_state_live = '"gcode_macro TOOL_STATE": ["tc_count", "tc_total", "active_tool"],'
+    if name == "screen.py":
+        # Keep the subscription compatible with legacy whole-block migrations.
+        source = source.replace(tool_state_live, tool_state_legacy)
     from install_design3 import existing_ui
     modern = existing_ui(source, {'job_status.py':'panels/job_status.py','gcodes.py':'panels/gcodes.py','screen_panel.py':'ks_includes/screen_panel.py'}.get(name, ''))
     if modern is not None:
@@ -92,6 +97,8 @@ def patch_ui(source, name):
         source = add_subscription(source)
     if name == "screen.py":
         source = preparation_popup(source)
+    if name == "screen.py":
+        source = source.replace(tool_state_legacy, tool_state_live)
     compile(source, name, 'exec')
     return source
 

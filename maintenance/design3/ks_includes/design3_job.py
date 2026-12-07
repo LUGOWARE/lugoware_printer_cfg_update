@@ -246,10 +246,18 @@ def sync(p):
         label.set_text(value);label.set_xalign(.5);label.set_justify(Gtk.Justification.CENTER)
         label.set_width_chars(1);label.set_max_width_chars(16);label.set_lines(1);label.set_line_wrap(False)
     p.design3_progress.set_fraction(max(0,min(1,p.progress)))
-    state=p._printer.get_stat('gcode_macro TOOL_STATE') or {}
-    mounted=p._printer.get_stat('filament_switch_sensor toolhead_sensor','filament_detected') is True
-    slot=state.get('active_tool',-1)
-    tool=f'T{int(slot)+1}' if mounted and isinstance(slot,(int,float)) and slot>=0 else _('Not mounted')
+    state = p._printer.get_stat('gcode_macro TOOL_STATE') or {}
+    mounted = p._printer.get_stat('filament_switch_sensor toolhead_sensor', 'filament_detected')
+    slot = state.get('active_tool', -1)
+    fast = p._printer.get_stat('fast_cancel') or {}
+    if slot not in range(4) and fast.get('phase') in ('docking', 'priming', 'docked'):
+        slot = fast.get('tool')
+    if mounted is False:
+        tool = _('Not mounted')
+    elif mounted is True and isinstance(slot, int) and slot in range(4):
+        tool = f'T{slot + 1}'
+    else:
+        tool = '—'
     p.d3_readouts['tool'].set_text(tool)
     layer_info=p._printer.get_stat('print_stats','info') or {}
     current=layer_info.get('current_layer')
