@@ -14,7 +14,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.adapter = a = DetachableHeaterSensor.__new__(DetachableHeaterSensor)
         self.nozzle = NS(target_temp=225.)
         self.nozzle.set_temp = Mock(side_effect=lambda target: setattr(self.nozzle, 'target_temp', target))
-        self.fast = NS(slot=1, requested=False, cleaning=False)
+        self.fast = NS(slot=1, phase='docking', requested=False, cleaning=False)
         self.time = 10.
         self.trace = []
         a.printer = NS(lookup_object=lambda name, default=None: (
@@ -28,6 +28,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.dock_open_until = 15.
         a.dock_stage = 'preheat'
         a.manual_detach = None
+        a.heat_off_sequence = 0
         a.context = Mock(return_value=(1, 'printing', 'file.gcode', False))
         a.valid_samples = 0  # Attachment sampling is mocked in retry flow tests.
         a.dock_retries = 0
@@ -135,7 +136,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
 
         a.park_recovery_tool.side_effect = park
         a.heater.set_temp = Mock(side_effect=set_target)
-        a.wait_dock_link.side_effect = [True, True, True, True]
+        a.wait_dock_link.side_effect = [True, True, True, True, True]
         self.assertTrue(self.recover())
         self.assertEqual(a.dock_checked_slot, self.fast.slot)
         self.assertEqual(self.nozzle.target_temp, 225.)
@@ -149,6 +150,43 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertFalse(self.recover())
         a.pause_at_dock.assert_called_once_with(
             None, self.fast, 'Toolhead heating target changed before prime', after_prime=False)
+        self.assertEqual(a.heater.set_temp.call_count, 3)
+
+    def test_retries_only_the_missing_target_after_transient_restore_failure(self):
+        a = self.adapter
+        calls = []
+
+        def set_auxiliary(target):
+            calls.append(target)
+            if len(calls) == 2:
+                a.heater.target_temp = target
+
+        a.heater.set_temp.side_effect = set_auxiliary
+        self.assertTrue(self.recover())
+        self.assertEqual(calls, [220., 220.])
+        self.assertEqual([call.args for call in self.nozzle.set_temp.call_args_list], [(0.,), (225.,)])
+        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2\nM400'])
+        self.assertAlmostEqual(self.time, 11.2)
+
+    def test_restore_does_not_override_an_off_request_or_lost_sensor(self):
+        for interruption in ('off', 'sensor'):
+            with self.subTest(interruption=interruption):
+                self.setUp()
+                a = self.adapter
+                a.dock_open_until = None
+                a.heater.set_temp.side_effect = None
+
+                def pause(deadline):
+                    if interruption == 'off':
+                        a.heat_off_sequence += 1
+                    else:
+                        a.wait_dock_link.return_value = False
+                    return self.pause(deadline)
+
+                a.source.reactor.pause = pause
+                self.assertFalse(a.restore_redock_heat(self.fast, self.nozzle, 225., 220.))
+                a.heater.set_temp.assert_called_once_with(220.)
+                self.assertEqual(a.heater.target_temp, 0.)
 
     def test_second_redock_stops_when_link_changes_during_home(self):
         a = self.adapter

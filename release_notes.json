@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.95",
+    "version": "1.2.96",
     "date": "2026/12/09",
     "notes": {
       "ko": [
-        "툴헤드 보조 1·2에서 재도킹 후 센서가 안정적으로 확인되면 노즐과 보조 히터 목표를 복원합니다.",
-        "2회차 재도킹의 XY 홈 후에는 실제 Z 위치로 여유 높이를 확인해 베드메쉬 좌표 변화를 구분합니다."
+        "툴헤드 보조 1·2에서 재도킹 후 히터 목표 복원이 일시적으로 실패하면, 센서가 안정적인지 다시 확인하고 최대 두 번 자동 재시도합니다."
       ],
       "en": [
-        "Restore nozzle and auxiliary heater targets after stable tool detection during redocking on both auxiliary profiles.",
-        "Check physical Z clearance after XY homing on the second retry so bed mesh compensation does not falsely block redocking."
+        "On both auxiliary profiles, retry a transient heater-target restoration failure after redocking up to twice while the sensor remains stable."
       ],
       "zh_CN": [
-        "两种工具头辅助加热配置均在重新停靠并稳定检测到传感器后恢复喷嘴和辅助加热器的目标温度。",
-        "第二次重新停靠的 XY 回零后使用实际 Z 轴位置检查安全高度，区分热床网格补偿造成的坐标变化。"
+        "两种工具头辅助加热配置均在重新停靠后确认传感器稳定，并对临时加热目标恢复失败自动重试最多两次。"
       ]
     }
   }

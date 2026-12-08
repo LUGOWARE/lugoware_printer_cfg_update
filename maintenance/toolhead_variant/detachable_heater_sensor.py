@@ -17,6 +17,7 @@ class DetachableHeaterSensor:
         self.reconnect = None
         self.manual_detach = None
         self.dock_checked_slot = None
+        self.heat_off_sequence = 0
         self.manual_controls = None
         self.manual_targets = None
         self.manual_parked = False
@@ -62,6 +63,7 @@ class DetachableHeaterSensor:
                 self.manual_detach = (deadline, 0., context)
             if not degrees:
                 self.dock_pending = False
+                self.heat_off_sequence += 1
             if degrees:
                 if self.preheat_dock_unchecked():
                     return
@@ -71,6 +73,8 @@ class DetachableHeaterSensor:
             original_set_temp(degrees)
         def guarded_alter_target(degrees):
             self.reconnect = None
+            if not degrees:
+                self.heat_off_sequence += 1
             if not degrees and self.manual_detach is not None:
                 deadline, _, context = self.manual_detach
                 self.manual_detach = (deadline, 0., context)
@@ -615,6 +619,35 @@ class DetachableHeaterSensor:
             self.hold_dock(gcmd, fast, 'Toolhead recovery paused: ' + str(exc))
             return False
 
+    def restore_redock_heat(self, fast, nozzle, nozzle_target, auxiliary_target):
+        slot, phase = fast.slot, fast.phase
+        off_sequence = self.heat_off_sequence
+        reactor = self.source.reactor
+        heaters = (nozzle, self.heater)
+        expected = (nozzle_target, auxiliary_target)
+        observed = tuple(heater.target_temp for heater in heaters)
+        for attempt in range(3):
+            if ((fast.slot, fast.phase) != (slot, phase)
+                    or self.heat_off_sequence != off_sequence
+                    or self.dock_open_until is not None
+                    or not self.wait_dock_link(fast, 'connected')
+                    or tuple(heater.target_temp for heater in heaters) != observed
+                    or any(actual not in (0., target) for actual, target in zip(observed, expected))):
+                return False
+            # Parking revoked authorization; a stable link validates this slot again.
+            self.dock_checked_slot = slot
+            for heater, target in zip(heaters, expected):
+                if heater.target_temp != target:
+                    heater.set_temp(target)
+            observed = tuple(heater.target_temp for heater in heaters)
+            if observed == expected:
+                return True
+            if attempt < 2:
+                logging.info('Toolhead T%d redock heat restore retry %d/2: targets %s, expected %s',
+                             slot + 1, attempt + 1, observed, expected)
+                reactor.pause(reactor.monotonic() + .2)
+        return False
+
     def try_recover_dock(self, gcmd, fast, target, after_prime):
         reactor = self.source.reactor
         nozzle = self.printer.lookup_object('extruder').get_heater()
@@ -661,14 +694,9 @@ class DetachableHeaterSensor:
                 break
             connected = self.wait_dock_link(fast, 'connected', reactor.monotonic() + 5.)
             if connected:
-                # park_off cleared the heating authorization. The stable
-                # attachment check above validates this slot again.
-                self.dock_checked_slot = fast.slot
                 self.dock_stage = 'preheat'
                 self.dock_restored_nozzle = nozzle_target
-                nozzle.set_temp(nozzle_target)
-                self.heater.set_temp(target)
-                if nozzle.target_temp != nozzle_target or self.heater.target_temp != target:
+                if not self.restore_redock_heat(fast, nozzle, nozzle_target, target):
                     self.pause_at_dock(gcmd, fast, 'Toolhead heating target changed before prime',
                                        after_prime=after_prime)
                     return False
@@ -847,6 +875,7 @@ class DetachableHeaterSensor:
         return tool_id, state.get('state', 'standby'), state.get('filename', ''), blocked
 
     def stop_aux_output(self, now):
+        self.heat_off_sequence += 1
         self.original_set_temp(0.)
         # Queue zero using current MCU time rather than an old ADC sample time.
         print_time = self.heater.mcu_pwm.get_mcu().estimated_print_time(now)
