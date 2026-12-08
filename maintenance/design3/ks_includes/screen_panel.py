@@ -182,13 +182,22 @@ class ScreenPanel:
         seconds %= 3600
         minutes = seconds // 60
         eta = datetime.datetime.now() + datetime.timedelta(days=days, hours=hours, minutes=minutes)
+        language = self._config.get_main_config().get('language', 'en')
+        units = {'ko': ('일', '시간', '분', '초'), 'jp': ('日', '時間', '分', '秒'),
+                 'zh_CN': ('天', '小时', '分', '秒'), 'es': ('d', 'h', 'min', 's')}.get(language, ('d', 'h', 'm', 's'))
+        parts = []
+        for value, unit in ((days, units[0]), (hours, units[1]), (minutes, units[2])):
+            if value > 0:
+                parts.append(f'{int(value)}{unit}')
+        duration = ' '.join(parts) if parts else f'{max(1, int(total-elapsed))}{units[3]}'
+
         if self._config.get_main_config().getboolean("24htime", True):
             return (
-                f"{self.format_time(total - elapsed)} | {eta:%H:%M} "
+                f"{duration} | {eta:%H:%M}"
                 f"{f' +{days:.0f}d' if days > 0 else ''}"
             )
         return (
-            f"{self.format_time(total - elapsed)} | {eta:%I:%M %p} "
+            f"{duration} | {eta:%I:%M %p}"
             f"{f' +{days:.0f}d' if days > 0 else ''}"
         )
 

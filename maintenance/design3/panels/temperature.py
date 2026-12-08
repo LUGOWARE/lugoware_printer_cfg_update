@@ -47,6 +47,27 @@ class Panel(ScreenPanel):
             self.grid.attach(self.create_right_panel(), 1, 0, 1, 1)
 
         self.content.add(self.grid)
+        self.compact_heater_view()
+
+    def compact_heater_view(self):
+        if not (self._screen.vertical_mode and self._printer.get_config_section('heater_generic Toolhead')):
+            return
+        self.labels['devices'].get_style_context().add_class('d3-compact-heaters')
+        self.labels['devices'].set_valign(Gtk.Align.START)
+        for item in self.devices.values():
+            for key in ('name_button', 'temp'):
+                item[key].set_size_request(-1, 64)
+                item[key].set_vexpand(False)
+        if self._printer.state in ('printing', 'paused') and not self.numpad_visible:
+            self.grid.set_row_homogeneous(False)
+            self.grid.set_valign(Gtk.Align.START)
+            top = self.grid.get_child_at(0, 0)
+            bottom = self.grid.get_child_at(0, 3)
+            top.set_size_request(-1, 240)
+            top.set_vexpand(False)
+            if bottom is not None:
+                bottom.set_size_request(-1, 260)
+                bottom.set_vexpand(False)
 
     def create_right_panel(self):
         cooldown = self._gtk.Button(
@@ -543,6 +564,11 @@ class Panel(ScreenPanel):
         return self.left_panel
 
     def hide_numpad(self, widget=None):
+        self.labels['devices'].get_style_context().remove_class('d3-compact-heaters')
+        for item in self.devices.values():
+            for key in ('name_button', 'temp'):
+                item[key].set_size_request(-1, -1)
+
         self.devices[self.active_heater]["name_button"].get_style_context().remove_class(
             "button_active"
         )
@@ -571,6 +597,7 @@ class Panel(ScreenPanel):
             self.grid.attach(self.create_right_panel(), 1, 0, 1, 1)
         self.grid.show_all()
         self.numpad_visible = False
+        self.compact_heater_view()
 
     def popover_closed(self, widget):
         self.popover_device = None
@@ -657,7 +684,15 @@ class Panel(ScreenPanel):
             self.grid.remove(bottom)
             self.grid.set_row_homogeneous(False)
             top.set_vexpand(False)
-            top.set_size_request(-1, getattr(self, '_d3_device_height', self.labels["devices"].get_allocated_height()))
+            if self._printer.get_config_section('heater_generic Toolhead'):
+                top.set_size_request(-1, 240)
+                self.labels['devices'].get_style_context().add_class('d3-compact-heaters')
+                for item in self.devices.values():
+                    for key in ('name_button', 'temp'):
+                        item[key].set_size_request(-1, 64)
+                        item[key].set_vexpand(False)
+            else:
+                top.set_size_request(-1, getattr(self, '_d3_device_height', self.labels["devices"].get_allocated_height()))
             self.labels["keypad"].set_vexpand(False)
             self.labels["keypad"].set_size_request(-1, 340)
             self.grid.attach(top, 0, 0, 1, 2)

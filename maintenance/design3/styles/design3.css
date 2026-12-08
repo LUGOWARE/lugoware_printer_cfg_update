@@ -204,3 +204,5 @@
 /* Transfer 5px from preview to metadata cards: 2 + 2 + 1. */
 .d3-file-info-card:not(.d3-file-mesh-card) {padding-top:6px; padding-bottom:8px;}
 .d3-file-info-card.d3-file-mesh-card {padding-top:6px; padding-bottom:7px;}
+
+.design3-temperature .d3-compact-heaters button {min-height:48px; padding:4px 7px;}
