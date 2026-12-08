@@ -10,29 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.94",
-    "date": "2026/12/08",
+    "version": "1.2.95",
+    "date": "2026/12/09",
     "notes": {
       "ko": [
-        "툴헤드 보조형의 일반 온도·키패드 화면에서 온도칸 높이를 통일하고 키패드 하단 잘림을 수정했습니다. 출력 남은 시간의 숫자·단위 간격을 5개 언어에 맞게 정리했습니다.",
-        "베드 레벨 측정 결과의 허용 범위 체크 표시를 밝은 초록색과 굵은 글씨로 강조했습니다. 측정 기준과 동작은 유지합니다.",
-        "출력 준비창의 썸네일·필라멘트·파일정보·베드 메쉬 사이 간격을 8px로 줄이고, 세 정보칸 높이를 각각 4px 늘렸습니다. 기존 UI 수정과 최신 펌웨어 변경을 유지합니다.",
-        "툴헤드 보조 1·2의 도킹 검사 전 보조 가열을 차단하고, 파킹 중 노즐은 다음 소재의 목표 온도를 사용합니다.",
-        "툴헤드 보조 1·2에서 같은 출력의 복구를 다시 시도할 때 최초 출력 Z와 확인된 여유 높이를 재사용합니다."
+        "툴헤드 보조 1·2에서 재도킹 후 센서가 안정적으로 확인되면 노즐과 보조 히터 목표를 복원합니다.",
+        "2회차 재도킹의 XY 홈 후에는 실제 Z 위치로 여유 높이를 확인해 베드메쉬 좌표 변화를 구분합니다."
       ],
       "en": [
-        "Unify auxiliary heater row heights on temperature and keypad screens and prevent keypad clipping. Compact remaining-time number/unit spacing in all five languages.",
-        "Highlight in-tolerance bed-level check marks in bold bright green without changing measurement criteria or behavior.",
-        "Set print preparation gaps to 8px and increase each of the three information cards by 4px. Preserve previous UI fixes and the latest firmware changes.",
-        "On both auxiliary-heater profiles, hold auxiliary heat until the dock check passes and use the next material's nozzle target during parking.",
-        "On both auxiliary-heater profiles, reuse the original print Z and verified clearance height when retrying recovery for the same print."
+        "Restore nozzle and auxiliary heater targets after stable tool detection during redocking on both auxiliary profiles.",
+        "Check physical Z clearance after XY homing on the second retry so bed mesh compensation does not falsely block redocking."
       ],
       "zh_CN": [
-        "统一辅助工具头温度和数字键盘界面的温度行高度，修复键盘底部裁切，并优化五种语言的剩余时间数字和单位间距。",
-        "将热床调平结果中允许范围内的勾选标记显示为亮绿色加粗，测量标准和操作保持不变。",
-        "打印准备界面各区域间距缩至8px，三个信息区域高度各增加4px，保留此前界面修正和最新固件更新。",
-        "两种工具头辅助加热配置均在停靠检查通过后才启动辅助加热，归位时喷嘴使用下一种材料的目标温度。",
-        "两种工具头辅助加热配置均在同一打印任务的重复恢复中沿用原始打印 Z 和已验证的安全高度。"
+        "两种工具头辅助加热配置均在重新停靠并稳定检测到传感器后恢复喷嘴和辅助加热器的目标温度。",
+        "第二次重新停靠的 XY 回零后使用实际 Z 轴位置检查安全高度，区分热床网格补偿造成的坐标变化。"
       ]
     }
   }

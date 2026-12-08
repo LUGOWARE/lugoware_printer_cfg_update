@@ -12,7 +12,8 @@ from lugo_dock_recovery import DockRecovery
 class DockLinkRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.adapter = a = DetachableHeaterSensor.__new__(DetachableHeaterSensor)
-        self.nozzle = NS(target_temp=225., set_temp=Mock())
+        self.nozzle = NS(target_temp=225.)
+        self.nozzle.set_temp = Mock(side_effect=lambda target: setattr(self.nozzle, 'target_temp', target))
         self.fast = NS(slot=1, requested=False, cleaning=False)
         self.time = 10.
         self.trace = []
@@ -22,7 +23,8 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.source = NS(reactor=NS(monotonic=lambda: self.time, pause=self.pause),
                       gcode=NS(error=ValueError, respond_info=Mock(),
                                run_script_from_command=self.trace.append))
-        a.heater = NS(set_temp=Mock())
+        a.heater = NS(target_temp=0.)
+        a.heater.set_temp = Mock(side_effect=lambda target: setattr(a.heater, 'target_temp', target))
         a.dock_open_until = 15.
         a.dock_stage = 'preheat'
         a.manual_detach = None
@@ -114,6 +116,40 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.adapter.fault_wait_position.assert_called_once_with(self.fast)
         self.adapter.hold_dock.assert_called_once()
 
+    def test_redock_rearms_heat_only_after_validated_attachment(self):
+        a = self.adapter
+        self.fast.phase = 'docking'
+        a.printer.lookup_object = lambda name, default=None: {
+            'extruder': NS(get_heater=lambda: self.nozzle), 'fast_cancel': self.fast,
+        }.get(name, default)
+        a.dock_checked_slot = self.fast.slot
+
+        def park(*args, **kwargs):
+            a.dock_checked_slot = None
+            a.heater.set_temp(0.)
+            return True
+
+        def set_target(target):
+            if not target or not a.preheat_dock_unchecked():
+                a.heater.target_temp = target
+
+        a.park_recovery_tool.side_effect = park
+        a.heater.set_temp = Mock(side_effect=set_target)
+        a.wait_dock_link.side_effect = [True, True, True, True]
+        self.assertTrue(self.recover())
+        self.assertEqual(a.dock_checked_slot, self.fast.slot)
+        self.assertEqual(self.nozzle.target_temp, 225.)
+        self.assertEqual(a.heater.target_temp, 220.)
+        self.assertEqual(a.dock_stage, 'preheat')
+
+    def test_reheat_target_that_does_not_take_effect_pauses_before_prime(self):
+        a = self.adapter
+        a.pause_at_dock = Mock()
+        a.heater.set_temp.side_effect = None
+        self.assertFalse(self.recover())
+        a.pause_at_dock.assert_called_once_with(
+            None, self.fast, 'Toolhead heating target changed before prime', after_prime=False)
+
     def test_second_redock_stops_when_link_changes_during_home(self):
         a = self.adapter
         a.dock_retries = 1
@@ -129,11 +165,13 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.heater = NS(target_temp=0., last_pwm_value=0.)
         self.nozzle.target_temp = self.nozzle.last_pwm_value = 0.
         position = [334., 168., 2.]
+        mesh_shift = 0.
+        physical_z_shift = 0.
         head = NS(get_status=lambda _: {
             'position': position.copy(), 'homed_axes': 'xyz',
             'axis_minimum': (-2., -2., 0.), 'axis_maximum': (381., 257., 375.)})
         mover = NS(get_status=lambda _: {'absolute_coordinates': True,
-                                        'gcode_position': position.copy()})
+                                        'gcode_position': [*position[:2], position[2] + mesh_shift]})
         config = NS(get_status=lambda _: {'settings': {
             'printer': {'kinematics': 'cartesian'}, 'homing_override': {'axes': 'z'},
             'stepper_x': {'position_endstop': 0.}, 'stepper_y': {'position_endstop': 255.}}})
@@ -163,11 +201,14 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.dock_retries = 1
 
         def run(script):
+            nonlocal mesh_shift
             self.trace.append(script)
             if script.startswith('G28'):
                 self.assertIs(timer.callback, callback)
                 timer.callback(self.time)
                 position[:2] = [0., 255.]
+                position[2] += physical_z_shift
+                mesh_shift = .14478  # Measured logical shift across the .94 mesh.
 
         recovery.gcode.run_script_from_command = run
         self.assertTrue(a.redock_parked_tool(self.fast, lambda: True))
@@ -175,6 +216,14 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertEqual(a.dock_retries, 2)
         self.assertEqual(unknown_calls, [self.time])
         self.assertIs(timer.callback, callback)
+        position[:2] = [334., 168.]
+        mesh_shift = 0.
+        physical_z_shift = -.5
+        a.dock_retries = 1
+        self.trace.clear()
+        self.assertFalse(a.redock_parked_tool(self.fast, lambda: True))
+        self.assertEqual(self.trace, ['G28 X Y\nM400'])
+        self.assertEqual(a.dock_retries, 1)
 
     def test_no_link_checks_return_without_attempting_parking(self):
         self.adapter.wait_dock_link.return_value = False

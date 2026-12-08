@@ -276,7 +276,13 @@ class DetachableHeaterSensor:
                 or abs(homed['position'][0] - x_home) > .1
                 or abs(homed['position'][1] - y_home) > .1
                 or any(abs(homed['position'][i] - current['gcode_position'][i]) > .1 for i in (0, 1))
-                or abs(current['gcode_position'][2] - move['gcode_position'][2]) > .1):
+                # XY homing can change the inverse mesh transform, even when
+                # the Z motor has not moved. Clearance is physical.
+                or abs(homed['position'][2] - pos['position'][2]) > .1):
+            logging.info('Second redock home check: expected XY=(%.3f, %.3f); '
+                         'machine XYZ=%s -> %s; G-code XYZ=%s -> %s',
+                         x_home, y_home, pos['position'][:3], homed['position'][:3],
+                         move['gcode_position'][:3], current['gcode_position'][:3])
             self.log_dock_block(fast, 'second redock: XY home or Z clearance not confirmed')
             return False
         return True
@@ -655,10 +661,17 @@ class DetachableHeaterSensor:
                 break
             connected = self.wait_dock_link(fast, 'connected', reactor.monotonic() + 5.)
             if connected:
+                # park_off cleared the heating authorization. The stable
+                # attachment check above validates this slot again.
+                self.dock_checked_slot = fast.slot
                 self.dock_stage = 'preheat'
                 self.dock_restored_nozzle = nozzle_target
                 nozzle.set_temp(nozzle_target)
                 self.heater.set_temp(target)
+                if nozzle.target_temp != nozzle_target or self.heater.target_temp != target:
+                    self.pause_at_dock(gcmd, fast, 'Toolhead heating target changed before prime',
+                                       after_prime=after_prime)
+                    return False
                 if not after_prime and target > 0.:
                     self.begin_nozzle_dock_recovery(reactor.monotonic(), target)
                 return True
