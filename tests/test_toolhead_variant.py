@@ -102,13 +102,13 @@ class VariantTests(unittest.TestCase):
 
     def test_auxiliary_release_uses_published_tuning_and_preserves_device_settings(self):
         defaults = (Path(variant.__file__).parent / 'toolhead_variant/toolhead_auxiliary.cfg').read_text(encoding='utf-8')
-        installed = defaults.replace('sync_manual_preheat: False', 'sync_manual_preheat: True')
+        installed = defaults.replace('sync_manual_preheat: True', 'sync_manual_preheat: False')
         installed = installed.replace('max_temp: 300', 'max_temp: 285\npwm_cycle_time: 0.015')
         installed += '\n[gcode_macro LOCAL_AUX_SERVICE]\ngcode: M400\n'
         released = defaults.replace('prime_timeout: 60', 'prime_timeout: 55')
         released = released.replace('pid_kp: 37.681', 'pid_kp: 37.690')
         result = variant.merge_auxiliary_release(installed, released)
-        self.assertIn('sync_manual_preheat: True', result)
+        self.assertIn('sync_manual_preheat: False', result)
         self.assertIn('max_temp: 285', result)
         self.assertIn('pwm_cycle_time: 0.015', result)
         self.assertIn('[gcode_macro LOCAL_AUX_SERVICE]', result)
@@ -116,8 +116,54 @@ class VariantTests(unittest.TestCase):
         fresh = variant.merge_auxiliary_release(None, released)
         self.assertIn('prime_timeout: 55', fresh)
         self.assertIn('max_temp: 300', fresh)
+        self.assertIn('sync_manual_preheat: True', fresh)
         self.assertIn('prime_timeout: 55', result)
         self.assertIn('pid_kp: 37.690', result)
+
+    def test_model_auxiliary_defaults_use_common_preheat_settings(self):
+        release = (ROOT/'maintenance/toolhead_variant/toolhead_auxiliary.cfg').read_text(encoding='utf-8')
+        model = release.replace('sync_manual_preheat: True', 'sync_manual_preheat: False')
+        model = model.replace('park_nozzle_preheat_offset: 0', 'park_nozzle_preheat_offset: 25')
+        model = model.replace('prime_temperature_margin: 5', 'prime_temperature_margin: 0')
+        fresh = variant.merge_auxiliary_release(None, model, release)
+        upgraded = variant.merge_auxiliary_release(model, model, release)
+        for cfg in (fresh, upgraded):
+            self.assertIn('park_nozzle_preheat_offset: 0', cfg)
+            self.assertIn('prime_temperature_margin: 0', cfg)
+        self.assertIn('sync_manual_preheat: True', fresh)
+        self.assertIn('sync_manual_preheat: False', upgraded)
+
+    def test_standard_parking_retains_configurable_offset(self):
+        base = '[gcode_macro TOOL_STATE]\nvariable_active_tool: 0\ngcode: M400\n'
+        for slot in range(4):
+            base += ('\n[gcode_macro PARK_TOOL_%d]\ngcode:\n' % slot
+                     + '    {% set preheat_temp = [next_temp + 25, 298]|min %}\n')
+        cfg = variant.standard_park_preheat(base)
+        self.assertEqual(cfg.count('variable_park_nozzle_preheat_offset: 0'), 1)
+        self.assertEqual(cfg.count(variant.PARK_PREHEAT_SETTING), 4)
+        self.assertNotIn('next_temp + 25', cfg)
+        self.assertEqual(variant.standard_park_preheat(cfg), cfg)
+        custom = cfg.replace('variable_park_nozzle_preheat_offset: 0', 'variable_park_nozzle_preheat_offset: 10')
+        self.assertEqual(variant.standard_park_preheat(custom), custom)
+
+    def test_standard_install_fast_path_applies_parking_offset(self):
+        assets = ROOT/'maintenance/toolhead_variant'
+        base = '[gcode_macro TOOL_STATE]\nvariable_active_tool: 0\ngcode: M400\n'
+        base += ('\n[gcode_macro PARK_TOOL_0]\ngcode:\n'
+                 '    {% set preheat_temp = [next_temp + 25, 298]|min %}\n')
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            config = home/'printer_data/config'
+            config.mkdir(parents=True)
+            (config/'printer.cfg').write_text('[mcu]\nserial: test\n', encoding='utf8')
+            with patch.object(variant, 'header_layout', return_value=([], 'W')), \
+                 patch.object(variant, 'organize_printer_header', side_effect=lambda value, *_: value), \
+                 patch.object(variant, 'plan_paused_tools', side_effect=lambda _h, _a, cfg, *_: cfg), \
+                 patch.object(variant.install_design3, 'plan', return_value={}):
+                files = variant.plan(home, 'standard', assets, base_override=base)
+        cfg = files[config/'printer_base.cfg'].decode()
+        self.assertIn('variable_park_nozzle_preheat_offset: 0', cfg)
+        self.assertIn(variant.PARK_PREHEAT_SETTING, cfg)
 
     def test_auxiliary_max_error_upgrades_fresh_and_existing_profiles(self):
         defaults = (ROOT/'maintenance/toolhead_variant/toolhead_auxiliary.cfg').read_text(encoding='utf-8')
@@ -287,7 +333,7 @@ class VariantTests(unittest.TestCase):
         self.assertNotIn('prime_timeout: 40', updated)
         for key in variant.LEGACY_NOZZLE_OFFSETS:
             self.assertNotIn(key, updated)
-        self.assertIn('sync_manual_preheat: False', updated)
+        self.assertIn('sync_manual_preheat: True', updated)
 
         for saved, expected in (('True', True), ('on', True), ('False', False)):
             previous = installed.replace('sensor_pin: PA2', 'sensor_pin: PA6\n'

@@ -478,10 +478,14 @@ def dock_wait_profile(text, patches, variant):
     return text
 
 
-def apply_release_tuning(content, defaults):
+PREHEAT_DEFAULTS = ('park_nozzle_preheat_offset', 'sync_manual_preheat')
+
+
+def apply_release_tuning(content, defaults, preheat_defaults=None, *, fresh=False):
     installed = section(content, AUX[0])
     release = section(defaults, AUX[0])
-    if not installed or not release:
+    shared_preheat = section(preheat_defaults, AUX[0]) if preheat_defaults is not None else release
+    if not installed or not release or not shared_preheat:
         raise ValueError('Missing toolhead sensor section')
     block = installed[0]
     block = re.sub(r'(?mi)^[ \t]*(?:' + '|'.join(LEGACY_NOZZLE_OFFSETS) + r')[ \t]*[:=][^\n]*(?:\n|$)', '', block)
@@ -489,12 +493,13 @@ def apply_release_tuning(content, defaults):
     for option in ('sensor_pin', 'pullup_resistor', 'sync_manual_preheat', *TOOLHEAD_TUNING):
         pattern = re.compile(r'(?mi)^[ \t]*' + option +
                              r'[ \t]*[:=][ \t]*([^\n]*?)([ \t]+[#;][^\n]*)?[ \t]*(?:\n|$)')
-        defaults_for_option = pattern.findall(release[0])
+        source = shared_preheat if option in PREHEAT_DEFAULTS else release
+        defaults_for_option = pattern.findall(source[0])
         if len(defaults_for_option) != 1:
             raise ValueError('Expected one release setting for ' + option)
         value, comment = defaults_for_option[0]
         existing = pattern.findall(block)
-        if existing and option not in TOOLHEAD_TUNING:
+        if existing and option not in TOOLHEAD_TUNING and not (fresh and option in PREHEAT_DEFAULTS):
             value = existing[-1][0]
         options.append(option + ': ' + value + comment + '\n')
         block = pattern.sub('', block)
@@ -574,7 +579,27 @@ def organize_printer_header(text, order=HEADER_ORDER, model=None):
     return (eol * 2).join(parts) + (eol * 2 if separator else eol) + separator + saved
 
 
+PARK_PREHEAT_LEGACY = 'next_temp + 25, 298'
+PARK_PREHEAT_SETTING = 'next_temp + (ts.park_nozzle_preheat_offset|float), 298'
+
+
+def standard_park_preheat(base):
+    state = section(base, 'gcode_macro TOOL_STATE')
+    if state and not re.search(r'(?m)^variable_park_nozzle_preheat_offset[ \t]*:', state[0]):
+        head, body = state[0].split('\n', 1)
+        state_with_default = head + '\nvariable_park_nozzle_preheat_offset: 0\n' + body
+        base = base[:state.start()] + state_with_default + base[state.end():]
+    for slot in range(4):
+        park = section(base, 'gcode_macro PARK_TOOL_%d' % slot)
+        if park and PARK_PREHEAT_LEGACY in park[0]:
+            block = park[0].replace(PARK_PREHEAT_LEGACY, PARK_PREHEAT_SETTING)
+            base = base[:park.start()] + block + base[park.end():]
+    return base
+
+
 def toolchange_profile(base, variant, assets):
+    # Restore the original patch anchor before switching hardware profiles.
+    base = base.replace(PARK_PREHEAT_SETTING, PARK_PREHEAT_LEGACY)
     dock_patches = json.loads((assets / 'dock_wait_patches.json').read_text(encoding='utf-8'))
     if ('TOOLHEAD_WAIT_FOR_PRIME TARGET={slicer_temp}' in base
             or '.park_nozzle_preheat_offset' in base):
@@ -582,7 +607,7 @@ def toolchange_profile(base, variant, assets):
         base = dock_wait_profile(base, dock_patches, 'standard')
     base = base_profile(base, variant)
     if variant == 'standard':
-        return add_dock_retry(base, assets)
+        return add_dock_retry(standard_park_preheat(base), assets)
     base = dock_temperature_actions(dock_wait_profile(base, dock_patches, 'toolhead'), True)
     resume = section(base, 'gcode_macro RESUME')
     if not resume:
@@ -827,11 +852,12 @@ def single_heater_base(base):
     return pid_profile(base, 'extruder', SINGLE_NOZZLE_PID)
 
 
-def merge_auxiliary_release(content, defaults):
+def merge_auxiliary_release(content, defaults, preheat_defaults=None):
     # Start with the installed file so device-specific options and sections survive.
     defaults = migrate_auxiliary_section(defaults.rstrip() + '\n')
-    content = migrate_auxiliary_section(content) if content is not None else defaults
-    content = apply_release_tuning(content, defaults)
+    fresh = content is None
+    content = defaults if fresh else migrate_auxiliary_section(content)
+    content = apply_release_tuning(content, defaults, preheat_defaults, fresh=fresh)
     heater = section(defaults, AUX[1])
     if not heater or not section(content, AUX[1]):
         raise ValueError('Missing auxiliary heater section')
@@ -941,7 +967,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         if organized != original_header:
             changes[header_path] = organized.encode()
         changes[marker] = json.dumps({'variant': variant}).encode()
-        new = add_dock_retry(paused_tools.strip_config(prepare_extrusion_distance(base)), assets)
+        new = paused_tools.strip_config(prepare_extrusion_distance(base))
+        new = add_dock_retry(standard_park_preheat(new), assets)
         new = pause_return_profile(new, False)
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
         if new != base:
@@ -957,10 +984,9 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             content = auxiliary.read_text(encoding='utf-8-sig')
         else:
             content = None
-        defaults = auxiliary_override
-        if defaults is None:
-            defaults = (assets / 'toolhead_auxiliary.cfg').read_text(encoding='utf-8')
-        merged = merge_auxiliary_release(content, defaults)
+        release_defaults = (assets / 'toolhead_auxiliary.cfg').read_text(encoding='utf-8')
+        defaults = auxiliary_override if auxiliary_override is not None else release_defaults
+        merged = merge_auxiliary_release(content, defaults, release_defaults)
         if single:
             merged = option_profile(merged, AUX[1], 'heater_pin', 'PA7')
             if not single_auxiliary_override:

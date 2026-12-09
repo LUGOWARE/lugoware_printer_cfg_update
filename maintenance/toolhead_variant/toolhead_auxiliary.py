@@ -14,7 +14,7 @@ class ToolheadAuxiliary:
         self.single_nozzle_heater = (
             config.getsection('extruder').get('heater_pin') == 'PC5'
             and config.getsection('heater_generic Toolhead').get('heater_pin') == 'PA7')
-        self.sync_manual_preheat = config.getboolean('sync_manual_preheat', False)
+        self.sync_manual_preheat = config.getboolean('sync_manual_preheat', True)
         self.prime_temperature_margin = config.getfloat(
             'prime_temperature_margin', 5., minval=0., maxval=20.)
         self.prime_timeout = config.getfloat('prime_timeout', 60., above=0., maxval=180.)

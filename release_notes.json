@@ -10,17 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.98",
+    "version": "1.2.99",
     "date": "2026/12/09",
     "notes": {
       "ko": [
-        "회사 프로그램 설치 후 시스템과 모델 CFG의 Git 추적 설정과 업데이트 서비스를 검증합니다."
+        "파킹 노즐 예열 오프셋을 0°C로 적용하고 설정 항목을 유지합니다.",
+        "보조 툴헤드 수동 예열 연동의 기본값을 True로 설정합니다."
       ],
       "en": [
-        "Verify Git tracking and update services for the system and model configuration after installation from the company application."
+        "Set the parking nozzle preheat offset to 0°C and keep it configurable.",
+        "Enable auxiliary toolhead manual-preheat linking by default."
       ],
       "zh_CN": [
-        "从公司应用安装后检查系统与机型配置的 Git 跟踪及更新服务。"
+        "将停放时的喷嘴预热偏移设为 0°C，并保留该设置。",
+        "默认启用辅助工具头的手动预热联动。"
       ]
     }
   }
