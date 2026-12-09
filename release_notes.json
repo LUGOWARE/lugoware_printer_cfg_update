@@ -10,18 +10,21 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.99",
+    "version": "1.2.100",
     "date": "2026/12/09",
     "notes": {
       "ko": [
+        "보조형 온도 화면에서 그래프가 핫엔드 항목을 가리던 문제를 수정하고 그래프 높이를 150px로 확대했습니다. 온도 3칸과 키패드 전체 표시를 유지합니다.",
         "파킹 노즐 예열 오프셋을 0°C로 적용하고 설정 항목을 유지합니다.",
         "보조 툴헤드 수동 예열 연동의 기본값을 True로 설정합니다."
       ],
       "en": [
+        "Prevent the auxiliary temperature graph from clipping the hotend row and increase graph height to 150px while keeping all three heaters and the keypad visible.",
         "Set the parking nozzle preheat offset to 0°C and keep it configurable.",
         "Enable auxiliary toolhead manual-preheat linking by default."
       ],
       "zh_CN": [
+        "修复辅助机型温度图表遮挡热端项目的问题，图表高度增至150px，并保持三个温度项目及数字键盘完整显示。",
         "将停放时的喷嘴预热偏移设为 0°C，并保留该设置。",
         "默认启用辅助工具头的手动预热联动。"
       ]

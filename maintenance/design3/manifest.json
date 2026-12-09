@@ -99,7 +99,7 @@
     "panels/spoolman.py": "3b337a459f952e2976b606e8d65827bcac5540383c259f63b5ce49ecca9eece3",
     "panels/spool_editor.py": "24c44db11c87fc53be06040f12f479d7d7c8cde5e0f58fffc11b31b306b624fc",
     "panels/system.py": "2149ad8aaa68a3dbca8090b7526ac8d8e79010fd17b642330b2841cf3d7c33cd",
-    "panels/temperature.py": "9adae675d64641d45861aaf06640a5fc26702aed886b62e21f6aa92d5e94d56b",
+    "panels/temperature.py": "f8333378f644e1b1b2dd6b875efdaef138b3b3483f041cbc4b9ebca9874eb2c9",
     "panels/timezone.py": "ec8d484b18aa0891ae25d08351713f95d4f13d69791d94b0576cba88f1b6568c",
     "panels/tool_prepare.py": "25215cfb2b95cbe3d5e93697f6a5691def034922a19651bf3cb8567a0f1c2c14",
     "panels/tool_temperature.py": "4a34a44502efb64f471288b2f6dc3dbafa509a4745285ad73f04f4e0b7bfcc68",

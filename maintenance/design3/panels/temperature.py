@@ -63,7 +63,7 @@ class Panel(ScreenPanel):
             self.grid.set_valign(Gtk.Align.START)
             top = self.grid.get_child_at(0, 0)
             bottom = self.grid.get_child_at(0, 3)
-            top.set_size_request(-1, 240)
+            top.set_size_request(-1, 380 if self.labels["da"].get_parent() is self.left_panel else 240)
             top.set_vexpand(False)
             if bottom is not None:
                 bottom.set_size_request(-1, 260)
@@ -220,6 +220,7 @@ class Panel(ScreenPanel):
 
     def activate(self):
         self.update_graph_visibility()
+        self.compact_heater_view()
         self.set_selection()
 
     def set_extra(self, extra=None, **kwargs):
@@ -540,6 +541,12 @@ class Panel(ScreenPanel):
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.get_style_context().add_class("heater-list")
         scroll.add(self.labels["devices"])
+        if self._screen.vertical_mode and self._printer.get_config_section('heater_generic Toolhead'):
+            # Reserve every heater row before the graph is added on activation.
+            scroll.set_min_content_height(208)
+            scroll.set_vexpand(False)
+            self.labels['da'].set_size_request(-1, 150)
+            self.labels['da'].set_vexpand(False)
 
         self.left_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.left_panel.add(scroll)
