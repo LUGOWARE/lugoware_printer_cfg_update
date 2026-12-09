@@ -21,6 +21,7 @@ class DockRecovery:
         self.sequence = 0
         self.gcode.register_command('TOOLHEAD_RESUME_DOCK', self.resume)
         self.gcode.register_command('TOOLHEAD_RESUME_HOME_XY', self.resume_home_xy)
+        self.gcode.register_command('TOOLHEAD_START_HOME', self.start_home)
 
     def before_line(self, line, command, depth):
         if depth == 1:
@@ -194,7 +195,19 @@ class DockRecovery:
         if self.printer.is_shutdown() or self.fast.requested or self.fast.cleaning:
             raise gcmd.error('Resume homing was interrupted.')
 
+    def start_home(self, gcmd):
+        if self.printer.is_shutdown():
+            raise gcmd.error('The printer is shut down.')
+        if self.fast.requested and not self.fast.cleaning:
+            return  # FastCancel owns the remainder of the print-start macro.
+        self.guarded_home('G28', 'Print start XYZ')
+        if self.printer.is_shutdown():
+            raise gcmd.error('Print-start homing was interrupted.')
+
     def home_xy(self):
+        self.guarded_home('G28 X Y\nM400', 'Resume/retry XY')
+
+    def guarded_home(self, script, label):
         # Postpone only maintenance work. Sensor, heater, motion and cancel
         # callbacks retain their normal behavior during homing.
         deferred = {
@@ -235,7 +248,7 @@ class DockRecovery:
 
         try:
             for timer in getattr(self.reactor, '_timers', ()):
-                callback = timer.callback
+                callback = getattr(timer, 'callback', None)
                 module = getattr(callback, '__module__', None)
                 name = getattr(callback, '__qualname__', None)
                 if not isinstance(module, str) or not isinstance(name, str):
@@ -245,14 +258,14 @@ class DockRecovery:
                     wrapper = profile(callback, key)
                     timer.callback = wrapper
                     wrapped.append((timer, callback, wrapper))
-            self.gcode.run_script_from_command('G28 X Y\nM400')
+            self.gcode.run_script_from_command(script)
         finally:
             active = False
             for timer, callback, wrapper in wrapped:
                 if timer.callback is wrapper:
                     timer.callback = callback
             if samples:
-                logging.info('Resume/retry XY homing callback timing: %s', samples)
+                logging.info('%s homing callback timing: %s', label, samples)
 
     def resume(self, gcmd):
         if not self.available() or gcmd.get_int('CONFIRMED', 0) != self.record['id']:

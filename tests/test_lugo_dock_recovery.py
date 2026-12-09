@@ -140,6 +140,48 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertEqual(self.pose[2], 4.)
         self.assertIsNone(self.rec.record)
 
+    def test_start_home_runs_original_g28_and_keeps_probe_heater_and_cancel_live(self):
+        seen = []
+        def timer(module, name):
+            def callback(eventtime):
+                seen.append(name)
+                return eventtime + 1.
+            callback.__module__, callback.__qualname__ = module, name
+            return NS(callback=callback)
+
+        timers = [
+            timer('extras.lugo_recovery', 'Recovery.cleanup_missing_sources'),
+            timer('extras.probe', 'ProbeSessionHelper._probe'),
+            timer('extras.verify_heater', 'HeaterCheck.check_event'),
+            timer('extras.fast_cancel', 'FastCancel.request'),
+        ]
+        original = [timer.callback for timer in timers]
+        self.rec.reactor._timers = timers
+        self.pause.is_paused = False
+
+        def run(script):
+            self.assertEqual(script, 'G28')
+            for timer in timers:
+                timer.callback(0.)
+            self.fast.requested = True  # Outer FastCancel must handle this normally.
+
+        self.gcode.run_script_from_command = run
+        home = self.registered['TOOLHEAD_START_HOME']
+        home(self.command)
+        self.assertEqual(seen, [fn.__qualname__ for fn in original[1:]])
+        self.assertEqual([timer.callback for timer in timers], original)
+        home(self.command)  # Already cancelled; cannot start any more motion.
+        self.assertEqual(len(seen), 3)
+
+        self.fast.requested = False
+        def fail_probe(_script):
+            raise ValueError('probe failed')
+
+        self.gcode.run_script_from_command = fail_probe
+        with self.assertRaisesRegex(ValueError, 'probe failed'):
+            home(self.command)
+        self.assertEqual([timer.callback for timer in timers], original)
+
     def test_home_defers_only_background_work_and_restores_timers_on_failure(self):
         now = [10.]
         seen = []

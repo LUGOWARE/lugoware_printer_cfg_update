@@ -443,14 +443,16 @@ class VariantTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             variant.base_profile(profile().replace('[gcode_macro PARK_2]', '[gcode_macro OTHER]'), 'toolhead')
 
-    def test_resume_home_is_scoped_to_resume_and_rolls_back_for_standard(self):
+    def test_guarded_home_is_scoped_to_start_and_resume_and_rolls_back_for_standard(self):
         original = ('[gcode_macro RESUME]\ngcode:\n  G28 X Y # home\n  BASE_RESUME\n\n'
+                    '[gcode_macro START_PRINT]\ngcode:\n  G28\n  HOME_CHECK\n\n'
                     '[gcode_macro ANOTHER]\ngcode:\n  G28 X Y\n')
-        updated = variant.resume_home_profile(original, True)
-        self.assertEqual(updated, original.replace('G28 X Y # home',
-                                                   'TOOLHEAD_RESUME_HOME_XY # home'))
-        self.assertEqual(variant.resume_home_profile(updated, True), updated)
-        self.assertEqual(variant.resume_home_profile(updated, False), original)
+        updated = variant.guarded_home_profile(original, True)
+        expected = original.replace('G28 X Y # home', 'TOOLHEAD_RESUME_HOME_XY # home')
+        expected = expected.replace('G28\n  HOME_CHECK', 'TOOLHEAD_START_HOME\n  HOME_CHECK')
+        self.assertEqual(updated, expected)
+        self.assertEqual(variant.guarded_home_profile(updated, True), updated)
+        self.assertEqual(variant.guarded_home_profile(updated, False), original)
 
     def test_ui_patch_roundtrip(self):
         patches = json.loads((ROOT/'maintenance/toolhead_variant/ui_patches.json').read_text(encoding='utf-8'))
