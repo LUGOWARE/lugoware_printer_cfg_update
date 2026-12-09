@@ -192,6 +192,7 @@ class Panel(ScreenPanel):
                 logging.info(f"Setting {heater} to {target}")
 
     def update_graph_visibility(self, force_hide=False):
+        force_hide = force_hide or self.numpad_visible
         count = 0
         for device in self.devices:
             visible = self._config.get_config().getboolean(
@@ -540,16 +541,16 @@ class Panel(ScreenPanel):
         scroll = self._gtk.ScrolledWindow(steppers=False)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.get_style_context().add_class("heater-list")
-        scroll.add(self.labels["devices"])
+        self.left_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         if self._screen.vertical_mode and self._printer.get_config_section('heater_generic Toolhead'):
-            # Reserve every heater row before the graph is added on activation.
-            scroll.set_min_content_height(208)
-            scroll.set_vexpand(False)
+            # A fixed three-heater list must participate in natural height allocation.
+            # A scrolled viewport can silently clip the final row when the graph appears.
+            self.left_panel.pack_start(self.labels['devices'], False, True, 0)
             self.labels['da'].set_size_request(-1, 150)
             self.labels['da'].set_vexpand(False)
-
-        self.left_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.left_panel.add(scroll)
+        else:
+            scroll.add(self.labels['devices'])
+            self.left_panel.add(scroll)
 
         self.popover_buttons = {
             "set_temp": self._gtk.Button(label=_("Set Temp")),
@@ -571,6 +572,7 @@ class Panel(ScreenPanel):
         return self.left_panel
 
     def hide_numpad(self, widget=None):
+        self.numpad_visible = False
         self.labels['devices'].get_style_context().remove_class('d3-compact-heaters')
         for item in self.devices.values():
             for key in ('name_button', 'temp'):
