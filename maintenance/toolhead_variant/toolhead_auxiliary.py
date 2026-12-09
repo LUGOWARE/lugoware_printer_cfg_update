@@ -39,11 +39,20 @@ class ToolheadAuxiliary:
         self.temperature = None
         self.raw = None
         self.last = None
+        self.last_read_time = None
+        self.samples_after = None
         self.gcode.register_command('QUERY_TOOLHEAD_TEMP', self.query)
 
     def _sample(self, samples):
         read_time, raw = samples[-1]
-        self.last = self.reactor.monotonic()
+        now = self.reactor.monotonic()
+        print_time = self.adc.get_mcu().estimated_print_time(now)
+        if ((self.last_read_time is not None and read_time <= self.last_read_time)
+                or (self.samples_after is not None and read_time <= self.samples_after)
+                or print_time - read_time > 2.):
+            return
+        self.last_read_time = read_time
+        self.last = now
         self.raw = raw
         temperature = None
         if raw >= .995:
@@ -67,12 +76,22 @@ class ToolheadAuxiliary:
         state = self.state
         if self.last is None or eventtime - self.last > 2.:
             state = 'stale'
-        elif self.candidate != self.state:
+        elif self.count < 3 or self.candidate != self.state:
             state = 'checking'
         return {'state': state, 'sensor_connected': state == 'connected',
                 'temperature': self.temperature if state == 'connected' else None,
                 'adc': self.raw, 'diagnostic_only': self.heater_adapter is None,
                 'park_nozzle_preheat_offset': self.park_nozzle_preheat_offset}
+
+    def begin_link_check(self):
+        now = self.reactor.monotonic()
+        self.samples_after = self.adc.get_mcu().estimated_print_time(now)
+        # Require three consecutive acquisitions after the completed move.
+        self.candidate = None
+        self.count = 0
+        self.temperature = None
+        if self.heater_adapter is not None:
+            self.heater_adapter.valid_samples = 0
 
     def _message(self):
         status = self.get_status(self.reactor.monotonic())

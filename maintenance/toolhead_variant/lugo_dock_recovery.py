@@ -258,7 +258,7 @@ class DockRecovery:
             run('SAVE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY')
             _, release_x, clear_x = record['route']['retry_exit']
             retreat = () if already_clear else ('G1 X%g F700' % release_x, 'G1 X%g F1800' % clear_x,
-                                               'G1 X0 F3600')
+                                               'G1 X0 F40000')
             for command in retreat:
                 self.require_safe(gcmd, record, at_dock=False)
                 run(command + '\nM400')
@@ -357,19 +357,24 @@ class DockRecovery:
             if abs(mover.get_status(now)['gcode_position'][2] - safe_z) > .1:
                 raise gcmd.error('Safe Z height changed during XY homing.')
             nozzle.set_temp(nozzle_target)
-            self.wait_print_temperature(gcmd, record, ((nozzle, nozzle_target),), docked=False)
-            run('RESUME_ACTION_T%d TEMP=%d PRIME=0\nM400'
-                % (record['slot'], round(auxiliary_target)))
+            run('RESUME_ACTION_T%d TEMP=%d PRIME=0 RECOVERY_NOZZLE_TARGET=%.3f RECOVERY_TRAVEL=1'
+                % (record['slot'], round(auxiliary_target), nozzle_target))
             tool = self.require_redocked(gcmd, record)
             nozzle.set_temp(nozzle_target)
             auxiliary.set_temp(auxiliary_target)
-            self.wait_print_temperature(gcmd, record, ((nozzle, nozzle_target),
-                                                        (auxiliary, auxiliary_target)), docked=True)
-            self.require_redocked(gcmd, record)
-            run('G90\nG1 X%.9f Y%.9f F6000\nM400' % (x, y))
+            now = self.reactor.monotonic()
+            settings = self.printer.lookup_object('configfile').get_status(now)['settings']
+            old_accel = self.printer.lookup_object('toolhead').get_status(now)['max_accel']
+            run('M204 S%g' % min(10000., settings['printer']['max_accel']))
+            try:
+                run('G90\nG1 X%.9f Y%.9f F60000\nM400' % (x, y))
+            finally:
+                if not self.printer.is_shutdown():
+                    run('M204 S%g' % old_accel)
+            run('TOOLHEAD_VERIFY_DOCK_EXIT RECOVERY_RETURN=1')
             self.require_redocked(gcmd, record)
             self.check_print_pose(gcmd, (x, y, safe_z))
-            run('G1 Z%.9f F1000\nM400' % z)
+            run('G1 Z%.9f F3000\nM400' % z)
             self.require_redocked(gcmd, record)
             self.check_print_pose(gcmd, record['xyz'], record['position'])
             speed = tool['tc_deretract_speed'] or tool['toolchange_retract_speed']
@@ -440,20 +445,3 @@ class DockRecovery:
                 or source.get_status(self.reactor.monotonic())['state'] != 'disconnected'
                 or self.heaters()[1].target_temp or self.heaters()[1].last_pwm_value):
             raise gcmd.error('Empty carriage or auxiliary heater state changed before docking.')
-
-    def wait_print_temperature(self, gcmd, record, heaters, docked):
-        deadline = self.reactor.monotonic() + 120.
-        while True:
-            if docked:
-                self.require_redocked(gcmd, record)
-            else:
-                self.require_empty_carriage_for_dock(gcmd, record)
-            now = self.reactor.monotonic()
-            values = [(heater.get_temp(now), target) for heater, target in heaters]
-            if any(abs(active - target) > .01 for (_, active), target in values):
-                raise gcmd.error('A heater target changed during print recovery.')
-            if all(abs(temp - target) <= 2. for (temp, _), target in values):
-                return
-            if now >= deadline:
-                raise gcmd.error('Print recovery heating timed out.')
-            self.reactor.pause(min(deadline, now + .2))

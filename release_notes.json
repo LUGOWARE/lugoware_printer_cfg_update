@@ -10,17 +10,23 @@
     }
   },
   "lugoware_system": {
-    "version": "1.2.96",
+    "version": "1.2.97",
     "date": "2026/12/09",
     "notes": {
       "ko": [
-        "툴헤드 보조 1·2에서 재도킹 후 히터 목표 복원이 일시적으로 실패하면, 센서가 안정적인지 다시 확인하고 최대 두 번 자동 재시도합니다."
+        "툴헤드 보조 1·2의 파킹과 도킹에서 이동 완료 후 새로 측정한 센서 값으로 탈착을 확인합니다.",
+        "재도킹과 X10 Y125 복귀에 정상 이동 속도와 가속도를 적용하고, 검증된 거치대 맞물림 속도는 유지합니다.",
+        "출력 복구에 필요한 온도를 프라임 전에 확인하고, 프라임이 끝나면 거치대 앞 대기 없이 복귀를 시작합니다."
       ],
       "en": [
-        "On both auxiliary profiles, retry a transient heater-target restoration failure after redocking up to twice while the sensor remains stable."
+        "On auxiliary profiles 1 and 2, confirm tool attachment and removal with fresh sensor samples after parking and docking moves finish.",
+        "Use the normal travel speed and acceleration for redocking and return to X10 Y125, while preserving verified rack engagement speeds.",
+        "Check recovery temperatures before priming and begin return travel without waiting in front of the dock after priming."
       ],
       "zh_CN": [
-        "两种工具头辅助加热配置均在重新停靠后确认传感器稳定，并对临时加热目标恢复失败自动重试最多两次。"
+        "工具头辅助配置 1 和 2 在停靠与装载移动完成后，使用新的传感器采样确认工具头的连接与脱离。",
+        "重新装载和返回 X10 Y125 使用正常移动速度与加速度，保持已验证的对接速度。",
+        "在预挤出前确认恢复打印所需温度，预挤出完成后从工具架前直接返回。"
       ]
     }
   }

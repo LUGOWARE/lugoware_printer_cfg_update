@@ -35,6 +35,7 @@ class DetachableHeaterSensor:
         source.gcode.register_command("TOOLHEAD_WAIT_FOR_PRIME", self.wait_for_prime,
                                            desc="Wait for auxiliary toolhead temperature before prime")
         source.gcode.register_command("TOOLHEAD_PARK_OFF", self.park_off)
+        source.gcode.register_command("TOOLHEAD_CHECK_PARKED", self.check_park_complete)
         source.gcode.register_command("TOOLHEAD_PRIME_COMPLETE", self.prime_complete)
         source.gcode.register_command("TOOLHEAD_VERIFY_DOCK_EXIT", self.verify_dock_exit)
         source.gcode.register_command("TOOLHEAD_FAULT_PAUSE", self.fault_pause)
@@ -100,8 +101,22 @@ class DetachableHeaterSensor:
 
     def preheat_dock_unchecked(self):
         fast = self.printer.lookup_object('fast_cancel', None)
-        return (fast is not None and fast.phase == 'docking'
-                and fast.slot != self.dock_checked_slot)
+        return (getattr(self, 'parking_output_wait', False)
+                or (fast is not None and (fast.phase == 'parking'
+                    or (fast.phase in ('docking', 'priming')
+                        and fast.slot != self.dock_checked_slot))))
+
+    def check_park_complete(self, gcmd):
+        fast = self.printer.lookup_object('fast_cancel')
+        if fast.requested or fast.cleaning:
+            return
+        self.source.begin_link_check()
+        if self.wait_dock_link(fast, 'disconnected', self.source.reactor.monotonic() + 2.):
+            return
+        if fast.requested or self.printer.is_shutdown():
+            fast.dock_abort = True
+            return
+        self.hold_dock(gcmd, fast, 'Toolhead position or connection uncertain; print paused')
 
     def check_dock_before_heat(self, gcmd):
         fast = self.printer.lookup_object('fast_cancel')
@@ -116,6 +131,10 @@ class DetachableHeaterSensor:
             logging.warning('Auxiliary heater active before dock validation; switching it off')
             self.wait_aux_output_off()
         reactor = self.source.reactor
+        self.source.begin_link_check()
+        if self.wait_dock_link(fast, 'connected', reactor.monotonic() + 1.5):
+            self.dock_checked_slot = fast.slot
+            return
         for attempt in range(3):
             if self.failed or self.printer.is_shutdown():
                 raise gcmd.error('Toolhead safety stop during dock check')
@@ -240,7 +259,8 @@ class DetachableHeaterSensor:
         self.dock_retries += 1
         gcode = self.source.gcode
         gcode.respond_info('Toolhead redock attempt %d/2' % self.dock_retries)
-        gcode.run_script_from_command('_TOOL_RETRY_DOCK_XY_T%d\nM400' % (fast.slot + 1))
+        gcode.run_script_from_command('_TOOL_RETRY_DOCK_XY_T%d SERVICE=1 RECOVERY=1' % (fast.slot + 1))
+        self.source.begin_link_check()
         return True
 
     def home_before_redock(self, fast):
@@ -382,8 +402,10 @@ class DetachableHeaterSensor:
         if self.failed:
             raise self.printer.command_error('Toolhead heater safety stop is active')
         fast = self.printer.lookup_object('fast_cancel', None)
-        self.dock_stage = 'preheat' if fast and fast.phase == 'docking' and self.context(
-            self.source.reactor.monotonic())[1] == 'printing' else None
+        self.dock_recovery_travel = (
+            gcmd.get_int('RECOVERY_TRAVEL', 0) and self.recovery_travel_active(fast))
+        self.dock_stage = 'preheat' if fast and fast.phase == 'docking' and (
+            self.dock_recovery_travel or self.context(self.source.reactor.monotonic())[1] == 'printing') else None
         self.dock_open_until = None
         self.prime_incomplete = False
         self.dock_restored_nozzle = 0.
@@ -392,8 +414,10 @@ class DetachableHeaterSensor:
         self.dock_pending = bool(target)
         self.begin_nozzle_dock_recovery(self.source.reactor.monotonic(), target)
 
-    def wait_for_prime(self, gcmd):
-        target = gcmd.get_float('TARGET', above=30., maxval=self.maximum)
+    def wait_for_prime(self, gcmd, target=None):
+        if target is None:
+            target = gcmd.get_float('TARGET', above=30., maxval=self.maximum)
+        nozzle_minimum = gcmd.get_float('NOZZLE_MIN', 0., minval=0.)
         threshold = target - self.source.prime_temperature_margin
         reactor = self.source.reactor
         fast_cancel = self.printer.lookup_object('fast_cancel', None)
@@ -425,6 +449,8 @@ class DetachableHeaterSensor:
                 nozzle = getattr(self, 'dock_restored_nozzle', 0.)
                 nozzle_ready = (not nozzle or getattr(self.source, 'single_nozzle_heater', False)
                                 or self.printer.lookup_object('extruder').get_heater().get_temp(now)[0] >= nozzle - 5.)
+                if nozzle_ready and nozzle_minimum and not self.source.single_nozzle_heater:
+                    nozzle_ready = self.printer.lookup_object('extruder').get_heater().get_temp(now)[0] >= nozzle_minimum
                 if self.heater.target_temp == target and sensor['temperature'] >= threshold and nozzle_ready:
                     if getattr(self, 'dock_stage', None) == 'preheat':
                         self.dock_stage = 'prime'
@@ -499,13 +525,19 @@ class DetachableHeaterSensor:
         run = self.source.gcode.run_script_from_command
         retreat = () if at_exit else ('G1 X%g F700' % exit_x, 'G1 X%g F700' % release_x,
                                       'G1 X%g F1800' % clear_x)
-        for command in (*retreat, '_TOOL_RETRY_PARK_XY_T%d' % (slot + 1)):
+        for command in retreat:
             if not (self.wait_dock_link(fast, 'connected')
                     or (allow_disconnected and not after_prime and not at_exit
                         and self.wait_dock_link(fast, 'disconnected'))):
                 return False
             run(command + '\nM400')
-        return self.wait_dock_link(fast, 'disconnected', reactor.monotonic() + 1.)
+        if not (self.wait_dock_link(fast, 'connected')
+                or (allow_disconnected and not after_prime and not at_exit
+                    and self.wait_dock_link(fast, 'disconnected'))):
+            return False
+        run('_TOOL_RETRY_PARK_XY_T%d SERVICE=1 RECOVERY=1' % (slot + 1))
+        self.source.begin_link_check()
+        return self.wait_dock_link(fast, 'disconnected', reactor.monotonic() + 2.)
 
     def fault_wait_position(self, fast, return_x=10., lower_bed=False):
         if self.failed or self.printer.is_shutdown() or (fast.requested and not lower_bed):
@@ -562,14 +594,24 @@ class DetachableHeaterSensor:
         lift = min(room, 5.) if lower_bed else 0.
         if lift:
             commands.append('G91\nG1 Z%.4f F600\nG90' % lift)
-        commands.extend(('G1 X%g F6000' % return_x, 'G1 Y125 F6000'))
+        commands.extend(('G1 X%g F40000' % return_x, 'G1 Y125 F20000'))
         lower = min(room, 100.) - lift if lower_bed else 0.
         if lower > 0.0001:
             commands.append('G91\nG1 Z%.4f F1800\nG90' % lower)
+        settings = self.printer.lookup_object('configfile').get_status(now)['settings']
+        travel_accel = min(10000., settings['printer']['max_accel'])
         for command in commands:
             if self.printer.is_shutdown() or (fast.requested and not lower_bed):
                 return False
-            run(command + '\nM400')
+            if command.startswith(('G1 X%g F40000' % return_x, 'G1 Y125 F20000')):
+                run('M204 S%g' % travel_accel)
+                try:
+                    run(command + '\nM400')
+                finally:
+                    if not self.printer.is_shutdown():
+                        run('M204 S%g' % head['max_accel'])
+            else:
+                run(command + '\nM400')
         return True
 
     def log_dock_block(self, fast, reason):
@@ -726,7 +768,7 @@ class DetachableHeaterSensor:
         while not fast.requested and self.dock_open_until is not None:
             if not self.recover_dock(gcmd, fast, self.dock_slicer_target, after_prime=True):
                 return
-            self.wait_for_prime(gcmd)
+            self.wait_for_prime(gcmd, self.dock_slicer_target)
             if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                 break
             exit_x = gcmd.get_float('EXIT_X')
@@ -744,11 +786,30 @@ class DetachableHeaterSensor:
             return
         self.dock_stage = 'exit'
 
+    def recovery_travel_active(self, fast):
+        journal = self.printer.lookup_object('lugo_recovery', None)
+        return (getattr(getattr(fast, 'dock_recovery', None), 'recovering', False)
+                or getattr(journal, 'recovery_stage', None) == 'docking')
+
     def verify_dock_exit(self, gcmd):
         head = self.printer.lookup_object('toolhead')
         fast = self.printer.lookup_object('fast_cancel')
         now = self.source.reactor.monotonic()
         _, state, job, blocked = self.context(now)
+        if gcmd.get_int('RECOVERY_RETURN', 0):
+            self.dock_recovery_travel = False
+            # Recovery moved at clearance and must validate the connector before Z descent.
+            if (fast.dock_abort or self.dock_stage != 'exit' or self.dock_open_until is not None
+                    or not self.wait_dock_link(fast, 'connected')):
+                self.heater.set_temp(0.)
+                self.nozzle_heater.set_temp(0.)
+                raise gcmd.error('Toolhead connection failed at dock exit; print paused')
+            self.dock_stage = None
+            return
+        if gcmd.get_int('RECOVERY_TRAVEL', 0):
+            if (self.recovery_travel_active(fast) and self.dock_stage == 'exit' and self.dock_open_until is None
+                    and not fast.dock_abort and self.wait_dock_link(fast, 'connected')):
+                return
         if (self.dock_stage == 'exit' and state == 'printing' and not blocked
                 and fast.slot in range(4) and self.dock_open_until is None
                 and self.wait_dock_link(fast, 'connected')):
@@ -822,7 +883,11 @@ class DetachableHeaterSensor:
                 return
         self.manual_parked = True
         self.dock_pending = False
-        self.wait_aux_output_off()
+        self.parking_output_wait = True
+        try:
+            self.wait_aux_output_off()
+        finally:
+            self.parking_output_wait = False
         # This explicit normal-parking command is the only early guard release.
         self.last_active = None
 
@@ -886,7 +951,8 @@ class DetachableHeaterSensor:
         if target is None:
             target = self.heater.target_temp
         tool, state, filename, blocked = self.context(now)
-        staged = state == 'printing' and not blocked and getattr(self, 'dock_stage', None) is not None
+        staged = ((state == 'printing' or getattr(self, 'dock_recovery_travel', False))
+                  and not blocked and self.dock_stage is not None)
         if staged and self.dock_open_until is None:
             self.dock_open_until = now + 5.
         if not staged and target > 0 and self.reconnect is None and not blocked and tool in (0, 1, 2, 3):

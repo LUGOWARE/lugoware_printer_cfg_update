@@ -1,4 +1,5 @@
-import importlib.util, unittest
+import importlib.util, sys, unittest
+from unittest.mock import patch
 from unittest.mock import Mock
 from types import SimpleNamespace as N
 from pathlib import Path
@@ -15,7 +16,7 @@ class Tests(unittest.TestCase):
   g=N(register_command=lambda *a, **kw:None,respond_info=lambda *a:None,run_script=self.commands.append)
   reactor=N(monotonic=lambda:self.now,register_callback=self.callbacks.append)
   source=N(printer=p,gcode=g,reactor=reactor,get_status=lambda t:{'state':self.state},last=1.,
-           sync_manual_preheat=True)
+           sync_manual_preheat=True, single_nozzle_heater=False, begin_link_check=Mock())
   class Heater:
    target_temp=0.;last_pwm_value=0.;control=None
    def set_temp(h,v):h.target_temp=v
@@ -143,7 +144,7 @@ class Tests(unittest.TestCase):
   self.a.source.get_status = lambda now: {
       'state': 'connected', 'temperature': 217. if now < 10.4 else 218.}
   self.a.source.reactor.pause = lambda until: until
-  gcmd = N(get_float=lambda key, **limits: {'TARGET': 230.}[key], error=RuntimeError)
+  gcmd = N(get_float=lambda key, default=None, **limits: 230. if key == 'TARGET' else default, error=RuntimeError)
   self.a.wait_for_prime(gcmd)
   self.assertEqual(self.h.target_temp, 230.)
   self.a.source.prime_timeout = .2
@@ -157,7 +158,7 @@ class Tests(unittest.TestCase):
   self.a.source.prime_temperature_margin = 15.
   self.a.source.prime_timeout = 40.
   self.a.source.get_status = lambda now: {'state': 'short_circuit'}
-  gcmd = N(get_float=lambda key, **limits: {'TARGET': 230.}[key], error=RuntimeError)
+  gcmd = N(get_float=lambda key, default=None, **limits: 230. if key == 'TARGET' else default, error=RuntimeError)
   with self.assertRaisesRegex(RuntimeError, 'short_circuit'):
    self.a.wait_for_prime(gcmd)
   self.assertEqual(self.h.target_temp, 0.)
@@ -173,7 +174,7 @@ class Tests(unittest.TestCase):
    pauses.append(until)
    return until
   self.a.source.reactor.pause = pause
-  gcmd = N(get_float=lambda key, **limits: {'TARGET': 230.}[key], error=RuntimeError)
+  gcmd = N(get_float=lambda key, default=None, **limits: 230. if key == 'TARGET' else default, error=RuntimeError)
   with self.assertRaisesRegex(RuntimeError, '215.0 C before prime'):
    self.a.wait_for_prime(gcmd)
   self.assertEqual(pauses[-1] - self.now, 40.)
@@ -197,7 +198,7 @@ class Tests(unittest.TestCase):
    return until
   self.a.source.reactor.pause = pause
   self.a.recover_dock = redock
-  self.a.wait_for_prime(N(get_float=lambda *args, **kwargs: 200., error=RuntimeError))
+  self.a.wait_for_prime(N(get_float=lambda key, default=None, **kwargs: 200. if key == "TARGET" else default, error=RuntimeError))
   self.assertEqual(retry_times, [11., 12.])
   self.assertEqual(self.now, 13.)
   self.a.pause_at_dock.assert_called_once()
@@ -211,8 +212,52 @@ class Tests(unittest.TestCase):
   self.a.dock_restored_nozzle = 200.
   self.cancel.stop_wait = lambda: False
   self.a.source.reactor.pause = Mock(side_effect=AssertionError('Nozzle added a prime delay'))
-  self.a.wait_for_prime(N(get_float=lambda *args, **kwargs: 200., error=RuntimeError))
+  self.a.wait_for_prime(N(get_float=lambda key, default=None, **kwargs: 200. if key == "TARGET" else default, error=RuntimeError))
   self.assertEqual(self.a.dock_stage, 'prime')
+
+class FreshAttachmentTests(unittest.TestCase):
+    def test_park_and_dock_use_only_samples_acquired_after_motion(self):
+        with patch.dict(sys.modules, {'toolhead_variant.thermistor': N()}):
+            from toolhead_variant.toolhead_auxiliary import ToolheadAuxiliary
+
+        source = ToolheadAuxiliary.__new__(ToolheadAuxiliary)
+        now = 10.
+        source.reactor = N(monotonic=lambda: now)
+        source.adc = N(get_mcu=lambda: N(estimated_print_time=lambda eventtime: eventtime))
+        source.gcode = N(respond_info=Mock())
+        source.converter = N(calc_temp=lambda raw: 40.)
+        source.heater_adapter = None
+        source.park_nozzle_preheat_offset = 0.
+        source.state, source.candidate, source.count = 'disconnected', 'disconnected', 3
+        source.raw, source.temperature = .999, None
+        source.last = source.last_read_time = 9.8
+        source.samples_after = None
+
+        source.begin_link_check()
+        source._sample([(9.9, .999)])
+        self.assertEqual(source.last, 9.8)
+        self.assertEqual(source.get_status(now)['state'], 'checking')
+
+        source._sample([(10.1, .999)])
+        source._sample([(10.1, .999)])
+        source._sample([(10.2, .999)])
+        self.assertEqual(source.get_status(now)['state'], 'checking')
+        source._sample([(10.3, .999)])
+        self.assertEqual(source.get_status(now)['state'], 'disconnected')
+
+        now = 11.
+        source.begin_link_check()
+        source._sample([(10.9, .5)])
+        source._sample([(11.1, .5)])
+        source._sample([(11.2, .5)])
+        self.assertEqual(source.get_status(now)['state'], 'checking')
+        source._sample([(11.3, .5)])
+        self.assertEqual(source.get_status(now)['temperature'], 40.)
+
+        now = 14.
+        source._sample([(11.4, .5)])
+        self.assertEqual(source.get_status(now)['state'], 'stale')
+
 
 if __name__=='__main__':unittest.main(verbosity=2)
 

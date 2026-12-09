@@ -251,19 +251,25 @@ class RecoveryExecution:
             ('P2', 'prime_p2', 3), ('FP0', 'prime_fp0', 18), ('FP1', 'prime_fp1', 6),
             ('FP2', 'prime_fp2', 3), ('H_D', 'prime_h_d', 0)))
         self.recovery_stage = 'docking'
-        run('DOCK_TOOL_%d EXTRUDER_TEMP=%.3f FIRST_USE=0 %s' % (tool, temperature, params))
-        # Docking primes above the print target. Do not wait for cooling at
-        # the station exit; retain the lower-temperature extrusion guard.
-        run('M104 S%.3f\nTEMPERATURE_WAIT SENSOR=extruder MINIMUM=%.3f' %
-            (temperature, temperature - 2))
+        auxiliary = getattr(self.printer.lookup_object('toolhead_auxiliary', None),
+                            'heater_adapter', None) is not None
+        dock = 'DOCK_TOOL_%d EXTRUDER_TEMP=%.3f FIRST_USE=0 %s' % (tool, temperature, params)
+        if auxiliary:
+            dock += ' RECOVERY_NOZZLE_TARGET=%.3f RECOVERY_TRAVEL=1' % temperature
+        run(dock)
+        run('M104 S%.3f' % temperature)
+        if not auxiliary:
+            run('TEMPERATURE_WAIT SENSOR=extruder MINIMUM=%.3f' % (temperature - 2))
         self.recovery_stage = 'returning'
-        run('M400')
+        if not auxiliary:
+            run('M400')
         if self.status('filament_switch_sensor toolhead_sensor', 0).get('filament_detected') is not True:
             raise ValueError('Tool attachment was not confirmed after docking.')
         # Match the checkpoint retraction, rather than adding an arbitrary prime on the model.
         amount = float(st.get('toolchange_retract', 0)) * float(st.get('extrude_factor', 1)) - float(cp.get('retract_debt', 0))
         if abs(amount) > 0.000001: run('M83\nG1 E%.6f F600' % amount)
-        run('M400')
+        if not auxiliary:
+            run('M400')
         mesh = self.make_mesh(snap['active_mesh'])
         self.printer.lookup_object('bed_mesh').set_mesh(mesh)
         gm = self.printer.lookup_object('gcode_move')
@@ -276,6 +282,12 @@ class RecoveryExecution:
         xy_speed = min(1000., float(settings['max_velocity']))
         z_speed = min(40., float(settings.get('max_z_velocity', xy_speed)))
         th.manual_move([destination[0], destination[1], None], xy_speed)
+        if auxiliary:
+            th.wait_moves()
+            self.check_recovery_abort()
+            run('TOOLHEAD_VERIFY_DOCK_EXIT RECOVERY_RETURN=1')
+            if self.status('filament_switch_sensor toolhead_sensor', 0).get('filament_detected') is not True:
+                raise ValueError('Tool attachment was not confirmed after docking.')
         th.manual_move([None, None, destination[2]], z_speed)
         th.wait_moves()
         gm.saved_states['_LUGO_RECOVERY'] = state

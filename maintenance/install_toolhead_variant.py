@@ -130,9 +130,25 @@ def add_dock_retry(text, assets):
                 y = float(re.findall(r'\bY(-?[\d.]+)', '\n'.join(commands))[-1])
                 block += ('variable_retry_x: %s\nvariable_retry_y: %s\nvariable_retry_exit: %r\n'
                           % (x, y, (366. + delta, 361. + delta, 334.5 + delta)))
-            # Only the approach is clear of the rack. Automatic recovery uses its original feed.
-            commands[0] = re.sub(r'F(\d+)$', r'F{params.APPROACH_F|default(\1)|int}', commands[0])
-            blocks.append(block + 'gcode:\n    ' + '\n    '.join(commands + ['M400']) + '\n')
+            # Use the preparation approach only when the full shared geometry matched.
+            preparation = section(text, 'gcode_macro %s_%d' % (action.upper(), slot - 1))
+            normal_approach = xy_feed_moves(preparation[0].splitlines()) if feeds and preparation else []
+            approach = normal_approach[0][1] if normal_approach else None
+            commands[0] = re.sub(r'F(\d+)$', lambda m:
+                                 'F{params.APPROACH_F|default(%s)|int}' %
+                                 (f'({approach} if params.RECOVERY|default(0)|int else {m[1]})'
+                                  if approach is not None else m[1]), commands[0])
+            commands = [
+                "{% set old_accel = printer.toolhead.max_accel %}",
+                "{% if params.RECOVERY|default(0)|int %}",
+                "M204 S{[10000, printer.configfile.settings.printer.max_accel]|min}",
+                "{% endif %}",
+                *commands, 'M400',
+                "{% if params.RECOVERY|default(0)|int %}",
+                "M204 S{old_accel}",
+                "{% endif %}",
+            ]
+            blocks.append(block + 'gcode:\n    ' + '\n    '.join(commands) + '\n')
     return text.rstrip() + '\n\n' + '\n'.join(blocks)
 
 
@@ -143,8 +159,17 @@ def dock_temperature_actions(text, enable):
     for slot in range(4):
         m = section(text, 'gcode_macro DOCK_TOOL_%d' % slot)
         block = m[0].replace(gate, '')
+        floor = ' NOZZLE_MIN={[(params.RECOVERY_NOZZLE_TARGET|default(0)|float) - 2, 0]|max}'
+        block = block.replace(floor, '')
+        recovery_setpoint = 'M104 S{params.RECOVERY_NOZZLE_TARGET|default(preheat_temp)|float}'
+        block = block.replace(recovery_setpoint, 'M104 S{preheat_temp}')
         block = re.sub(r'(?m)^    TOOLHEAD_PRIME_COMPLETE EXIT_X=[\d.]+\n', '', block)
-        block = block.replace('    TOOLHEAD_VERIFY_DOCK_EXIT\n', '    CHECK_TOOL_STATE STATE=ATTACHED\n')
+        exit_check = '    TOOLHEAD_VERIFY_DOCK_EXIT'
+        travel = ' RECOVERY_TRAVEL={params.RECOVERY_TRAVEL|default(0)|int}'
+        block = block.replace(exit_check + travel + '\n', exit_check + '\n')
+        block = block.replace('TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}' + travel,
+                              'TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}')
+        block = block.replace(exit_check + '\n', '    CHECK_TOOL_STATE STATE=ATTACHED\n')
         if enable:
             block = block.replace('    {% set preheat_temp = normal_temp + 20 %}\n', '', 1)
             block = block.replace('    # M104 S{preheat_temp}\n    # TEMPERATURE_WAIT SENSOR=extruder',
@@ -167,7 +192,12 @@ def dock_temperature_actions(text, enable):
                 raise ValueError('Missing prime completion checkpoint for DOCK_TOOL_%d' % slot)
             if block.count('    CHECK_TOOL_STATE STATE=ATTACHED\n') != 1:
                 raise ValueError('Missing dock exit check for DOCK_TOOL_%d' % slot)
-            block = block.replace('    CHECK_TOOL_STATE STATE=ATTACHED\n', '    TOOLHEAD_VERIFY_DOCK_EXIT\n')
+            block = block.replace('    CHECK_TOOL_STATE STATE=ATTACHED\n', exit_check + travel + '\n')
+            block = block.replace('TOOLHEAD_WAIT_FOR_PRIME TARGET={slicer_temp}\n',
+                                  'TOOLHEAD_WAIT_FOR_PRIME TARGET={slicer_temp}' + floor + '\n')
+            block = block.replace('    M104 S{preheat_temp}\n', '    ' + recovery_setpoint + '\n')
+            heat = 'TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}'
+            block = block.replace(heat + '\n', heat + travel + '\n')
         else:
             block = block.replace('    M104 S{preheat_temp}\n    TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}',
                                   '    # M104 S{preheat_temp}\n    TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}')
@@ -184,6 +214,28 @@ def dock_temperature_actions(text, enable):
                 block = block.replace(first, first + '    {% set preheat_temp = normal_temp + 20 %}\n', 1)
                 block = re.sub(r'(?m)(^    \{% set is_175[^\n]*\n)\n*(    # TEMPERATURE_WAIT SENSOR=extruder)',
                                r'\1\n    # M104 S{preheat_temp}\n\2', block, count=1)
+        text = text[:m.start()] + block + text[m.end():]
+    for slot in range(4):
+        resume = section(text, 'gcode_macro RESUME_ACTION_T%d' % slot)
+        if resume is None:
+            continue
+        suffix = ('{% if params.RECOVERY_NOZZLE_TARGET is defined %}'
+                  ' RECOVERY_NOZZLE_TARGET={params.RECOVERY_NOZZLE_TARGET|float}{% endif %}'
+                  ' RECOVERY_TRAVEL={params.RECOVERY_TRAVEL|default(0)|int}')
+        block = resume[0].replace(suffix, '')
+        if enable:
+            call = 'DOCK_TOOL_%d {dp}' % slot
+            block = block.replace(call, call + suffix)
+        text = text[:resume.start()] + block + text[resume.end():]
+    for slot in range(4):
+        m = section(text, 'gcode_macro PARK_TOOL_%d' % slot)
+        gate = '    TOOLHEAD_CHECK_PARKED\n'
+        block = m[0].replace(gate, '')
+        if enable:
+            pattern = r'(?m)^(    M400[ \t]*\n)(?=    SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked)'
+            block, count = re.subn(pattern, lambda match: match[1] + gate, block)
+            if count != 1:
+                raise ValueError('Missing park completion barrier for PARK_TOOL_%d' % slot)
         text = text[:m.start()] + block + text[m.end():]
     return text
 
@@ -615,6 +667,7 @@ gcode:
     {% set empty_path = params.EMPTY_PATH|default(0)|int %}
     {% set slot = params.PARK_SLOT|default(-1)|int %}
     {% set cancel_check = params.CANCEL_CHECK|default(0)|int %}
+    {% set travel_accel = [10000, printer.configfile.settings.printer.max_accel]|min %}
     {% set uncertain = sensor.filament_detected or (sensor.source|default('') == 'PA2 thermistor' and sensor.state != 'disconnected') %}
     {% set x_in_range = head.axis_minimum.x <= 10 + origin.x <= head.axis_maximum.x %}
     {% set y_in_range = head.axis_minimum.y <= 125 + origin.y <= head.axis_maximum.y %}
@@ -624,7 +677,9 @@ gcode:
         {action_respond_info("Return skipped: position or X10 clearance could not be verified.")}
     {% elif uncertain and at_park_exit %}
         G90
-        G1 X10 F3600
+        M204 S{travel_accel}
+        G1 X10 F40000
+        M204 S{head.max_accel}
         M400
         RESPOND MSG="Moved to X10 only. Inspect the toolhead attachment."
     {% elif cancel_check %}
@@ -635,8 +690,10 @@ gcode:
         {action_respond_info("Pause return skipped: Y125 is outside axis limits.")}
     {% else %}
         G90
+        M204 S{travel_accel}
         G1 X10 F40000
         G1 Y125 F20000
+        M204 S{head.max_accel}
         M400
         {% if empty_path %}
             SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=active_tool VALUE=-1

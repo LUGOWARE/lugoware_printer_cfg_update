@@ -28,7 +28,7 @@ class DockRecoveryTest(unittest.TestCase):
         self.pose = [367.5, 178.5, 4., 100.]
         self.mesh_z = 0.
         self.route = {'retry_x': 367.5, 'retry_y': 178.5, 'retry_exit': (366., 361., 334.5)}
-        self.settings = {'homing_override': {'axes': 'z'},
+        self.settings = {'printer': {'max_accel': 8500}, 'homing_override': {'axes': 'z'},
                          'stepper_x': {'position_min': 0, 'position_max': 381}}
         self.sensor = 'disconnected'
         self.trace = []
@@ -45,7 +45,7 @@ class DockRecoveryTest(unittest.TestCase):
         objs = {
             'toolhead': NS(get_status=lambda t: {
                 'position': [*self.pose[:2], self.pose[2] + self.mesh_z, self.pose[3]],
-                'homed_axes': 'xyz', 'axis_maximum': (381, 260, 370)}),
+                'homed_axes': 'xyz', 'axis_maximum': (381, 260, 370), 'max_accel': 2000}),
             'gcode_move': NS(get_status=lambda t: {'absolute_coordinates': True,
                                                   'gcode_position': self.pose, 'position': self.pose},
                              position_with_transform=lambda: self.pose,
@@ -116,10 +116,13 @@ class DockRecoveryTest(unittest.TestCase):
         self.rec.require_redocked = Mock(return_value={
             'tc_deretract_speed': 10., 'toolchange_retract': 1., 'tc_deretract_extra': 0.,
         })
-        self.rec.wait_print_temperature = Mock(side_effect=ValueError('redock interrupted'))
+        interrupt = Mock(side_effect=ValueError('redock interrupted'))
 
         def run(script):
             self.trace.append(script)
+            if script.startswith('RESUME_ACTION_T'):
+                interrupt()
+                self.assertIn('RECOVERY_NOZZLE_TARGET=250.000', script)
             if script.startswith('G1 Z'):
                 self.pose[2] = float(script.split()[1][1:])
 
@@ -131,7 +134,7 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertEqual(record['xyz'][2], 4.)
         self.assertEqual(record['retry_pose'][0][2], 9.)
         self.assertTrue(self.rec.available())
-        self.rec.wait_print_temperature.side_effect = None
+        interrupt.side_effect = None
         self.rec.resume_print(self.command, record)
         self.assertEqual(self.trace.count('G1 Z9.000000000 F1000\nM400'), 1)
         self.assertEqual(self.pose[2], 4.)
@@ -191,7 +194,7 @@ class DockRecoveryTest(unittest.TestCase):
                     self.process([line], need_ack)
         self.fast.process = process
         self.fast.process_commands(['YES'])
-        self.assertLess(self.trace.index('G1 X0 F3600'), self.trace.index('G28 X Y'))
+        self.assertLess(self.trace.index('G1 X0 F40000'), self.trace.index('G28 X Y'))
         self.assertLess(self.trace.index('G28 X Y'), self.trace.index('HEAT'))
         self.assertLess(self.trace.index('PRIME'), self.trace.index('RESTORE_SPEED'))
         self.assertLess(self.trace.index('ENABLE_SENSOR'), self.trace.index('MESH_AUDIT'))

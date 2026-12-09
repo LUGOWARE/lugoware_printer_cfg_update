@@ -102,12 +102,20 @@ class Tests(unittest.TestCase):
         self.assertTrue(r.proposal()['legacy'])
 
     def test_setup_order_no_z_home_or_start_print(self):
+        for auxiliary in (False, True):
+            with self.subTest(auxiliary=auxiliary):
+                self.check_setup_order(auxiliary)
+
+    def check_setup_order(self, auxiliary):
         r=RecoveryExecution();cp=checkpoint();calls=[]
         gm=Obj(saved_states={})
         th=Obj(manual_move=lambda p,s:calls.append(('move',p,s)),wait_moves=lambda:calls.append(('wait',)))
         macros={n:Obj(variables=dict(cp['snapshot'].get('gcode_macro '+n,{}))) for n in ('TOOL_STATE','FIRSTDOCK_STATE','Z_OFFSET_TRACKER')}
         objects={'gcode_move':gm,'toolhead':th,'bed_mesh':Obj(set_mesh=lambda m:calls.append(('mesh',)))}
         objects.update({'gcode_macro '+n:v for n,v in macros.items()})
+        if auxiliary:
+            objects['toolhead_auxiliary'] = Obj(heater_adapter=object())
+            r.check_recovery_abort = Mock()
         r.printer=Obj(lookup_object=lambda name,default=None:objects.get(name,default))
         r.reactor=Obj(monotonic=lambda:0)
         r.station_approach=lambda:(230.,9000.)
@@ -123,7 +131,13 @@ class Tests(unittest.TestCase):
         self.assertTrue(any(v.startswith('DOCK_TOOL_1 ') for v in lines))
         dock = next(i for i, v in enumerate(lines) if v.startswith('DOCK_TOOL_1 '))
         post_waits = [v for v in lines[dock+1:] if v.startswith('TEMPERATURE_WAIT')]
-        self.assertEqual(post_waits, ['TEMPERATURE_WAIT SENSOR=extruder MINIMUM=218.000'])
+        if auxiliary:
+            self.assertIn('RECOVERY_NOZZLE_TARGET=220.000', lines[dock])
+            self.assertEqual(post_waits, [])
+            self.assertNotIn('M400', lines[dock + 1:])
+            r.check_recovery_abort.assert_called_once()
+        else:
+            self.assertEqual(post_waits, ['TEMPERATURE_WAIT SENSOR=extruder MINIMUM=218.000'])
         moves=[v for v in calls if isinstance(v,tuple) and v[0]=='move']
         self.assertEqual(moves[0][1],[100,100,None])
         self.assertEqual(moves[1][1],[None,None,4])

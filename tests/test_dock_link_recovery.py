@@ -20,7 +20,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.printer = NS(lookup_object=lambda name, default=None: (
             NS(get_heater=lambda: self.nozzle) if name == 'extruder' else default),
                        is_shutdown=lambda: False)
-        a.source = NS(reactor=NS(monotonic=lambda: self.time, pause=self.pause),
+        a.source = NS(begin_link_check=Mock(), reactor=NS(monotonic=lambda: self.time, pause=self.pause),
                       gcode=NS(error=ValueError, respond_info=Mock(),
                                run_script_from_command=self.trace.append))
         a.heater = NS(target_temp=0.)
@@ -111,7 +111,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
             self.assertTrue(self.recover())
         self.adapter.dock_open_until = self.time + 5.
         self.assertFalse(self.recover())
-        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2\nM400', 'G28 X Y', '_TOOL_RETRY_DOCK_XY_T2\nM400'])
+        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1', 'G28 X Y', '_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1'])
         self.assertEqual(self.time, 11.)
         self.assertEqual(self.adapter.park_recovery_tool.call_count, 3)
         self.adapter.fault_wait_position.assert_called_once_with(self.fast)
@@ -165,7 +165,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertTrue(self.recover())
         self.assertEqual(calls, [220., 220.])
         self.assertEqual([call.args for call in self.nozzle.set_temp.call_args_list], [(0.,), (225.,)])
-        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2\nM400'])
+        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1'])
         self.assertAlmostEqual(self.time, 11.2)
 
     def test_restore_does_not_override_an_off_request_or_lost_sensor(self):
@@ -250,7 +250,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
 
         recovery.gcode.run_script_from_command = run
         self.assertTrue(a.redock_parked_tool(self.fast, lambda: True))
-        self.assertEqual(self.trace, ['G28 X Y\nM400', '_TOOL_RETRY_DOCK_XY_T2\nM400'])
+        self.assertEqual(self.trace, ['G28 X Y\nM400', '_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1'])
         self.assertEqual(a.dock_retries, 2)
         self.assertEqual(unknown_calls, [self.time])
         self.assertIs(timer.callback, callback)
@@ -275,7 +275,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
     def test_preprime_disconnected_retries_twice_without_heating(self):
         self.adapter.wait_dock_link.side_effect = lambda fast, state, deadline=None: state == 'disconnected'
         self.assertFalse(self.recover())
-        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2\nM400', 'G28 X Y', '_TOOL_RETRY_DOCK_XY_T2\nM400'])
+        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1', 'G28 X Y', '_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1'])
         self.assertEqual(self.adapter.park_recovery_tool.call_count, 2)
         self.assertTrue(self.adapter.park_recovery_tool.call_args.kwargs['allow_disconnected'])
         self.adapter.heater.set_temp.assert_not_called()
@@ -342,7 +342,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a = self.prepare_nominal_exit()
         a.prime_complete(None)
         self.assertEqual(a.dock_stage, 'exit')
-        a.verify_dock_exit(None)
+        a.verify_dock_exit(NS(get_int=lambda key, default: default))
         self.assertEqual(len(self.markers), 1)
         self.head.wait_moves.assert_not_called()
         self.assertEqual(self.time, 10.)
@@ -354,10 +354,40 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertFalse(self.fast.sd.must_pause_work)
         self.assertIsNone(a.pending_print_fault)
 
+    def test_recovery_exit_queues_travel_and_checks_before_z_descent(self):
+        for interrupted in (False, True):
+            with self.subTest(interrupted=interrupted):
+                a = self.prepare_nominal_exit()
+                a.context = lambda now: (1, 'paused', 'job', True)
+                self.fast.dock_recovery = NS(recovering=True)
+                self.fast.phase = 'docking'
+                a.failed = False
+                a.maximum = 300.
+                a.begin_nozzle_dock_recovery = Mock()
+                a.dock_heat(NS(get_float=lambda name, **limits: 220.,
+                               get_int=lambda name, default: 1))
+                self.assertEqual(a.dock_stage, 'preheat')
+                self.assertTrue(a.dock_recovery_travel)
+                a.dock_stage = 'prime'
+                a.prime_complete(None)
+                departure = NS(get_int=lambda key, default: int(key == 'RECOVERY_TRAVEL'))
+                arrival = NS(get_int=lambda key, default: int(key == 'RECOVERY_RETURN'), error=ValueError)
+                a.verify_dock_exit(departure)
+                self.head.wait_moves.assert_not_called()
+                self.assertEqual(a.dock_stage, 'exit')
+                if interrupted:
+                    a.dock_open_until = 15.
+                    with self.assertRaisesRegex(ValueError, 'connection failed at dock exit'):
+                        a.verify_dock_exit(arrival)
+                    self.assertEqual((self.nozzle.target_temp, a.heater.target_temp), (0., 0.))
+                else:
+                    a.verify_dock_exit(arrival)
+                    self.assertIsNone(a.dock_stage)
+
     def test_exit_sensor_fault_stops_sd_and_preserves_resume_owner(self):
         a = self.prepare_nominal_exit()
         a.prime_complete(None)
-        a.verify_dock_exit(None)
+        a.verify_dock_exit(NS(get_int=lambda key, default: default))
         self.markers[0](12.)
         a.dock_open_until = 15.
         self.assertTrue(a.watch_dock_exit(10.2))
@@ -375,7 +405,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a = self.prepare_nominal_exit()
         a.heater.set_pwm = Mock()
         a.prime_complete(None)
-        a.verify_dock_exit(None)
+        a.verify_dock_exit(NS(get_int=lambda key, default: default))
         self.assertIsNone(a.dock_exit['time'])
         a.detached(10.1)
         a.heater.set_pwm.assert_called_once_with(10.1, 0.)
@@ -387,7 +417,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
     def test_cancel_before_exit_completion_discards_obsolete_marker(self):
         a = self.prepare_nominal_exit()
         a.prime_complete(None)
-        a.verify_dock_exit(None)
+        a.verify_dock_exit(NS(get_int=lambda key, default: default))
         self.fast.requested = True
         self.assertFalse(a.watch_dock_exit(11.))
         self.markers[0](12.)
@@ -400,7 +430,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.prime_complete(None)
         a.wait_dock_link.return_value = False
         a.pause_at_dock = Mock()
-        a.verify_dock_exit(None)
+        a.verify_dock_exit(NS(get_int=lambda key, default: default))
         self.head.wait_moves.assert_called_once()
         a.pause_at_dock.assert_called_once()
         self.assertTrue(a.pause_at_dock.call_args.kwargs['at_exit'])
@@ -465,9 +495,10 @@ class DockLinkRecoveryTests(unittest.TestCase):
         pos = [367.5, 178.5, 372.]
         route = {'retry_x': 367.5, 'retry_y': 178.5, 'retry_exit': (366., 361., 334.5)}
         head = NS(wait_moves=Mock(), get_status=lambda _: {
-            'position': pos, 'homed_axes': 'xyz',
+            'position': pos, 'homed_axes': 'xyz', 'max_accel': 2000,
             'axis_minimum': (0., 0., 0.), 'axis_maximum': (381., 260., 375.)})
         objects = {'toolhead': head,
+                   'configfile': NS(get_status=lambda _: {'settings': {'printer': {'max_accel': 8500}}}),
                    'gcode_move': NS(get_status=lambda _: {'gcode_position': pos}),
                    'gcode_macro _TOOL_RETRY_DOCK_XY_T2': NS(get_status=lambda _: route),
                    'extruder': NS(get_heater=lambda: self.nozzle)}
@@ -475,13 +506,14 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.wait_dock_link.side_effect = AssertionError('Return must not depend on attachment')
         self.assertTrue(a.fault_wait_position(self.fast))
         steps = ['G90', 'G1 X366 F700', 'G1 X361 F700', 'G1 X334.5 F1800']
-        to_wait = ['G1 X10 F6000', 'G1 Y125 F6000']
-        self.assertEqual(self.trace, [step + '\nM400' for step in steps + to_wait])
+        to_wait = ['M204 S8500', 'G1 X10 F40000\nM400', 'M204 S2000',
+                   'M204 S8500', 'G1 Y125 F20000\nM400', 'M204 S2000']
+        self.assertEqual(self.trace, [step + '\nM400' for step in steps] + to_wait)
         self.trace.clear()
         self.fast.requested = True
         self.assertTrue(a.fault_wait_position(self.fast, lower_bed=True))
         lift = ['G91\nG1 Z3.0000 F600\nG90']
-        self.assertEqual(self.trace, [step + '\nM400' for step in steps + lift + to_wait])
+        self.assertEqual(self.trace, [step + '\nM400' for step in steps + lift] + to_wait)
         self.trace.clear()
         pos[0] = 370.
         self.assertFalse(a.fault_wait_position(self.fast, lower_bed=True))
@@ -507,6 +539,6 @@ class DockLinkRecoveryTests(unittest.TestCase):
     def test_unconfirmed_redock_stops_before_another_move(self):
         self.adapter.wait_dock_link.side_effect = [True, True, True, False, False]
         self.assertFalse(self.recover())
-        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2\nM400'])
+        self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1'])
         self.adapter.heater.set_temp.assert_not_called()
         self.adapter.hold_dock.assert_called_once()
