@@ -4,6 +4,9 @@ from panels.temperature import Panel as TemperaturePanel
 
 class Panel(TemperaturePanel):
     def __init__(self,screen,title,**kwargs):
+        self._d3_temperature_ready = False
+        self.active_heater = None
+        self.active_heaters = []
         self.only_device=kwargs.get('extra','heater_bed')
         super().__init__(screen,title,**kwargs)
         self._show_heater_power=False
@@ -50,6 +53,7 @@ class Panel(TemperaturePanel):
         title=(_('Nozzle block temperature') if self._printer.get_config_section('heater_generic Toolhead') else _('Hotend temperature')) if device.startswith('extruder') else _('Bed temperature') if device=='heater_bed' else _('Hotend temperature')
         self.title=title
         keypad=self.labels['keypad']
+        keypad.set_size_request(-1,300)
         readout=self.devices[device]['temp']
         readout.get_style_context().add_class('d3-temperature-readout')
         readout.set_size_request(-1,36);readout.set_vexpand(False)
@@ -60,7 +64,7 @@ class Panel(TemperaturePanel):
         entry=detach(keypad.entry);entry.set_alignment(1)
         entry.set_placeholder_text('0')
         keypad.top_box.hide();keypad.top_box.set_no_show_all(True)
-        graph=detach(self.labels['da']);graph.set_size_request(-1,164);graph.set_vexpand(False)
+        graph=detach(self.labels['da']);graph.set_size_request(-1,140);graph.set_vexpand(False)
         keypad.ok_btn.set_image(None);keypad.ok_btn.set_label(_('Apply'))
         off=self._gtk.Button(label=_('Cooldown'))
         off.connect('clicked',lambda w:self.change_target_temp(0))

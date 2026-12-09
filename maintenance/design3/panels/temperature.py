@@ -50,6 +50,8 @@ class Panel(ScreenPanel):
         self.compact_heater_view()
 
     def compact_heater_view(self):
+        if hasattr(self, "only_device"):
+            return
         if not (self._screen.vertical_mode and self._printer.get_config_section('heater_generic Toolhead')):
             return
         self.labels['devices'].get_style_context().add_class('d3-compact-heaters')

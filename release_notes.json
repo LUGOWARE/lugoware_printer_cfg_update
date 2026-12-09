@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.4",
+    "version": "1.3.5",
     "date": "2026/12/10",
     "notes": {
       "ko": [
-        "툴헤드 보조 1·2의 프라임 전 예열 대기 중 백그라운드 정리를 미루고 콜백 지연을 기록합니다. 센서·히터 감시, 취소, 출력 복구 기록은 계속 작동합니다."
+        "온도 화면을 전환할 때 이전 히터 선택이 남아 뒤로가기가 멈추는 문제를 수정했습니다. 개별 온도 화면의 그래프와 키패드 높이를 조정해 하단 잘림을 방지합니다."
       ],
       "en": [
-        "Defer background maintenance and log callback latency during the toolhead pre-prime wait on both auxiliary profiles. Sensor and heater supervision, cancellation, and recovery checkpoints remain active."
+        "Fix stale heater selection blocking back navigation when switching temperature screens. Adjust individual temperature graphs and keypads to prevent bottom clipping."
       ],
       "zh_CN": [
-        "两种工具头辅助加热配置在预挤出前等待升温时推迟后台维护并记录回调延迟。传感器和加热监控、取消及打印恢复记录继续工作。"
+        "修复切换温度页面时残留的加热器选择导致无法返回的问题，调整独立温度页面的曲线和数字键盘高度，避免底部被裁切。"
       ]
     }
   }
