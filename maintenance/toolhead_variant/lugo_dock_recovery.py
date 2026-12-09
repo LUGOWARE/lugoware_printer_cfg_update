@@ -20,6 +20,7 @@ class DockRecovery:
         self.recovering = False
         self.sequence = 0
         self.gcode.register_command('TOOLHEAD_RESUME_DOCK', self.resume)
+        self.gcode.register_command('TOOLHEAD_RESUME_HOME_XY', self.resume_home_xy)
 
     def before_line(self, line, command, depth):
         if depth == 1:
@@ -185,16 +186,28 @@ class DockRecovery:
             raise gcmd.error('Carriage position changed outside the verified dock or its X0 exit. Print remains paused.')
         return False
 
+    def resume_home_xy(self, gcmd):
+        if (self.printer.is_shutdown() or self.fast.requested or self.fast.cleaning
+                or not self.printer.lookup_object('pause_resume').is_paused):
+            raise gcmd.error('The printer is not ready for resume homing.')
+        self.home_xy()
+        if self.printer.is_shutdown() or self.fast.requested or self.fast.cleaning:
+            raise gcmd.error('Resume homing was interrupted.')
+
     def home_xy(self):
-        # Only these two periodic jobs can wait. Keep the sensor watchdog,
-        # status publishing and all motion, cancel and heater callbacks live.
+        # Postpone only maintenance work. Sensor, heater, motion and cancel
+        # callbacks retain their normal behavior during homing.
         deferred = {
             ('exclude_tool_guard', 'ExcludeToolGuard.flush_pending'),
             ('lugo_recovery', 'Recovery.tick'),
+            ('lugo_recovery', 'Recovery.cleanup_missing_sources'),
         }
         monitored = deferred | {
             ('paused_tool_service', 'PausedToolService.watchdog'),
             ('webhooks', 'QueryStatusHelper._do_query'),
+            ('print_sensor', 'PrintSensor.tick'),
+            ('detachable_heater_sensor', 'DetachableHeaterSensor.watchdog'),
+            ('temperature_toolhead_sensor', 'TemperatureToolheadSensor.poll'),
         }
         samples = {}
         wrapped = []
@@ -239,7 +252,7 @@ class DockRecovery:
                 if timer.callback is wrapper:
                     timer.callback = callback
             if samples:
-                logging.info('Dock recovery XY homing callback timing: %s', samples)
+                logging.info('Resume/retry XY homing callback timing: %s', samples)
 
     def resume(self, gcmd):
         if not self.available() or gcmd.get_int('CONFIRMED', 0) != self.record['id']:

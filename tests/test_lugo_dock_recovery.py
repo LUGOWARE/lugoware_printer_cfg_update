@@ -156,11 +156,12 @@ class DockRecoveryTest(unittest.TestCase):
         timers = [
             timer('extras.lugo_recovery', 'Recovery.tick'),
             timer('extras.exclude_tool_guard', 'ExcludeToolGuard.flush_pending'),
+            timer('extras.lugo_recovery', 'Recovery.cleanup_missing_sources'),
             timer('extras.paused_tool_service', 'PausedToolService.watchdog'),
             timer('webhooks', 'QueryStatusHelper._do_query'),
             timer('extras.verify_heater', 'HeaterCheck.check_event'),
             timer('extras.fast_cancel', 'FastCancel.request'),
-            timer('extras.detachable_heater_sensor', 'DetachableSensor.watchdog'),
+            timer('extras.detachable_heater_sensor', 'DetachableHeaterSensor.watchdog'),
         ]
         original = [t.callback for t in timers]
         self.rec.reactor._timers = timers
@@ -175,14 +176,35 @@ class DockRecoveryTest(unittest.TestCase):
         self.gcode.run_script_from_command = run
         with self.assertLogs(level='INFO') as logs:
             with self.assertRaisesRegex(ValueError, 'home failed'):
-                self.rec.home_xy()
-        self.assertEqual(seen, [fn.__qualname__ for fn in original[2:]])
+                self.registered['TOOLHEAD_RESUME_HOME_XY'](self.command)
+        self.assertTrue(self.pause.is_paused)
+        self.assertEqual(seen, [fn.__qualname__ for fn in original[3:]])
         self.assertEqual([t.callback for t in timers], original)
         self.assertIn("'deferred': 1", logs.output[0])
         self.assertIn("'calls': 1", logs.output[0])
-        for t in timers[:2]:
+        self.assertIn('Recovery.cleanup_missing_sources', logs.output[0])
+        for t in timers[:3]:
             t.callback(now[0])
-        self.assertEqual(seen[-2:], [fn.__qualname__ for fn in original[:2]])
+        self.assertEqual(seen[-3:], [fn.__qualname__ for fn in original[:3]])
+
+    def test_resume_home_only_moves_while_paused_and_propagates_cancellation(self):
+        home = self.registered['TOOLHEAD_RESUME_HOME_XY']
+        self.pause.is_paused = False
+        with self.assertRaisesRegex(ValueError, 'not ready'):
+            home(self.command)
+        self.assertEqual(self.trace, [])
+        self.pause.is_paused = True
+        home(self.command)
+        self.assertEqual(self.trace, ['G28 X Y', 'M400'])
+        self.assertTrue(self.pause.is_paused)
+
+        def cancel_during_home(_script):
+            self.fast.requested = True
+
+        self.gcode.run_script_from_command = cancel_during_home
+        with self.assertRaisesRegex(ValueError, 'interrupted'):
+            home(self.command)
+        self.assertTrue(self.pause.is_paused)
 
     def test_continues_first_dock_before_advancing_sd(self):
         self.hold('START_PRINT')

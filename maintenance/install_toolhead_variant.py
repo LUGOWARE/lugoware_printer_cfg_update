@@ -597,6 +597,25 @@ def standard_park_preheat(base):
     return base
 
 
+def resume_home_profile(text, enable):
+    resume = section(text, 'gcode_macro RESUME')
+    if not resume:
+        if enable:
+            raise ValueError('Missing RESUME macro for guarded XY homing')
+        return text
+    raw_home = 'G28 X Y'
+    guarded_home = 'TOOLHEAD_RESUME_HOME_XY'
+    pattern = r'(?m)^([ \t]+)(?:G28[ \t]+X[ \t]+Y|' + guarded_home + r')(?=[ \t]*(?:[#;].*)?$)'
+    if enable:
+        block, count = re.subn(pattern, lambda m: m[1] + guarded_home, resume[0])
+        if count != 1:
+            raise ValueError('Unsupported RESUME XY homing sequence')
+    else:
+        block = re.sub(r'(?m)^([ \t]+)' + guarded_home + r'(?=[ \t]*(?:[#;].*)?$)',
+                       lambda m: m[1] + raw_home, resume[0])
+    return text[:resume.start()] + block + text[resume.end():]
+
+
 def toolchange_profile(base, variant, assets):
     # Restore the original patch anchor before switching hardware profiles.
     base = base.replace(PARK_PREHEAT_SETTING, PARK_PREHEAT_LEGACY)
@@ -607,7 +626,7 @@ def toolchange_profile(base, variant, assets):
         base = dock_wait_profile(base, dock_patches, 'standard')
     base = base_profile(base, variant)
     if variant == 'standard':
-        return add_dock_retry(standard_park_preheat(base), assets)
+        return add_dock_retry(standard_park_preheat(resume_home_profile(base, False)), assets)
     base = dock_temperature_actions(dock_wait_profile(base, dock_patches, 'toolhead'), True)
     resume = section(base, 'gcode_macro RESUME')
     if not resume:
@@ -619,7 +638,8 @@ def toolchange_profile(base, variant, assets):
                                  RESUME_PAUSED.replace(' if ', ' elif '))), resume[0])
     if count != 1:
         raise ValueError('Unsupported RESUME macro for auxiliary dock safety')
-    return add_dock_retry(base[:resume.start()] + guarded + base[resume.end():], assets)
+    base = base[:resume.start()] + guarded + base[resume.end():]
+    return add_dock_retry(resume_home_profile(base, True), assets)
 
 
 PAUSE_RETURN = 'gcode_macro _PAUSE_RETURN_XY'
@@ -968,7 +988,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             changes[header_path] = organized.encode()
         changes[marker] = json.dumps({'variant': variant}).encode()
         new = paused_tools.strip_config(prepare_extrusion_distance(base))
-        new = add_dock_retry(standard_park_preheat(new), assets)
+        new = add_dock_retry(standard_park_preheat(resume_home_profile(new, False)), assets)
         new = pause_return_profile(new, False)
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
         if new != base:
