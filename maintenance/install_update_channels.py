@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 
+from update_channel_setup import git_tracking, service_units, verify_units
+
 URL = 'https://github.com/LUGOWARE/lugoware_printer_cfg_update.git'
 
 
@@ -30,33 +32,6 @@ managed_services: {name}
     return text.rstrip() + '\n\n[lugoware_updates]\n'
 
 
-def service_units(user, home, channel):
-    # The short trigger is safe to restart even during an active installation.
-    # systemctl start leaves an already-running worker alone.
-    worker = f'lugoware-{channel}-worker'
-    trigger = f'''[Unit]
-Description=LUGOWARE {channel} update trigger
-[Service]
-Type=oneshot
-ExecStart=/bin/systemctl start --no-block {worker}.service
-'''
-    unit = f'''[Unit]
-Description=LUGOWARE {channel} installer
-After=network-online.target
-[Service]
-Type=simple
-User={user}
-Environment=HOME={home}
-Environment=PYTHONUNBUFFERED=1
-Environment=PATH=/opt/lugoware/update-runtime/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-WorkingDirectory={home}
-ExecStart=/usr/bin/python3 -I /opt/lugoware/update-runtime/run_worker.py {channel}
-Restart=no
-TimeoutStopSec=30
-'''
-    return {f'lugoware_{channel}.service': trigger, worker + '.service': unit}
-
-
 def install(branch):
     home = Path.home()
     user = pwd.getpwuid(os.getuid()).pw_name
@@ -75,12 +50,8 @@ def install(branch):
     system_repo = home / 'lugoware_system'
     if not system_repo.exists():
         subprocess.run(['git', 'clone', '--branch', 'main', URL, str(system_repo)], check=True)
-    origin = subprocess.check_output(['git', '-C', str(system_repo), 'remote', 'get-url', 'origin'], text=True).strip()
-    if origin not in (URL, URL[:-4]):
-        raise ValueError('Unexpected lugoware_system origin; preserved without modification')
-    branch_now = subprocess.check_output(['git', '-C', str(system_repo), 'branch', '--show-current'], text=True).strip()
-    if branch_now != 'main':
-        raise ValueError('lugoware_system must track main; existing checkout preserved')
+    git_tracking(system_repo, 'main', URL)
+    git_tracking(home / 'lugoware_config', branch, URL)
     for channel in ('config', 'system'):
         # Retire old post-merge hooks, which copied more than the requested files.
         hook = home / ('lugoware_' + channel) / '.git/hooks/post-merge'
@@ -101,6 +72,8 @@ def install(branch):
                 subprocess.run(['sudo', 'install', '-m', '644', str(temporary),
                                 '/etc/systemd/system/' + name], check=True)
         subprocess.run(['sudo', 'systemctl', 'daemon-reload'], check=True)
+    verify_units([name for channel in ('config', 'system')
+                  for name in service_units(user, home, channel)])
     allow = home / 'printer_data/moonraker.asvc'
     old = allow.read_text()
     shutil.copy2(allow, backup / allow.name)
