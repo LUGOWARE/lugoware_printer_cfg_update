@@ -152,6 +152,21 @@ class Tests(unittest.TestCase):
    self.a.wait_for_prime(gcmd)
   self.assertEqual(self.h.target_temp, 0.)
 
+ def test_prime_wait_enters_guard_and_checks_cancel(self):
+  guard = Mock(side_effect=lambda action, label, **kwargs: action())
+  self.cancel.dock_recovery = N(run_guarded=guard)
+  self.cancel.stop_wait = Mock(return_value=True)
+  self.a.dock_stage = 'preheat'
+  self.a.source.prime_temperature_margin = 5.
+  self.a.source.prime_timeout = 60.
+  gcmd = N(get_float=lambda key, default=None, **limits: 230. if key == 'TARGET' else default,
+           error=RuntimeError)
+  self.a.wait_for_prime(gcmd)
+  self.assertIsNone(self.a.dock_stage)
+  self.cancel.stop_wait.assert_called_once()
+  self.assertEqual(guard.call_args.args[1], 'Toolhead pre-prime heat wait')
+  self.assertEqual(guard.call_args.kwargs, {'keep_checkpoint': True})
+
  def test_prime_sensor_fault_aborts_and_turns_off_heater(self):
   self.h.set_temp(230)
   self.cancel.stop_wait = lambda: False

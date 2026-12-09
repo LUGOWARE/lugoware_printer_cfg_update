@@ -229,6 +229,39 @@ class DockRecoveryTest(unittest.TestCase):
             t.callback(now[0])
         self.assertEqual(seen[-3:], [fn.__qualname__ for fn in original[:3]])
 
+    def test_prime_wait_keeps_checkpoints_and_nested_home_can_defer_them(self):
+        calls = []
+        def timer(module, name):
+            def callback(eventtime):
+                calls.append(name)
+                return eventtime + 1.
+            callback.__module__, callback.__qualname__ = module, name
+            return NS(callback=callback)
+
+        cleanup = timer('extras.lugo_recovery', 'Recovery.cleanup_missing_sources')
+        checkpoint = timer('extras.lugo_recovery', 'Recovery.tick')
+        safety = timer('extras.detachable_heater_sensor', 'DetachableHeaterSensor.watchdog')
+        heater = timer('extras.verify_heater', 'HeaterCheck.check_event')
+        timers = [cleanup, checkpoint, safety, heater]
+        original = [entry.callback for entry in timers]
+        self.rec.reactor._timers = timers
+
+        def run_timers():
+            for entry in timers:
+                entry.callback(0.)
+
+        def wait():
+            run_timers()
+            self.rec.run_guarded(run_timers, 'Nested retry home')
+            run_timers()
+
+        self.rec.run_guarded(wait, 'Toolhead pre-prime heat wait', keep_checkpoint=True)
+        self.assertEqual(calls.count('Recovery.tick'), 2)
+        self.assertEqual(calls.count('DetachableHeaterSensor.watchdog'), 3)
+        self.assertEqual(calls.count('HeaterCheck.check_event'), 3)
+        self.assertNotIn('Recovery.cleanup_missing_sources', calls)
+        self.assertEqual([entry.callback for entry in timers], original)
+
     def test_resume_home_only_moves_while_paused_and_propagates_cancellation(self):
         home = self.registered['TOOLHEAD_RESUME_HOME_XY']
         self.pause.is_paused = False

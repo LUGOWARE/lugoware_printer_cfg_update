@@ -415,12 +415,20 @@ class DetachableHeaterSensor:
         self.begin_nozzle_dock_recovery(self.source.reactor.monotonic(), target)
 
     def wait_for_prime(self, gcmd, target=None):
+        fast = self.printer.lookup_object('fast_cancel', None)
+        recovery = getattr(fast, 'dock_recovery', None)
+        if recovery is None:
+            return self.wait_prime_temperature(gcmd, target, fast)
+        # Long preheat waits can still commit an executed recovery checkpoint.
+        return recovery.run_guarded(lambda: self.wait_prime_temperature(gcmd, target, fast),
+                                    'Toolhead pre-prime heat wait', keep_checkpoint=True)
+
+    def wait_prime_temperature(self, gcmd, target, fast_cancel):
         if target is None:
             target = gcmd.get_float('TARGET', above=30., maxval=self.maximum)
         nozzle_minimum = gcmd.get_float('NOZZLE_MIN', 0., minval=0.)
         threshold = target - self.source.prime_temperature_margin
         reactor = self.source.reactor
-        fast_cancel = self.printer.lookup_object('fast_cancel', None)
         now = reactor.monotonic()
         deadline = now + self.source.prime_timeout
         connected = False

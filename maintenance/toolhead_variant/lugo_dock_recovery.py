@@ -2,6 +2,7 @@
 import logging
 import re
 from copy import deepcopy
+from functools import wraps
 
 
 DOCK = re.compile(r'^DOCK_TOOL_([0-3])(?:\s|$)', re.I)
@@ -200,22 +201,25 @@ class DockRecovery:
             raise gcmd.error('The printer is shut down.')
         if self.fast.requested and not self.fast.cleaning:
             return  # FastCancel owns the remainder of the print-start macro.
-        self.guarded_home('G28', 'Print start XYZ')
+        self.run_guarded(lambda: self.gcode.run_script_from_command('G28'), 'Print start XYZ homing')
         if self.printer.is_shutdown():
             raise gcmd.error('Print-start homing was interrupted.')
 
     def home_xy(self):
-        self.guarded_home('G28 X Y\nM400', 'Resume/retry XY')
+        self.run_guarded(lambda: self.gcode.run_script_from_command('G28 X Y\nM400'),
+                         'Resume/retry XY homing')
 
-    def guarded_home(self, script, label):
-        # Postpone only maintenance work. Sensor, heater, motion and cancel
-        # callbacks retain their normal behavior during homing.
+    def run_guarded(self, action, label, *, keep_checkpoint=False):
+        # Sensor, heater, motion and cancel callbacks keep running.
         deferred = {
             ('exclude_tool_guard', 'ExcludeToolGuard.flush_pending'),
-            ('lugo_recovery', 'Recovery.tick'),
             ('lugo_recovery', 'Recovery.cleanup_missing_sources'),
         }
+        checkpoint = ('lugo_recovery', 'Recovery.tick')
+        if not keep_checkpoint:
+            deferred.add(checkpoint)
         monitored = deferred | {
+            checkpoint,
             ('paused_tool_service', 'PausedToolService.watchdog'),
             ('webhooks', 'QueryStatusHelper._do_query'),
             ('print_sensor', 'PrintSensor.tick'),
@@ -230,6 +234,7 @@ class DockRecovery:
             name = key[1]
             row = samples[name] = dict(calls=0, deferred=0, max_ms=0., max_dispatch_ms=0.)
 
+            @wraps(callback)  # A nested retry home must still recognize the original timer.
             def measured(eventtime):
                 if not active:
                     return callback(eventtime)
@@ -258,14 +263,14 @@ class DockRecovery:
                     wrapper = profile(callback, key)
                     timer.callback = wrapper
                     wrapped.append((timer, callback, wrapper))
-            self.gcode.run_script_from_command(script)
+            return action()
         finally:
             active = False
             for timer, callback, wrapper in wrapped:
                 if timer.callback is wrapper:
                     timer.callback = callback
             if samples:
-                logging.info('%s homing callback timing: %s', label, samples)
+                logging.info('%s callback timing: %s', label, samples)
 
     def resume(self, gcmd):
         if not self.available() or gcmd.get_int('CONFIRMED', 0) != self.record['id']:
