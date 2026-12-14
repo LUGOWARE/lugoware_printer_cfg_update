@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.14",
+    "version": "1.3.15",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "모델에 맞게 베드 메쉬 그림과 숫자를 키우고 최저·최고 값과 높이 차이를 표시합니다.",
-        "빈 메쉬 표시 오류를 수정하고 프로파일 저장 버튼의 아이콘과 글자를 정렬했습니다."
+        "출력 복구 기록을 저장할 때 확정된 데이터를 재사용해 제어 지연을 줄였습니다. 위치 측정과 저장 주기는 유지됩니다."
       ],
       "en": [
-        "Enlarged the bed mesh and readings to fit each model. The display now shows minimum, maximum and height difference.",
-        "Fixed empty mesh rendering and aligned the icon and text on the Save button for new profiles."
+        "Reuse captured print recovery data to reduce control delays while preserving position sampling and save intervals."
       ],
       "zh_CN": [
-        "根据机型放大热床网格图和数值，显示最低值、最高值和高度差。",
-        "修复空网格显示问题，并对齐新增配置时保存按钮的图标和文字。"
+        "保存打印恢复记录时复用已确认的数据，减少控制延迟，保持位置采样和保存周期不变。"
       ]
     }
   }

@@ -30,6 +30,21 @@ except ImportError:
 TERMINAL = ('completed', 'cancelled', 'discarded')
 
 
+def journal_item(record):
+    item = record.copy()
+    snapshot = item.pop('snapshot', None)
+    checkpoint = item.pop('checkpoint', None)
+    history = item.pop('history', None)
+    item = copy.deepcopy(item)
+    if 'snapshot' in record:
+        item['snapshot'] = snapshot
+    if 'checkpoint' in record:
+        item['checkpoint'] = checkpoint.copy() if checkpoint else checkpoint
+    if 'history' in record:
+        item['history'] = list(history) if history is not None else None
+    return item
+
+
 def atomic_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.tmp')
@@ -407,7 +422,11 @@ class Recovery(RecoveryExecution):
             self.last_submit = now
         started = latency.begin()
         try:
-            item = copy.deepcopy(self.record)
+            # snapshot() already detached all live values via JSON. Published
+            # snapshots and history rows are replace-only. Copy the changing
+            # history container and checkpoint metadata, sharing sealed data
+            # only. Resume edits its own deep copy of the checkpoint.
+            item = journal_item(self.record)
         finally:
             latency.end('recovery.submit_copy', started)
         item['_prepared_analysis'] = getattr(self, 'prepared_analysis', None)

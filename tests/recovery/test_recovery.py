@@ -127,7 +127,7 @@ class Tests(unittest.TestCase):
             d=self.make();d.record=None;d.recovering=False
             stats={'state':'printing','filename':'test.gcode','info':{'current_layer':3}}
             d.status=lambda name,now:stats if name=='print_stats' else {}
-            d.printer=Obj(lookup_object=lambda name:Obj(sdcard_dirname=directory),is_shutdown=lambda:False)
+            d.printer=Obj(lookup_object=lambda name, default=None: Obj(sdcard_dirname=directory) if name == 'virtual_sdcard' else default,is_shutdown=lambda:False)
             snapshot={'recorded_at':100.,'print_stats':stats,'virtual_sdcard':{'file_position':6},
                       'motion_report':{'live_position':[1,2,3,4]},'gcode_move':{'gcode_position':[1,2,3.2,4]},
                       'gcode_macro TOOL_STATE':{'active_tool':2},'fast_cancel':{'phase':'docked'},
