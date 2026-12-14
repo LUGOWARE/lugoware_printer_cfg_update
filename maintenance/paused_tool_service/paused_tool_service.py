@@ -240,9 +240,12 @@ class PausedToolService:
             feeds = ((exit_feed,) * len(route['retry_exit']) if exit_feed is not None else (700, 700, 1800))
             if recovery:
                 feeds = route.get('retry_exit_feeds', (3000, 700, 45000))
-            for x, feed in zip(route['retry_exit'], feeds):
-                self.wait_sensor(gcmd, 'connected')
-                self.run_motion(gcmd, 'G1 X%g F%d' % (x, feed))
+            # Queue the verified rack exit together so lookahead can blend the X moves.
+            retreat = '\n'.join('G1 X%g F%d' % point for point in zip(route['retry_exit'], feeds))
+            self.run_motion(gcmd, retreat)
+            x, y, _ = self.pose(gcmd)
+            if abs(x - route['retry_exit'][-1]) > .12 or abs(y - route['retry_y']) > .12:
+                raise gcmd.error('툴 거치대를 벗어난 위치를 확인할 수 없습니다.')
             self.return_to_service(gcmd, 'connected')
             run('RESTORE_GCODE_STATE NAME=LUGO_PAUSED_TOOL MOVE=0')
         except Exception:

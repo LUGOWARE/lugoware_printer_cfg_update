@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.10",
+    "version": "1.3.11",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "툴 번호가 확인된 도킹 오류로 일시정지할 때 X0과 해당 툴 거치대의 Y 위치에서 대기합니다. 툴 가져오기의 접근·복귀는 F30000, 와이프 왕복은 F6000을 사용합니다."
+        "기존 프라임 위치에서 센서를 확인한 뒤 거치대 이탈과 출력 위치 복귀를 연속으로 진행합니다. 일시정지 중 툴 가져오기도 거치대 이탈 구간을 연속으로 움직입니다."
       ],
       "en": [
-        "A dock fault with a known tool waits at X0 and that tool rack's Y position. Paused tool service approaches and returns at F30000, and wipes at F6000."
+        "The tool is checked at the existing prime position before continuous rack exit and print travel. Paused tool service also leaves the rack without stops between exit segments."
       ],
       "zh_CN": [
-        "停靠异常且能确认工具编号时，将在 X0 与对应工具架的 Y 坐标处等待。暂停维护时接近和返回速度为 F30000，擦拭往复速度为 F6000。"
+        "在原有排料位置检测工具，然后连续退出工具架并移向打印位置。暂停维护时，退出工具架的各段移动之间也不再停顿。"
       ]
     }
   }

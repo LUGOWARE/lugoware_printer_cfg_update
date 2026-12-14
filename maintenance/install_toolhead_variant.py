@@ -671,6 +671,71 @@ def toolchange_profile(base, variant, assets):
     return add_dock_retry(guarded_home_profile(base, True), assets)
 
 
+PRIME_EXIT_CHECK = """[gcode_macro _DOCK_CHECK_BEFORE_EXIT]
+gcode:
+    {% if not printer.fast_cancel.requested and not printer['filament_switch_sensor toolhead_sensor'].filament_detected %}
+        {% set slot = params.TOOL|int %}
+        {% set route = printer['gcode_macro _TOOL_RETRY_DOCK_XY_T' ~ (slot + 1)] %}
+        {% set head = printer.toolhead %}
+        {% set origin = printer.gcode_move.homing_origin %}
+        {% if 'x' in head.homed_axes and 'y' in head.homed_axes and 'z' in head.homed_axes
+              and (head.position.x - route.retry_exit[0])|abs < 0.1
+              and (head.position.y - route.retry_y)|abs < 0.1
+              and origin.x|abs < 0.1 and origin.y|abs < 0.1 %}
+            {% for i in range(1, route.retry_exit|length) %}
+                G1 X{route.retry_exit[i]} F{route.retry_exit_feeds[i]}
+            {% endfor %}
+            M400
+            FAST_CANCEL_DOCK_FAILURE
+        {% else %}
+            TURN_OFF_HEATERS
+            BASE_PAUSE
+            _DOCK_PRIME_ROUTE_ERROR
+        {% endif %}
+    {% endif %}
+
+[gcode_macro _DOCK_PRIME_ROUTE_ERROR]
+gcode:
+    {action_raise_error("Dock exit position could not be verified. Check the tool and carriage.")}
+"""
+PRIME_EXIT_BARRIER = 'M400 # LUGOWARE prime exit sensor checkpoint'
+
+
+def strip_prime_exit_checkpoint(base):
+    base = remove_section(base, 'gcode_macro _DOCK_CHECK_BEFORE_EXIT')
+    base = remove_section(base, 'gcode_macro _DOCK_PRIME_ROUTE_ERROR')
+    barriers = '(?:M400|' + re.escape(PRIME_EXIT_BARRIER) + ')'
+    base = re.sub(r'(?m)^[ \t]*' + barriers + r'[ \t]*\n[ \t]*_DOCK_CHECK_BEFORE_EXIT TOOL=[0-3][ \t]*\n',
+                  '', base)
+    return re.sub(r'(?m)^[ \t]*' + re.escape(PRIME_EXIT_BARRIER) + r'\n', '', base)
+
+
+def prime_exit_checkpoint(base, auxiliary):
+    base = strip_prime_exit_checkpoint(base)
+    updated = base
+    for slot in range(4):
+        dock_name = 'gcode_macro DOCK_TOOL_%d' % slot
+        dock = section(updated, dock_name)
+        route = section(updated, 'gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (slot + 1))
+        if dock is None or route is None or 'variable_retry_exit_feeds:' not in route[0]:
+            return base
+        end = r'(?m)^([ \t]+)(FAST_CANCEL_PRIME STATE=end TOOL=%d EXIT_X=[\d.]+)[ \t]*\n' % slot
+        end += r'(?=[ \t]+TOOLHEAD_PRIME_COMPLETE EXIT_X=)' if auxiliary else r'(?=[ \t]+G1 X)'
+        def insert(match):
+            indent, command = match.groups()
+            lines = [command, PRIME_EXIT_BARRIER]
+            if not auxiliary:
+                lines.append('_DOCK_CHECK_BEFORE_EXIT TOOL=%d' % slot)
+            return ''.join(indent + line + '\n' for line in lines)
+        block, count = re.subn(end, insert, dock[0])
+        if count != 1:
+            return base
+        updated = updated[:dock.start()] + block + updated[dock.end():]
+    if not auxiliary:
+        updated = updated.rstrip() + '\n\n' + PRIME_EXIT_CHECK
+    return updated
+
+
 PAUSE_RETURN = 'gcode_macro _PAUSE_RETURN_XY'
 PAUSE_RETURN_CALL = '_PAUSE_RETURN_XY'
 CANCEL_RETURN_CHECK = '_PAUSE_RETURN_XY PARK_SLOT={tool} CANCEL_CHECK=1'
@@ -1031,8 +1096,9 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         if organized != original_header:
             changes[header_path] = organized.encode()
         changes[marker] = json.dumps({'variant': variant}).encode()
-        new = paused_tools.strip_config(prepare_extrusion_distance(base))
+        new = paused_tools.strip_config(prepare_extrusion_distance(strip_prime_exit_checkpoint(base)))
         new = add_dock_retry(standard_park_preheat(guarded_home_profile(new, False)), assets)
+        new = prime_exit_checkpoint(new, False)
         new = pause_return_profile(new, False)
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
         if new != base:
@@ -1077,7 +1143,9 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         header = option_profile(header, 'extruder', 'heater_pin', 'multi_pin:dual_hotend_heater', required=False)
     changes[header_path] = organize_printer_header(
         nozzle_header_profile(header, variant, nozzle_pid, toolhead_pid), order, model).encode()
+    base = strip_prime_exit_checkpoint(base)
     base = toolchange_profile(paused_tools.strip_config(prepare_extrusion_distance(base)), variant, assets)
+    base = prime_exit_checkpoint(base, variant == 'toolhead')
     if single:
         base = single_heater_base(base)
     if variant == 'toolhead' or is_auxiliary(previous):

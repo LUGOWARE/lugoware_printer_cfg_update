@@ -117,6 +117,30 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.adapter.fault_wait_position.assert_called_once_with(self.fast, parked=True)
         self.adapter.hold_dock.assert_called_once()
 
+    def test_preheat_timeout_gets_two_fresh_waits_then_pauses(self):
+        a = self.adapter
+        a.failed = False
+        a.dock_open_until = None
+        a.dock_pending = False
+        a.heater.target_temp = 230.
+        a.source.prime_timeout = 60.
+        a.source.prime_temperature_margin = 5.
+        a.source.get_status = lambda _now: {'state': 'connected', 'temperature': 220.}
+        a.valid_samples = 9
+        self.fast.stop_wait = lambda: False
+        trials = []
+        def recover(*_args, **_kwargs):
+            a.dock_retries += 1
+            trials.append(self.time)
+            return True
+        a.recover_dock = recover
+        a.pause_at_dock = Mock()
+        cmd = NS(get_float=lambda _key, default, **_kwargs: default, error=ValueError)
+        a.wait_prime_temperature(cmd, 230., self.fast)
+        self.assertEqual(trials, [70., 130.])
+        self.assertEqual(self.time, 190.)
+        a.pause_at_dock.assert_called_once_with(cmd, self.fast, 'Toolhead preheat timed out; print paused')
+
     def test_redock_rearms_heat_only_after_validated_attachment(self):
         a = self.adapter
         self.fast.phase = 'docking'

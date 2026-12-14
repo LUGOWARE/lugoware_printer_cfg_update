@@ -125,7 +125,9 @@ class ServiceTest(unittest.TestCase):
         park = '_TOOL_RETRY_PARK_XY_T2 APPROACH_F=30000 SERVICE=1 RECOVERY=1'
         self.assertLess(self.trace.index('TOOLHEAD_PARK_OFF'), self.trace.index(park))
         self.assertEqual(self.trace.count('G1 X0 Y125 F30000'), 2)
-        self.assertIn('G1 X366 F3000', self.trace)
+        exit_start = self.trace.index('G1 X366 F3000')
+        self.assertEqual(self.trace[exit_start:exit_start + 5], [
+            'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F45000', 'M400', 'G1 X0 Y125 F30000'])
 
     def test_no_start_when_unpaused_unhomed_or_heating(self):
         self.pause.is_paused = False
