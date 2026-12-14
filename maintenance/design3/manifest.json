@@ -4,7 +4,7 @@
   "files": {
     "ks_includes/config.py": "d2e2656a7b2197e2f10d012b64ca06cb18053a966adda3018901109ccda72a0c",
     "ks_includes/design3_bedmap.py": "9e92bfeedbd56c72515c4eb15201a5310555ff292907f5c2cfa24ff1b5540dfb",
-    "ks_includes/design3_calibration_views.py": "69d440f03cee9af7dc38688e965b6ddc07f6117b1f69974d6b397fff7ef2ebb8",
+    "ks_includes/design3_calibration_views.py": "e9cc284e8dd1e85ef0154ea03beb561c4b6c6e36f3ea642ab20ce3fd09749e72",
     "ks_includes/design3_details.py": "15b1906ad8e8f46113bc40601130c70478dac8dab9e398e0731153a0c9f194b3",
     "ks_includes/design3_drawings.py": "6fb29affcbe77864e74deb57e7496a64a4cfeab896e874e98f06f037fe2cb6e6",
     "ks_includes/design3_files.py": "1573506db380ee0f96b9983ac26fef014250ae5a008b55fd5cb4193d49e7f77f",
@@ -104,7 +104,7 @@
     "panels/tool_prepare.py": "25215cfb2b95cbe3d5e93697f6a5691def034922a19651bf3cb8567a0f1c2c14",
     "panels/tool_temperature.py": "4a34a44502efb64f471288b2f6dc3dbafa509a4745285ad73f04f4e0b7bfcc68",
     "panels/updater.py": "914fa568ee9d124284904a46abd8b018e734d2ae05ddb9185a7ddaae3f035a64",
-    "panels/zcalibrate.py": "b6e88e393a815fccd04a79f02ab41ecc37c5199c0f8144a042bc733731211014",
+    "panels/zcalibrate.py": "ad352fae368f941880f20056be9a97a2dd55ae051fed0052370cb35877c9d2a6",
     "panels/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "styles/base.conf": "65274509878e2fced8e39893c4844ddf42a42e4b95040767bd7b8206cd41e937",
     "styles/base.css": "61ce1b065b29ede8f430076101b636bb3685d0555c3abe24f0d89d257a765518",

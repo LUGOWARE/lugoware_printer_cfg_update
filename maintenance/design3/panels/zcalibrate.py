@@ -90,15 +90,8 @@ class Panel(ScreenPanel):
         self.buttons["zpos"].connect("clicked", self.move, "+")
         self.buttons["zneg"].connect("clicked", self.move, "-")
         self.buttons["complete"].connect("clicked", self.accept)
-        script = {"script": "ABORT"}
-        self.buttons["cancel"].connect(
-            "clicked",
-            self._screen._confirm_send_action,
-            ("Are you sure you want to stop the calibration?"),
-            "printer.gcode.script",
-            script,
-        )
-        self.buttons["start"].connect("clicked", self.start_calibration)
+        self.buttons["cancel"].connect("clicked", self.confirm_mount, True)
+        self.buttons["start"].connect("clicked", self.confirm_mount)
 
         self.dropdown = ComboBoxPlus(model=self.set_commands())
         self.dropdown.connect("changed", self.on_dropdown_change)
@@ -204,6 +197,44 @@ class Panel(ScreenPanel):
     @staticmethod
     def _csv_to_array(string):
         return [float(i.strip()) for i in string.split(",")]
+
+    def confirm_mount(self, widget, stopping=False):
+        lang = self._screen._config.get_main_config().get("language", "en").split("_")[0]
+        texts = {
+            "ko": ("Z 오프셋 측정 전 툴헤드를 마운트에 장착해주세요.", "확인", "취소"),
+            "en": ("Please attach the toolhead to the mount before measuring the Z offset.", "Confirm", "Cancel"),
+            "jp": ("Zオフセットを測定する前に、ツールヘッドをマウントに取り付けてください。", "確認", "キャンセル"),
+            "zh": ("测量 Z 偏移量前，请将工具头安装到安装座上。", "确认", "取消"),
+            "es": ("Antes de medir el desplazamiento Z, coloque el cabezal en el soporte.", "Confirmar", "Cancelar"),
+        }
+        if stopping:
+            texts = {
+                "ko": ("Z 오프셋 교정을 중단하시겠습니까?", "중단", "계속"),
+                "en": ("Stop Z offset calibration?", "Stop", "Continue"),
+                "jp": ("Zオフセットの調整を中止しますか？", "中止", "続ける"),
+                "zh": ("要停止 Z 偏移校准吗？", "停止", "继续"),
+                "es": ("¿Desea detener la calibración del desplazamiento Z?", "Detener", "Continuar"),
+            }
+        question, yes, no = texts.get("jp" if lang == "ja" else lang, texts["en"])
+        label = Gtk.Label(label=question, xalign=0.5, yalign=0.5)
+        label.set_line_wrap(True)
+        label.set_vexpand(True)
+        label.set_hexpand(True)
+        label.set_margin_top(16)
+        label.set_max_width_chars(32)
+        label.set_justify(Gtk.Justification.CENTER)
+        buttons = [{"name": yes, "response": Gtk.ResponseType.OK},
+                   {"name": no, "response": Gtk.ResponseType.CANCEL}]
+
+        def answer(dialog, response):
+            self._gtk.remove_dialog(dialog)
+            if response == Gtk.ResponseType.OK and widget.get_sensitive() and self.content.get_mapped():
+                if stopping:
+                    self._screen._send_action(None, "printer.gcode.script", {"script": "ABORT"})
+                else:
+                    self.start_calibration(widget)
+
+        self._gtk.Dialog(_("Z Calibrate"), buttons, label, answer)
 
     def start_calibration(self, widget):
         model = self.dropdown.get_model()
