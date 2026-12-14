@@ -621,10 +621,11 @@ class DetachableHeaterSensor:
             raise gcmd.error('The printer must be paused before returning from a tool fault.')
         self.heater.set_temp(0.)
         self.printer.lookup_object('extruder').get_heater().set_temp(0.)
-        if not self.fault_wait_position(fast):
-            self.show_tool_fault(fast.slot, 'Could not verify the route to the wait position.')
+        slot = gcmd.get_int('TOOL', fast.slot, minval=-1, maxval=3)
+        if not self.fault_wait_position(fast, fault_slot=slot):
+            self.show_tool_fault(slot, 'Could not verify the route to the wait position.')
 
-    def fault_wait_position(self, fast, return_x=0., lower_bed=False, parked=False):
+    def fault_wait_position(self, fast, return_x=0., lower_bed=False, parked=False, fault_slot=None):
         if self.failed or self.printer.is_shutdown() or (fast.requested and not lower_bed):
             return False
         toolhead = self.printer.lookup_object('toolhead')
@@ -636,18 +637,18 @@ class DetachableHeaterSensor:
         low, high = head['axis_minimum'], head['axis_maximum']
         if (self.failed or self.printer.is_shutdown()
                 or set(head['homed_axes']) != set('xyz')
-                or not low[0] <= return_x <= high[0] or not low[1] <= 125 <= high[1]
+                or not low[0] <= return_x <= high[0]
                 or not low[2] <= z <= high[2]
                 or any(abs(head['position'][i] - move['gcode_position'][i]) > .1 for i in (0, 1))):
             self.log_dock_block(fast, 'return: homing, coordinates or limits not verified')
             return False
 
-        routes = []
+        routes = {}
         park_routes = []
         for slot in range(4):
             dock = self.printer.lookup_object('gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (slot + 1), None)
             if dock is not None:
-                routes.append(dock.get_status(now))
+                routes[slot] = dock.get_status(now)
             park = self.printer.lookup_object('gcode_macro _TOOL_RETRY_PARK_XY_T%d' % (slot + 1), None)
             if park is not None:
                 exit_path = park.get_status(now).get('park_exit')
@@ -656,10 +657,15 @@ class DetachableHeaterSensor:
         if not routes:
             self.log_dock_block(fast, 'return: verified rack exit missing')
             return False
-        clearance_x = min(route['retry_exit'][2] for route in routes)
+        fault_route = routes.get(fast.slot if fault_slot is None else fault_slot)
+        return_y = fault_route['retry_y'] if not lower_bed and fault_route is not None else 125.
+        if not low[1] <= return_y <= high[1]:
+            self.log_dock_block(fast, 'return: wait Y coordinate is outside axis limits')
+            return False
+        clearance_x = min(route['retry_exit'][2] for route in routes.values())
         exit_moves = []
         if x > clearance_x + .1:
-            paths = [rack_exit_steps(route) for route in routes if abs(y - route['retry_y']) <= .1
+            paths = [rack_exit_steps(route) for route in routes.values() if abs(y - route['retry_y']) <= .1
                      and any(abs(x - p) <= .1 for p in (route['retry_x'], *route['retry_exit']))]
             paths.extend(tuple(path[2:]) for path in park_routes
                          if abs(y - path[1][0]) <= .1
@@ -685,7 +691,7 @@ class DetachableHeaterSensor:
         lift = min(room, 5.) if lower_bed else 0.
         if lift:
             commands.append('G91\nG1 Z%.4f F600\nG90' % lift)
-        travel = 'G1 X%g Y125 F40000' % return_x
+        travel = 'G1 X%g Y%g F30000' % (return_x, return_y)
         commands.append(travel)
         lower = min(room, 100.) - lift if lower_bed else 0.
         if lower > 0.0001:
@@ -709,7 +715,7 @@ class DetachableHeaterSensor:
             else:
                 run(command + '\nM400')
         final_x, final_y = toolhead.get_status(self.source.reactor.monotonic())['position'][:2]
-        return abs(final_x - return_x) <= .1 and abs(final_y - 125.) <= .1
+        return abs(final_x - return_x) <= .1 and abs(final_y - return_y) <= .1
 
     def log_dock_block(self, fast, reason):
         try:
@@ -812,7 +818,7 @@ class DetachableHeaterSensor:
                 returned = self.fault_wait_position(fast)
                 message = 'Toolhead connection did not return; print paused'
                 if returned:
-                    message += ' at X0 Y125'
+                    message += ' at the tool wait position'
                 self.hold_dock(gcmd, fast, message,
                                replay=not after_prime and not self.prime_incomplete,
                                returned=returned)

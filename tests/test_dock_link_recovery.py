@@ -537,7 +537,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.source.gcode.run_script_from_command = move
         self.assertTrue(a.fault_wait_position(self.fast))
         steps = ['G90', 'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F45000']
-        to_wait = ['M204 S8500', 'G1 X0 Y125 F40000\nM400', 'M204 S2000']
+        to_wait = ['M204 S8500', 'G1 X0 Y178.5 F30000\nM400', 'M204 S2000']
         self.assertEqual(self.trace, [step + '\nM400' for step in steps] + to_wait)
         self.trace.clear()
         pos[:2] = [367.5, 178.5]
@@ -545,6 +545,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.fast.requested = True
         self.assertTrue(a.fault_wait_position(self.fast, lower_bed=True))
         lift = ['G91\nG1 Z3.0000 F600\nG90']
+        to_wait[1] = 'G1 X0 Y125 F30000\nM400'
         self.assertEqual(self.trace, [step + '\nM400' for step in steps + lift] + to_wait)
         self.trace.clear()
         pos[:2] = [370., 178.5]
@@ -555,7 +556,11 @@ class DockLinkRecoveryTests(unittest.TestCase):
         pos[:2] = [373.5, 168.]
         self.assertTrue(a.fault_wait_position(self.fast, lower_bed=True))
         self.assertEqual(self.trace[:3], ['G90\nM400', 'G1 X362 F5000\nM400', 'G1 X334 F10000\nM400'])
-        self.assertIn('G1 X0 Y125 F40000\nM400', self.trace)
+        self.assertIn('G1 X0 Y125 F30000\nM400', self.trace)
+        self.trace.clear()
+        self.fast.requested = False
+        self.assertTrue(a.fault_wait_position(self.fast, fault_slot=-1))
+        self.assertIn('G1 X0 Y125 F30000\nM400', self.trace)
 
     def test_protected_sensor_faults_still_stop_heating(self):
         for state, temp, power, last_active in (

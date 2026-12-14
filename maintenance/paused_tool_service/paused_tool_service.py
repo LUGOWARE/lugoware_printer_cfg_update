@@ -5,7 +5,7 @@ import math
 
 SERVICE_X = 0.
 SERVICE_Y = 125.
-SERVICE_TRAVEL_FEED = 20000
+SERVICE_TRAVEL_FEED = 30000
 
 
 class PausedToolService:
@@ -199,7 +199,7 @@ class PausedToolService:
         adapter = getattr(fast, 'toolhead_adapter', None)
         if adapter is not None:
             try:
-                adapter.fault_wait_position(fast)
+                adapter.fault_wait_position(fast, fault_slot=self.slot)
             except self.gcode.error:
                 logging.exception('Paused tool service could not leave the rack')
 

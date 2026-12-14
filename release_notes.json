@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.9",
+    "version": "1.3.10",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "툴헤드 보조 모델의 복구 이동은 도킹·파킹 매크로의 거치대 구간 속도를 사용합니다. 파킹 여부가 불확실해도 이탈 경로가 확인되면 X0 Y125로 한 번의 XY 이동으로 복귀합니다."
+        "툴 번호가 확인된 도킹 오류로 일시정지할 때 X0과 해당 툴 거치대의 Y 위치에서 대기합니다. 툴 가져오기의 접근·복귀는 F30000, 와이프 왕복은 F6000을 사용합니다."
       ],
       "en": [
-        "Auxiliary tool recovery uses the dock and park macro speeds at the rack. Once the rack exit is verified, the carriage returns to X0 Y125 in one XY move even if parking is unconfirmed."
+        "A dock fault with a known tool waits at X0 and that tool rack's Y position. Paused tool service approaches and returns at F30000, and wipes at F6000."
       ],
       "zh_CN": [
-        "辅助加热机型的恢复动作沿用停靠与归位宏在工具架区域的速度。只要确认退出路径，即使归位状态未确认，也会以一次 XY 联动返回 X0 Y125。"
+        "停靠异常且能确认工具编号时，将在 X0 与对应工具架的 Y 坐标处等待。暂停维护时接近和返回速度为 F30000，擦拭往复速度为 F6000。"
       ]
     }
   }

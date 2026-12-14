@@ -124,6 +124,13 @@ def add_dock_retry(text, assets):
             route_moves = xy_feed_moves(commands)
             matched = [move[0] for move in original_moves[:len(route_moves)]] == [
                 move[0] for move in route_moves]
+            if matched and action == 'dock':
+                # The wipe continues after the shorter preparation sequence.
+                tail = [move[0] for move in route_moves[max(feeds, default=0) + 1:]]
+                for index, (axes, feed) in enumerate(original_moves[:len(route_moves)]):
+                    if (index not in feeds and feed == 6000 and len(axes) == 1
+                            and axes[0][0] == 'Y' and tail.count(axes) > 1):
+                        feeds[index] = feed
             for index in range(1, len(commands)):
                 if index not in feeds and not matched:
                     continue
@@ -746,11 +753,15 @@ gcode:
     {% set origin = printer.gcode_move.homing_origin %}
     {% set empty_path = params.EMPTY_PATH|default(0)|int %}
     {% set slot = params.PARK_SLOT|default(-1)|int %}
+    {% set fault_slot = slot if slot >= 0 else (printer.fast_cancel.tool if printer.fast_cancel.phase in ['docking', 'docked', 'priming', 'dock_sensor_hold', 'parking'] else -1) %}
     {% set cancel_check = params.CANCEL_CHECK|default(0)|int %}
     {% set travel_accel = [10000, printer.configfile.settings.printer.max_accel]|min %}
     {% set uncertain = sensor.filament_detected or (sensor.source|default('') == 'PA2 thermistor' and sensor.state != 'disconnected') %}
+    {% set route_name = 'gcode_macro _TOOL_RETRY_DOCK_XY_T' ~ (slot + 1) %}
+    {% set route = printer[route_name]|default({}) %}
+    {% set wait_y = route.retry_y|default(125)|float %}
     {% set x_in_range = head.axis_minimum.x <= origin.x <= head.axis_maximum.x %}
-    {% set y_in_range = head.axis_minimum.y <= 125 + origin.y <= head.axis_maximum.y %}
+    {% set y_in_range = head.axis_minimum.y <= wait_y + origin.y <= head.axis_maximum.y %}
     {% set exits = PARK_EXIT_COORDINATES %}
     {% set at_park_exit = slot >= 0 and slot < exits|length and printer.fast_cancel.phase == 'empty' and printer.fast_cancel.tool == slot and tool.is_parked|int and (head.position.x - exits[slot][0])|abs < 0.1 and (head.position.y - exits[slot][1])|abs < 0.1 and origin.x|abs < 0.1 and origin.y|abs < 0.1 %}
     {% if 'x' not in head.homed_axes or 'y' not in head.homed_axes or 'z' not in head.homed_axes or not x_in_range %}
@@ -759,18 +770,18 @@ gcode:
         {% if cancel_check %}
             {action_raise_error("Tool still detected after parking; inspect the head.")}
         {% else %}
-            TOOLHEAD_FAULT_RETURN
+            TOOLHEAD_FAULT_RETURN TOOL={slot}
         {% endif %}
     {% elif cancel_check %}
         # Normal cancel still verifies detachment before moving Y.
     {% elif printer.fast_cancel.phase not in ['normal', 'empty'] or uncertain or (not tool.is_parked|int and (slot >= 0 or tool.active_tool|int in [0, 1, 2, 3])) %}
-        TOOLHEAD_FAULT_RETURN
+        TOOLHEAD_FAULT_RETURN TOOL={fault_slot}
     {% elif not y_in_range %}
-        {action_respond_info("Pause return skipped: Y125 is outside axis limits.")}
+        {action_respond_info("Pause return skipped: the tool wait Y is outside axis limits.")}
     {% else %}
         G90
         M204 S{travel_accel}
-        G1 X0 Y125 F40000
+        G1 X0 Y{wait_y} F30000
         M204 S{head.max_accel}
         M400
         {% if empty_path %}

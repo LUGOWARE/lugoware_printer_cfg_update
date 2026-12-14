@@ -178,6 +178,21 @@ class Tests(unittest.TestCase):
             self.assertNotIn('PAUSE',self.log)
             self.assertEqual(move.saved_states['PAUSE_STATE'],{'original':True})
 
+    def test_standard_dock_failure_aligns_with_the_selected_rack_only_after_clearance(self):
+        self.obj.requested = False
+        self.objects['gcode_macro _TOOL_RETRY_DOCK_XY_T3'] = Obj(
+            get_status=lambda t: {'retry_y': 108.5})
+        pose = [263.5, 104., 12.]
+        self.objects['toolhead'].get_status = lambda t: {
+            'position': pose, 'homed_axes': 'xyz', 'axis_minimum': (-2., -2., -4.),
+            'axis_maximum': (277., 257., 275.)}
+        mover = Obj(get_status=lambda t: {'gcode_position': pose})
+        self.obj.align_standard_dock_pause(2, mover)
+        self.assertEqual(self.log, [])
+        pose[0] = 0.
+        self.obj.align_standard_dock_pause(2, mover)
+        self.assertEqual(self.log, ['G90\nG1 X0 Y108.5 F30000\nM400'])
+
     def setup_mesh(self):
             self.obj.printing = lambda: True
             self.obj.mesh_active = False

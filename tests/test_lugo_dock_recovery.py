@@ -322,15 +322,15 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertLess(self.trace.index('ENABLE_SENSOR'), self.trace.index('BASE_RESUME'))
         self.assertFalse(self.rec.available())
 
-    def test_resumes_from_verified_x0_y125_only(self):
+    def test_resumes_from_verified_x0_and_the_failed_tool_rack_y(self):
         self.hold()
-        self.pose[:2] = [0., 125.]
+        self.pose[:2] = [0., self.route['retry_y']]
         self.rec.record.update(returned=True, position=tuple(self.pose[:3]))
         self.pose[1] += 1.
         with self.assertRaisesRegex(ValueError, 'verified wait position'):
             self.rec.resume(self.command)
         self.assertEqual(self.trace, [])
-        self.pose[1] = 125.
+        self.pose[1] = self.route['retry_y']
         self.rec.resume(self.command)
         self.assertEqual([line for line in self.trace if line.startswith('G1 X')], [])
         self.assertLess(self.trace.index('G28 X Y'), self.trace.index('HEAT'))

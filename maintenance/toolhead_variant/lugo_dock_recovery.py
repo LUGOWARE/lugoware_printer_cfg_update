@@ -182,7 +182,8 @@ class DockRecovery:
                 return True
             raise gcmd.error('Carriage position changed after verified parking.')
         if record.get('returned'):
-            if (min(abs(saved_x), abs(saved_x - 10.)) <= .1 and abs(saved_y - 125.) <= .1
+            if (min(abs(saved_x), abs(saved_x - 10.)) <= .1
+                    and min(abs(saved_y - y), abs(saved_y - 125.)) <= .1
                     and all(abs(a - b) <= .1 for a, b in zip(head['position'], record['position']))):
                 return True
             raise gcmd.error('Carriage position changed from the verified wait position.')

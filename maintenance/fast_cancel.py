@@ -201,6 +201,7 @@ class FastCancel:
                     'SET_GCODE_VARIABLE MACRO=CHANGE_TOOL_STATE VARIABLE=%s VALUE=%.9f'
                     % (key, value))
         if slot in range(4):
+            self.align_standard_dock_pause(slot, move)
             self.gcode.run_script_from_command(
                 'SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=active_tool VALUE=%d\n'
                 'SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked VALUE=1' % slot)
@@ -209,6 +210,26 @@ class FastCancel:
         self.dock_abort = True
         self.message = 'Tool attachment failed; print paused'
         self.gcode.respond_info('FAST_CANCEL_DOCK_FAILED_PAUSED')
+
+    def align_standard_dock_pause(self, slot, mover):
+        if getattr(self, 'toolhead_adapter', None) is not None or self.printer.is_shutdown() or self.requested:
+            return
+        route = self.printer.lookup_object('gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (slot + 1), None)
+        if route is None:
+            return
+        now = self.reactor.monotonic()
+        target_y = route.get_status(now)['retry_y']
+        head = self.printer.lookup_object('toolhead').get_status(now)
+        move = mover.get_status(now)
+        x, y = head['position'][:2]
+        if (set(head['homed_axes']) == set('xyz') and abs(x) <= .1
+                and abs(y - target_y) > .1
+                and head['axis_minimum'][1] <= target_y <= head['axis_maximum'][1]
+                and all(abs(head['position'][i] - move['gcode_position'][i]) <= .1 for i in (0, 1))):
+            try:
+                self.gcode.run_script_from_command('G90\nG1 X0 Y%g F30000\nM400' % target_y)
+            except self.gcode.error:
+                logging.exception('Standard tool pause could not reach the rack Y wait position')
 
     def process_commands(self, commands, need_ack=True):
         def filtered():
