@@ -10,20 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.13",
+    "version": "1.3.14",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "베드 레벨링에서 지점별 측정 진행 상황을 표시하고 시계판과 화살표로 나사 조정 방향과 회전량을 안내합니다.",
-        "Z 오프셋 교정 시작 전 툴헤드 장착을 확인하며 중단 안내도 선택한 언어로 표시합니다."
+        "모델에 맞게 베드 메쉬 그림과 숫자를 키우고 최저·최고 값과 높이 차이를 표시합니다.",
+        "빈 메쉬 표시 오류를 수정하고 프로파일 저장 버튼의 아이콘과 글자를 정렬했습니다."
       ],
       "en": [
-        "Bed leveling now shows progress at each point and a dial with an arrow indicating how far and which way to turn each screw.",
-        "Z offset calibration now asks you to confirm toolhead installation and displays the stop prompt in your selected language."
+        "Enlarged the bed mesh and readings to fit each model. The display now shows minimum, maximum and height difference.",
+        "Fixed empty mesh rendering and aligned the icon and text on the Save button for new profiles."
       ],
       "zh_CN": [
-        "调平时逐点显示测量进度，并通过表盘和箭头指示螺丝的旋转方向和幅度。",
-        "Z 偏移校准开始前会提示确认工具头已安装，停止校准的提示也会使用所选语言。"
+        "根据机型放大热床网格图和数值，显示最低值、最高值和高度差。",
+        "修复空网格显示问题，并对齐新增配置时保存按钮的图标和文字。"
       ]
     }
   }

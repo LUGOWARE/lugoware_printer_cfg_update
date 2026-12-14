@@ -260,7 +260,7 @@ def mesh(p):
     graph=p.labels['map'];graph.plate_dimensions=dimensions(p._printer)
     try:graph.probe_counts=tuple(int(v) for v in p._printer.get_config_section('bed_mesh')['probe_count'].split(','))
     except (ValueError,KeyError):graph.probe_counts=(5,5)
-    graph.set_size_request(-1,200);graph.set_vexpand(False)
+    graph.set_size_request(-1,270);graph.set_vexpand(False)
     root=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
     for button in top.get_children():compact(p,button,height=48)
     root.pack_start(detach(top),False,True,0)
@@ -278,6 +278,12 @@ def mesh(p):
         values=[float(v) for row in (graph.bm or []) for v in row]
         x,y=graph.plate_dimensions
         text=f"{_('Bed Mesh')} · {x:g} × {y:g} mm"
-        if values:text+=f"\nZ: {min(values):.3f} … {max(values):.3f} mm"
-        info.set_text(text)
+        lang=p._screen._config.get_main_config().get('language','en').split('_')[0]
+        names={'ko':'최저|최고|높이 차이','en':'Min|Max|Range','es':'Mín.|Máx.|Diferencia','jp':'最低|最高|高低差','zh':'最低|最高|高度差'}
+        low,high,diff=names.get(lang,names['en']).split('|')
+        if values:
+            a,b=min(values),max(values)
+            text+=f"\n{low} {a:.3f} mm    {high} {b:.3f} mm\n{diff}  {b-a:.3f} mm"
+        info.set_max_width_chars(42)
+        info.set_markup(f'<span size="12288">{escape(text)}</span>')
     p.update_graph=update;refresh()

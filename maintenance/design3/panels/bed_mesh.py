@@ -226,7 +226,11 @@ class Panel(ScreenPanel):
             self.labels["profile_name"].connect("button-press-event", self._screen.show_keyboard)
 
             save = self._gtk.Button("complete", _("Save"), "color3")
+            save.set_image_position(Gtk.PositionType.LEFT)
+            save.set_image(self._gtk.Image("complete", 20, 20))
+            save.set_size_request(126, 54)
             save.set_hexpand(False)
+            self.labels["profile_name"].set_width_chars(8)
             save.connect("clicked", self.create_profile)
 
             box = Gtk.Box()
