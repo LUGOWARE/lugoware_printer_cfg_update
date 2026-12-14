@@ -85,7 +85,6 @@ class Panel(ScreenPanel):
         if isinstance(raw, dict):
             raw = raw.get("message") or self.labels["text"].get_text()
         item = identify(str(raw))
-        from pathlib import Path
         lang = {"zh_CN":"zh","jp":"jp","es":"es","ko":"ko"}.get(self.lang,"en")
         words = {
             "ko": ("오류코드","원인","이렇게 조치하세요","공통 점검 순서","원인을 특정하기 어렵습니다.","이전 화면을 촬영하고 발생 시각과 직전 작업을 고객지원에 알려주세요."),
@@ -120,25 +119,8 @@ class Panel(ScreenPanel):
             cat = data["categories"][group].get(lang)
             desc = item["description"].get(lang)
             steps = data["actions"][key].get(lang)
-            if lang in ("jp","es"):
-                table = {}
-                for row in (Path(__file__).parent.parent/"ks_includes/guide151-lang.txt").read_text(encoding="utf-8-sig").splitlines():
-                    fields = row.split("|")
-                    table[fields[0]] = fields[1:5] if lang=="jp" else fields[5:9]
-                cat = table[group][0]
-                steps = table[key][1:]
-                desc = item["description"][lang]
-            if not desc or (lang not in ("jp","es") and desc.strip() in (item["original"].strip(),raw.strip())):
+            if not desc or (lang=="en" and desc.strip() in (item["original"].strip(),raw.strip())):
                 desc = words[4]
-            if item["code"]=="HEAT-100-007":
-                desc = {"ko":"온도 센서 신호가 허용 범위를 벗어났습니다.","jp":"温度センサーの信号が許容範囲外です。","es":"La señal de temperatura está fuera del intervalo permitido.","zh":"温度传感器信号超出允许范围。","en":"The temperature sensor signal is outside the allowed range."}[lang]
-            if item["code"]=="MCU-300-023":
-                desc = {"ko":"제어보드와 통신이 끊겼습니다.","jp":"制御基板との通信が切れました。","es":"Se perdió la conexión con la placa.","zh":"与控制板的通信已中断。","en":"The printer lost contact with the controller board."}[lang]
-            if key=="not_heating" and lang=="en":
-                desc="The heater is warming up too slowly."
-            if key=="not_heating" and lang=="ko":
-                desc="히터 온도가 예상보다 천천히 올라갑니다."
-                steps=["가열을 멈추고 전원을 끄세요. 기기가 충분히 식을 때까지 기다리세요.","온도 센서가 히터 블록에 잘 고정됐는지, 히터와 센서 연결부가 헐겁지 않은지 확인하세요.","팬 바람이 히터 블록에 직접 닿는지 확인하세요. 문제가 계속되면 보호 설정을 바꾸지 말고 오류코드를 고객지원에 알려주세요."]
             line(head,words[0]+"   /   "+cat,15,"#c3c3c3")
             line(head,item["code"],24,"#ffd080",True)
         else:
