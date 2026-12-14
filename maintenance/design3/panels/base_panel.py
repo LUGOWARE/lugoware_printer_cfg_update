@@ -78,7 +78,7 @@ class BasePanel(ScreenPanel):
         self.control["back"] = self._gtk.Button("back", scale=self.abscale)
         self.control["back"].connect("clicked", self.back)
         self.control["home"] = self._gtk.Button("main", scale=self.abscale)
-        self.control["home"].connect("clicked", self._screen._menu_go_back, True)
+        self.control["home"].connect("clicked", self.home)
         for control in self.control:
             self.set_control_sensitive(False, control)
         self.control["estop"] = self._gtk.Button("emergency", scale=self.abscale)
@@ -510,7 +510,22 @@ class BasePanel(ScreenPanel):
         self._screen.get_active_spool()
         return True
 
+    def _leave_finished_job(self):
+        panel = self.current_panel
+        if (self._screen._cur_panels[-1:] == ["job_status"]
+                and getattr(panel, "can_close", False)
+                and panel.state in ("complete", "cancelled", "error")):
+            panel.close_panel()
+            return True
+        return False
+
+    def home(self, widget=None):
+        if not self._leave_finished_job():
+            self._screen._menu_go_back(widget, True)
+
     def back(self, widget=None):
+        if self._leave_finished_job():
+            return
         if self.current_panel is None:
             return
         self._screen.remove_keyboard()

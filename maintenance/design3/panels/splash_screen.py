@@ -127,8 +127,8 @@ class Panel(ScreenPanel):
                     table[fields[0]] = fields[1:5] if lang=="jp" else fields[5:9]
                 cat = table[group][0]
                 steps = table[key][1:]
-                desc = table[key][0] if key!=group else None
-            if not desc or desc.strip()==item["original"].strip() or raw.strip()==desc.strip():
+                desc = item["description"][lang]
+            if not desc or (lang not in ("jp","es") and desc.strip() in (item["original"].strip(),raw.strip())):
                 desc = words[4]
             if item["code"]=="HEAT-100-007":
                 desc = {"ko":"온도 센서 신호가 허용 범위를 벗어났습니다.","jp":"温度センサーの信号が許容範囲外です。","es":"La señal de temperatura está fuera del intervalo permitido.","zh":"温度传感器信号超出允许范围。","en":"The temperature sensor signal is outside the allowed range."}[lang]
