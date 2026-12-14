@@ -8,6 +8,10 @@ from functools import wraps
 DOCK = re.compile(r'^DOCK_TOOL_([0-3])(?:\s|$)', re.I)
 FILE_COMMANDS = {'START_PRINT', 'CHANGE_TOOL'}
 
+def rack_exit_steps(route):
+    # The defaults match the original print macros on already installed routes.
+    return tuple(zip(route['retry_exit'], route.get('retry_exit_feeds', (3000, 700, 45000))))
+
 
 class DockRecovery:
     def __init__(self, fast):
@@ -314,9 +318,8 @@ class DockRecovery:
         started_dock = False
         try:
             run('SAVE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY')
-            _, release_x, clear_x = record['route']['retry_exit']
-            retreat = () if already_clear else ('G1 X%g F700' % release_x, 'G1 X%g F1800' % clear_x,
-                                               'G1 X0 F40000')
+            retreat = () if already_clear else tuple(
+                'G1 X%g F%d' % step for step in rack_exit_steps(record['route']))
             for command in retreat:
                 self.require_safe(gcmd, record, at_dock=False)
                 run(command + '\nM400')
@@ -378,23 +381,31 @@ class DockRecovery:
         if self.heaters()[0].target_temp or self.heaters()[1].target_temp:
             raise gcmd.error('Turn off the nozzle and toolhead heaters before parking.')
         adapter = self.fast.toolhead_adapter
-        if not adapter.park_attached_hold(gcmd, self.fast):
+        parked = False
+        try:
+            parked = adapter.park_attached_hold(gcmd, self.fast)
+        except self.gcode.error:
+            logging.exception('Dock recovery parking failed; checking the return path')
+        record['returned'] = adapter.fault_wait_position(self.fast, parked=parked)
+        if not parked and not record['returned']:
             raise gcmd.error('Parking could not be verified. Check the tool and keep the print paused.')
-        record['returned'] = adapter.fault_wait_position(self.fast, parked=True)
         now = self.reactor.monotonic()
         head = self.printer.lookup_object('toolhead').get_status(now)
         move = self.printer.lookup_object('gcode_move').get_status(now)
-        record['parked_clear'] = True
+        record['parked_clear'] = parked
         record['position'] = tuple(head['position'][:3])
         record['recovery_z'] = (move['position'][2], move['gcode_position'][2])
+        if not parked:
+            raise gcmd.error('Parking could not be verified. Check the tool and keep the print paused.')
 
-    def park_print_hold(self, gcmd):
+    def park_print_hold(self, gcmd, return_on_failure=False):
         record = self.record
         if not record or record.get('kind') != 'print':
             return False
         adapter = self.fast.toolhead_adapter
+        attached = adapter.wait_dock_link(self.fast, 'connected')
         if (any(heater.target_temp for heater in self.heaters())
-                or not adapter.wait_dock_link(self.fast, 'connected')):
+                or (not attached and not return_on_failure)):
             return False
         safe_z = record['xyz'][2] + 5.
         xyz, position = record.get('retry_pose', (record['xyz'], record['position']))
@@ -405,9 +416,13 @@ class DockRecovery:
         try:
             self.require_hold(gcmd, record)
             self.check_print_pose(gcmd, (*xyz[:2], safe_z))
-            parked = adapter.park_attached_hold(gcmd, self.fast)
-            if parked:
-                adapter.fault_wait_position(self.fast, parked=True)
+            parked = False
+            try:
+                parked = attached and adapter.park_attached_hold(gcmd, self.fast)
+            except self.gcode.error:
+                logging.exception('Print recovery parking failed; checking the return path')
+            if parked or attached or return_on_failure:
+                adapter.fault_wait_position(self.fast, parked=parked)
         finally:
             self.save_print_retry_pose(gcmd, record, safe_z)
         return parked
@@ -506,8 +521,18 @@ class DockRecovery:
                 auxiliary.set_temp(0.)
                 self.fast.phase = 'dock_sensor_hold'
                 self.fast.critical = True
-                if can_retry and self.save_print_retry_pose(gcmd, record, safe_z):
-                    self.record = record
+                if can_retry:
+                    adapter = self.fast.toolhead_adapter
+                    try:
+                        self.check_print_pose(gcmd)
+                        now = self.reactor.monotonic()
+                        xyz = mover.get_status(now)['gcode_position']
+                        if abs(xyz[2] - safe_z) <= .1:
+                            adapter.fault_wait_position(self.fast)
+                    except self.gcode.error:
+                        logging.exception('Recovery could not return to the wait position')
+                    if self.save_print_retry_pose(gcmd, record, safe_z):
+                        self.record = record
             logging.exception('Toolhead print recovery stopped')
             raise
         finally:
@@ -535,12 +560,12 @@ class DockRecovery:
         if route is None:
             return False
         route = route.get_status(now)
-        _, release_x, clear_x = route['retry_exit']
+        clear_x = route['retry_exit'][2]
         retreat = ()
         if xyz[0] > clear_x + .1:
             if abs(xyz[0] - route['retry_x']) > .1 or abs(xyz[1] - route['retry_y']) > .1:
                 return False
-            retreat = ('G1 X%g F700' % release_x, 'G1 X%g F1800' % clear_x)
+            retreat = tuple('G1 X%g F%d' % step for step in rack_exit_steps(route))
         record['retry_pose'] = (xyz, tuple(head['position'][:3]))
         record['retry_retreat'] = retreat
         self.sequence += 1

@@ -119,21 +119,39 @@ def add_dock_retry(text, assets):
             # Klipper ends the command token at the first digit followed by letters.
             block = '[gcode_macro _TOOL_RETRY_%s_XY_T%d]\n' % (action.upper(), slot)
             feeds, exit_feed = preparation_feeds(text, action, slot, commands)
-            for index, feed in feeds.items():
+            original = section(text, 'gcode_macro %s_TOOL_%d' % (action.upper(), slot - 1))
+            original_moves = xy_feed_moves(original[0].splitlines())
+            route_moves = xy_feed_moves(commands)
+            matched = [move[0] for move in original_moves[:len(route_moves)]] == [
+                move[0] for move in route_moves]
+            for index in range(1, len(commands)):
+                if index not in feeds and not matched:
+                    continue
                 commands[index] = re.sub(
-                    r'F(\d+)$', lambda match: f'F{{{feed} if params.SERVICE|default(0)|int else {match[1]}}}',
+                    r'F(\d+)$', lambda m: 'F{%s if params.RECOVERY|default(0)|int else '
+                    '(%s if params.SERVICE|default(0)|int else %s)}'
+                    % (original_moves[index][1] if matched else feeds[index],
+                       feeds.get(index, int(m[1])), m[1]),
                     commands[index])
             if action == 'dock':
                 if exit_feed is not None:
                     block += f'variable_service_exit_feed: {exit_feed}\n'
                 x = float(re.findall(r'\bX(-?[\d.]+)', '\n'.join(commands))[-1])
                 y = float(re.findall(r'\bY(-?[\d.]+)', '\n'.join(commands))[-1])
+                exit_points = (366. + delta, 361. + delta, 334.5 + delta)
                 block += ('variable_retry_x: %s\nvariable_retry_y: %s\nvariable_retry_exit: %r\n'
-                          % (x, y, (366. + delta, 361. + delta, 334.5 + delta)))
+                          % (x, y, exit_points))
+                if [move[0] for move in original_moves[-3:]] == [(('X', p),) for p in exit_points]:
+                    block += 'variable_retry_exit_feeds: %r\n' % (tuple(move[1] for move in original_moves[-3:]),)
+            elif matched:
+                park_exit = original_moves[-4:]
+                if [move[0][0][0] for move in park_exit] == ['X', 'Y', 'X', 'X']:
+                    block += 'variable_park_exit: %r\n' % (tuple(
+                        (move[0][0][1], move[1]) for move in park_exit),)
             # Use the preparation approach only when the full shared geometry matched.
             preparation = section(text, 'gcode_macro %s_%d' % (action.upper(), slot - 1))
             normal_approach = xy_feed_moves(preparation[0].splitlines()) if feeds and preparation else []
-            approach = normal_approach[0][1] if normal_approach else None
+            approach = original_moves[0][1] if matched else (normal_approach[0][1] if normal_approach else None)
             commands[0] = re.sub(r'F(\d+)$', lambda m:
                                  'F{params.APPROACH_F|default(%s)|int}' %
                                  (f'({approach} if params.RECOVERY|default(0)|int else {m[1]})'
@@ -655,6 +673,8 @@ def pause_return_profile(base, enable):
     # Undo our hooks before reapplying them, including the initial on-device patch.
     if section(base, PAUSE_RETURN):
         base = remove_section(base, PAUSE_RETURN)
+        base = re.sub(r'(?m)^([ \t]+)TOOLHEAD_PAUSE_PARK TOOL=([0-3])[ \t]*$',
+                      r'\1PARK_TOOL_\2', base)
         base = re.sub(r'(?m)^([ \t]+)_PAUSE_RETURN_XY(?: PARK_SLOT=[0-3])?[ \t]*$',
                       r'\1G1 X0 F40000', base)
         base = re.sub(r'(?m)^([ \t]+)_PAUSE_RETURN_XY EMPTY_PATH=1[ \t]*$',
@@ -697,6 +717,10 @@ def pause_return_profile(base, enable):
         changed, count = re.subn(pattern, lambda m: m[1] + PAUSE_RETURN_CALL + args, match[0])
         if count != 1:
             return base
+        if action.startswith('T'):
+            slot = action[1]
+            changed = re.sub(r'(?m)^([ \t]+)PARK_TOOL_' + slot + r'[ \t]*$',
+                             r'\1TOOLHEAD_PAUSE_PARK TOOL=' + slot, changed)
         edits[name] = changed
 
     cancel_name = 'gcode_macro _FAST_CANCEL_MOTION'
@@ -732,18 +756,21 @@ gcode:
     {% if 'x' not in head.homed_axes or 'y' not in head.homed_axes or 'z' not in head.homed_axes or not x_in_range %}
         {action_respond_info("Return skipped: position or X0 clearance could not be verified.")}
     {% elif uncertain and at_park_exit %}
-        {action_raise_error("Tool still detected after parking; inspect the head.")}
+        {% if cancel_check %}
+            {action_raise_error("Tool still detected after parking; inspect the head.")}
+        {% else %}
+            TOOLHEAD_FAULT_RETURN
+        {% endif %}
     {% elif cancel_check %}
         # Normal cancel still verifies detachment before moving Y.
     {% elif printer.fast_cancel.phase not in ['normal', 'empty'] or uncertain or (not tool.is_parked|int and (slot >= 0 or tool.active_tool|int in [0, 1, 2, 3])) %}
-        {action_raise_error("Pause return skipped: inspect the toolhead attachment.")}
+        TOOLHEAD_FAULT_RETURN
     {% elif not y_in_range %}
         {action_respond_info("Pause return skipped: Y125 is outside axis limits.")}
     {% else %}
         G90
         M204 S{travel_accel}
-        G1 X0 F40000
-        G1 Y125 F20000
+        G1 X0 Y125 F40000
         M204 S{head.max_accel}
         M400
         {% if empty_path %}

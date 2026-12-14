@@ -408,14 +408,18 @@ class FastCancel:
                     self.heaters.turn_off_all_heaters()
                     recovery = getattr(self, 'dock_recovery', None)
                     record = recovery.record if recovery is not None else None
-                    parked = (self.phase == 'dock_sensor_hold' and record is not None
-                              and record['file'] is self.sd.current_file and record['slot'] == self.slot
-                              and adapter.park_attached_hold(None, self, allow_rack=False))
+                    parked = False
+                    if (self.phase == 'dock_sensor_hold' and record is not None
+                            and record['file'] is self.sd.current_file and record['slot'] == self.slot):
+                        try:
+                            parked = adapter.park_attached_hold(None, self, allow_rack=False)
+                        except self.gcode.error:
+                            logging.exception('Cancel parking failed; checking the return path')
                     returned = (adapter.fault_wait_position(self, lower_bed=True, parked=True) if parked
                                 else adapter.fault_wait_position(self, lower_bed=True))
                     if not returned:
                         raise
-                    self.gcode.respond_info('Cancelled at X0 Y125 after verifying the carriage is empty.')
+                    self.gcode.respond_info('Cancelled at X0 Y125. Check that the tool is parked.')
                 self.message = 'Print cancelled'
                 cleanup_complete = True
             except Exception as exc:

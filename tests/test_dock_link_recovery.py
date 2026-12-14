@@ -481,14 +481,15 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertEqual(a.wait_dock_link.call_args.args[1], 'disconnected')
         a.source.begin_link_check.assert_called_once()
 
-    def test_pause_returns_only_after_park_or_a_verified_empty_carriage(self):
+    def test_pause_checks_the_return_route_even_when_parking_cannot_be_verified(self):
         a = self.adapter
         a.printer.is_shutdown = lambda: False
         a.wait_dock_link.side_effect = lambda fast, state: state == 'disconnected'
         self.fast.phase = 'docking'
         a.pause_at_dock(None, self.fast, 'test')
         a.park_recovery_tool.assert_not_called()
-        a.fault_wait_position.assert_not_called()
+        a.fault_wait_position.assert_called_once_with(self.fast, parked=False)
+        a.fault_wait_position.reset_mock()
         a.log_dock_block.assert_called_once()
         self.fast.phase = 'empty'
         a.pause_at_dock(None, self.fast, 'test')
@@ -525,28 +526,36 @@ class DockLinkRecoveryTests(unittest.TestCase):
                    'gcode_macro _TOOL_RETRY_DOCK_XY_T2': NS(get_status=lambda _: route),
                    'extruder': NS(get_heater=lambda: self.nozzle)}
         a.printer.lookup_object = objects.get
-        a.source.get_status = Mock(return_value={'state': 'disconnected'})
-        self.assertFalse(a.fault_wait_position(self.fast))
-        self.assertEqual(self.trace, [])
-        a.source.get_status.return_value = {'state': 'connected'}
-        self.assertFalse(a.fault_wait_position(self.fast, parked=True))
-        self.assertEqual(self.trace, [])
-        a.source.get_status.return_value = {'state': 'disconnected'}
-        self.fast.phase = 'empty'
+        a.source.get_status = Mock(return_value={'state': 'connected'})
+        def move(script):
+            self.trace.append(script)
+            if script.startswith('G1 X'):
+                args = script.split()
+                pos[0] = float(args[1][1:])
+                if args[2].startswith('Y'):
+                    pos[1] = float(args[2][1:])
+        a.source.gcode.run_script_from_command = move
         self.assertTrue(a.fault_wait_position(self.fast))
-        steps = ['G90', 'G1 X366 F700', 'G1 X361 F700', 'G1 X334.5 F1800']
-        to_wait = ['M204 S8500', 'G1 X0 F40000\nM400', 'M204 S2000',
-                   'M204 S8500', 'G1 Y125 F20000\nM400', 'M204 S2000']
+        steps = ['G90', 'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F45000']
+        to_wait = ['M204 S8500', 'G1 X0 Y125 F40000\nM400', 'M204 S2000']
         self.assertEqual(self.trace, [step + '\nM400' for step in steps] + to_wait)
         self.trace.clear()
+        pos[:2] = [367.5, 178.5]
+        a.source.get_status.return_value = {'state': 'disconnected'}
         self.fast.requested = True
         self.assertTrue(a.fault_wait_position(self.fast, lower_bed=True))
         lift = ['G91\nG1 Z3.0000 F600\nG90']
         self.assertEqual(self.trace, [step + '\nM400' for step in steps + lift] + to_wait)
         self.trace.clear()
-        pos[0] = 370.
+        pos[:2] = [370., 178.5]
         self.assertFalse(a.fault_wait_position(self.fast, lower_bed=True))
         self.assertEqual(self.trace, [])
+        objects['gcode_macro _TOOL_RETRY_PARK_XY_T2'] = NS(
+            get_status=lambda _: {'park_exit': ((373.5, 3000), (168., 3000), (362., 5000), (334., 10000))})
+        pos[:2] = [373.5, 168.]
+        self.assertTrue(a.fault_wait_position(self.fast, lower_bed=True))
+        self.assertEqual(self.trace[:3], ['G90\nM400', 'G1 X362 F5000\nM400', 'G1 X334 F10000\nM400'])
+        self.assertIn('G1 X0 Y125 F40000\nM400', self.trace)
 
     def test_protected_sensor_faults_still_stop_heating(self):
         for state, temp, power, last_active in (

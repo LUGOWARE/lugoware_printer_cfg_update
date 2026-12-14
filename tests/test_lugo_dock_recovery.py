@@ -114,6 +114,7 @@ class DockRecoveryTest(unittest.TestCase):
         record = self.rec.record
         self.fast.phase = 'dock_sensor_hold'
         self.rec.home_xy = Mock()
+        self.fast.toolhead_adapter = NS(fault_wait_position=Mock(return_value=True))
         self.rec.require_redocked = Mock(return_value={
             'tc_deretract_speed': 10., 'toolchange_retract': 1., 'tc_deretract_extra': 0.,
         })
@@ -292,7 +293,7 @@ class DockRecoveryTest(unittest.TestCase):
                     self.process([line], need_ack)
         self.fast.process = process
         self.fast.process_commands(['YES'])
-        self.assertLess(self.trace.index('G1 X0 F40000'), self.trace.index('G28 X Y'))
+        self.assertLess(self.trace.index('G1 X334.5 F45000'), self.trace.index('G28 X Y'))
         self.assertLess(self.trace.index('G28 X Y'), self.trace.index('HEAT'))
         self.assertLess(self.trace.index('PRIME'), self.trace.index('RESTORE_SPEED'))
         self.assertLess(self.trace.index('ENABLE_SENSOR'), self.trace.index('MESH_AUDIT'))
@@ -306,7 +307,7 @@ class DockRecoveryTest(unittest.TestCase):
         self.hold()
         self.rec.resume(self.command)
         self.assertIn('G1 X257 F700', self.trace)
-        self.assertIn('G1 X230.5 F1800', self.trace)
+        self.assertIn('G1 X230.5 F45000', self.trace)
         self.assertNotIn('G1 X361 F700', self.trace)
         self.assertIn('BASE_RESUME', self.trace)
 
@@ -358,7 +359,8 @@ class DockRecoveryTest(unittest.TestCase):
     def test_failed_operator_park_keeps_recovery_and_does_not_home(self):
         self.hold()
         self.command.get_int = lambda name, default: 1
-        self.fast.toolhead_adapter = NS(park_attached_hold=lambda *_: False)
+        self.fast.toolhead_adapter = NS(park_attached_hold=lambda *_: False,
+                                       fault_wait_position=lambda *_args, **_kwargs: False)
         with self.assertRaisesRegex(ValueError, 'Parking could not be verified'):
             self.rec.resume(self.command)
         self.assertEqual(self.trace, [])

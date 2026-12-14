@@ -1,6 +1,10 @@
 # Adapter for the existing PA2 input. Uses Klipper's normal Heater and verifier.
 import logging
 import math
+if __package__:
+    from .lugo_dock_recovery import rack_exit_steps
+else:
+    from lugo_dock_recovery import rack_exit_steps
 
 
 class DetachableHeaterSensor:
@@ -39,6 +43,8 @@ class DetachableHeaterSensor:
         source.gcode.register_command("TOOLHEAD_PRIME_COMPLETE", self.prime_complete)
         source.gcode.register_command("TOOLHEAD_VERIFY_DOCK_EXIT", self.verify_dock_exit)
         source.gcode.register_command("TOOLHEAD_FAULT_PAUSE", self.fault_pause)
+        source.gcode.register_command("TOOLHEAD_FAULT_RETURN", self.fault_return)
+        source.gcode.register_command("TOOLHEAD_PAUSE_PARK", self.pause_park)
         self.minimum = 0.
         self.maximum = 60.
         source.heater_adapter = self
@@ -184,7 +190,7 @@ class DetachableHeaterSensor:
             if print_fault is not None:
                 fast.dock_recovery.begin_print_hold(*print_fault)
                 try:
-                    fast.dock_recovery.park_print_hold(gcmd)
+                    fast.dock_recovery.park_print_hold(gcmd, return_on_failure=True)
                 except self.source.gcode.error:
                     logging.exception('Automatic parking of the held print could not finish')
         finally:
@@ -235,10 +241,10 @@ class DetachableHeaterSensor:
             return False
         gcode = self.source.gcode
         gcode.run_script_from_command(
-            'G1 X%.1f F700\nG1 X%.1f F700\nG1 X%.1f F1800\nM400' % path['retry_exit'])
+            '\n'.join(['G1 X%g F%d' % step for step in rack_exit_steps(path)] + ['M400']))
         if not safe_to_move_with_sensor('connected'):
             return False
-        gcode.run_script_from_command('_TOOL_RETRY_PARK_XY_T%d' % (slot + 1))
+        gcode.run_script_from_command('_TOOL_RETRY_PARK_XY_T%d SERVICE=1 RECOVERY=1' % (slot + 1))
         if not self.redock_parked_tool(fast, lambda: safe_to_move_with_sensor('disconnected')):
             return False
         reactor.pause(reactor.monotonic() + 1.)
@@ -533,8 +539,7 @@ class DetachableHeaterSensor:
             return False
         reactor.pause(reactor.monotonic() + nozzle.get_pwm_delay() + .05)
         run = self.source.gcode.run_script_from_command
-        retreat = () if at_exit else ('G1 X%g F700' % exit_x, 'G1 X%g F700' % release_x,
-                                      'G1 X%g F1800' % clear_x)
+        retreat = () if at_exit else tuple('G1 X%g F%d' % step for step in rack_exit_steps(route))
         for command in retreat:
             if not (self.wait_dock_link(fast, 'connected')
                     or (allow_disconnected and not after_prime and not at_exit
@@ -599,12 +604,28 @@ class DetachableHeaterSensor:
         return self.wait_dock_link(fast, 'disconnected', reactor.monotonic() + 2.,
                                    during_cleanup=during_cleanup)
 
+    def pause_park(self, gcmd):
+        fast = self.printer.lookup_object('fast_cancel')
+        if not self.printer.lookup_object('pause_resume').is_paused or fast.requested or fast.cleaning:
+            raise gcmd.error('The printer must be paused before parking.')
+        slot = gcmd.get_int('TOOL', minval=0, maxval=3)
+        try:
+            self.source.gcode.run_script_from_command('PARK_TOOL_%d' % slot)
+        except self.source.gcode.error:
+            # The following pause-return macro checks the actual pose and heater state.
+            logging.exception('Pause parking failed; checking the return path')
+
+    def fault_return(self, gcmd):
+        fast = self.printer.lookup_object('fast_cancel')
+        if not self.printer.lookup_object('pause_resume').is_paused or fast.requested or fast.cleaning:
+            raise gcmd.error('The printer must be paused before returning from a tool fault.')
+        self.heater.set_temp(0.)
+        self.printer.lookup_object('extruder').get_heater().set_temp(0.)
+        if not self.fault_wait_position(fast):
+            self.show_tool_fault(fast.slot, 'Could not verify the route to the wait position.')
+
     def fault_wait_position(self, fast, return_x=0., lower_bed=False, parked=False):
         if self.failed or self.printer.is_shutdown() or (fast.requested and not lower_bed):
-            return False
-        if (not (parked or fast.phase == 'empty')
-                or self.source.get_status(self.source.reactor.monotonic())['state'] != 'disconnected'):
-            self.log_dock_block(fast, 'return: parking or empty carriage not verified')
             return False
         toolhead = self.printer.lookup_object('toolhead')
         toolhead.wait_moves()
@@ -622,35 +643,41 @@ class DetachableHeaterSensor:
             return False
 
         routes = []
+        park_routes = []
         for slot in range(4):
             dock = self.printer.lookup_object('gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (slot + 1), None)
             if dock is not None:
                 routes.append(dock.get_status(now))
+            park = self.printer.lookup_object('gcode_macro _TOOL_RETRY_PARK_XY_T%d' % (slot + 1), None)
+            if park is not None:
+                exit_path = park.get_status(now).get('park_exit')
+                if exit_path:
+                    park_routes.append(exit_path)
         if not routes:
             self.log_dock_block(fast, 'return: verified rack exit missing')
             return False
         clearance_x = min(route['retry_exit'][2] for route in routes)
         exit_moves = []
         if x > clearance_x + .1:
-            matches = [route for route in routes if abs(y - route['retry_y']) <= .1]
-            if len(matches) != 1:
+            paths = [rack_exit_steps(route) for route in routes if abs(y - route['retry_y']) <= .1
+                     and any(abs(x - p) <= .1 for p in (route['retry_x'], *route['retry_exit']))]
+            paths.extend(tuple(path[2:]) for path in park_routes
+                         if abs(y - path[1][0]) <= .1
+                         and any(abs(x - path[i][0]) <= .1 for i in (0, 2, 3)))
+            if len(paths) != 1:
                 self.log_dock_block(fast, 'return: outside a verified rack exit')
                 return False
-            route = matches[0]
-            exit_x, release_x, clear_x = route['retry_exit']
-            if not any(abs(x - p) <= .1 for p in (route['retry_x'], exit_x, release_x, clear_x)):
-                self.log_dock_block(fast, 'return: current X is outside a rack exit checkpoint')
+            exit_steps = [step for step in paths[0] if step[0] < x - .1]
+            if any(not low[0] <= point <= high[0] for point, _ in exit_steps):
                 return False
-            exit_moves = ['G1 X%g F%d' % (point, feed)
-                          for point, feed in ((exit_x, 700), (release_x, 700), (clear_x, 1800))
-                          if point < x - .1 and low[0] <= point <= high[0]]
-            if x > clear_x + .1 and (not exit_moves or not low[0] <= clear_x <= high[0]):
-                return False
+            exit_moves = ['G1 X%g F%d' % step for step in exit_steps]
 
         nozzle = self.printer.lookup_object('extruder').get_heater()
         if nozzle.target_temp or self.heater.target_temp:
             self.log_dock_block(fast, 'return: heater target is still on')
             return False
+        if not parked and fast.phase != 'empty':
+            self.log_dock_block(fast, 'parking unconfirmed; returning via verified path')
 
         run = self.source.gcode.run_script_from_command
         commands = ['G90', *exit_moves]
@@ -658,19 +685,21 @@ class DetachableHeaterSensor:
         lift = min(room, 5.) if lower_bed else 0.
         if lift:
             commands.append('G91\nG1 Z%.4f F600\nG90' % lift)
-        commands.extend(('G1 X%g F40000' % return_x, 'G1 Y125 F20000'))
+        travel = 'G1 X%g Y125 F40000' % return_x
+        commands.append(travel)
         lower = min(room, 100.) - lift if lower_bed else 0.
         if lower > 0.0001:
             commands.append('G91\nG1 Z%.4f F1800\nG90' % lower)
         settings = self.printer.lookup_object('configfile').get_status(now)['settings']
         travel_accel = min(10000., settings['printer']['max_accel'])
         for command in commands:
-            if self.printer.is_shutdown() or (fast.requested and not lower_bed):
+            if self.failed or self.printer.is_shutdown() or (fast.requested and not lower_bed):
                 return False
-            if self.source.get_status(self.source.reactor.monotonic())['state'] != 'disconnected':
-                self.log_dock_block(fast, 'return: attachment changed after parking')
-                return False
-            if command.startswith(('G1 X%g F40000' % return_x, 'G1 Y125 F20000')):
+            if command == travel:
+                toolhead.wait_moves()
+                if toolhead.get_status(self.source.reactor.monotonic())['position'][0] > clearance_x + .1:
+                    self.log_dock_block(fast, 'return: rack clearance was not reached')
+                    return False
                 run('M204 S%g' % travel_accel)
                 try:
                     run(command + '\nM400')
@@ -679,7 +708,8 @@ class DetachableHeaterSensor:
                         run('M204 S%g' % head['max_accel'])
             else:
                 run(command + '\nM400')
-        return True
+        final_x, final_y = toolhead.get_status(self.source.reactor.monotonic())['position'][:2]
+        return abs(final_x - return_x) <= .1 and abs(final_y - 125.) <= .1
 
     def log_dock_block(self, fast, reason):
         try:
@@ -711,9 +741,11 @@ class DetachableHeaterSensor:
                 # A completed park already established an empty carriage.
                 parked = True
             if not parked:
-                self.log_dock_block(fast, 'pause: parking unconfirmed; remaining in place')
-            else:
-                returned = self.fault_wait_position(fast, parked=True)
+                self.log_dock_block(fast, 'pause: parking unconfirmed; verifying exit for return')
+        except self.source.gcode.error as exc:
+            reason += ': ' + str(exc)
+        try:
+            returned = self.fault_wait_position(fast, parked=parked)
         except self.source.gcode.error as exc:
             reason += ': ' + str(exc)
         if not self.printer.is_shutdown() and not fast.requested:
@@ -726,7 +758,15 @@ class DetachableHeaterSensor:
         except self.source.gcode.error as exc:
             if self.printer.is_shutdown():
                 raise
-            self.hold_dock(gcmd, fast, 'Toolhead recovery paused: ' + str(exc))
+            self.heater.set_temp(0.)
+            self.printer.lookup_object('extruder').get_heater().set_temp(0.)
+            returned = False
+            try:
+                returned = self.fault_wait_position(fast)
+            except self.source.gcode.error:
+                logging.exception('Toolhead could not move to the wait position')
+            self.hold_dock(gcmd, fast, 'Toolhead recovery paused: ' + str(exc),
+                           replay=not after_prime and not self.prime_incomplete, returned=returned)
             return False
 
     def restore_redock_heat(self, fast, nozzle, nozzle_target, auxiliary_target):
@@ -840,7 +880,11 @@ class DetachableHeaterSensor:
             if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                 break
             exit_x = gcmd.get_float('EXIT_X')
-            self.source.gcode.run_script_from_command('G1 X%g F700\nM400' % exit_x)
+            now = self.source.reactor.monotonic()
+            dock = self.printer.lookup_object('gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (fast.slot + 1), None)
+            route = dock.get_status(now) if dock is not None else {}
+            feed = dict(rack_exit_steps(route)).get(exit_x, 3000) if route else 3000
+            self.source.gcode.run_script_from_command('G1 X%g F%d\nM400' % (exit_x, feed))
         if fast.requested or fast.dock_abort or self.printer.is_shutdown():
             self.dock_stage = None
             return

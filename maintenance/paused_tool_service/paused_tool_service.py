@@ -1,4 +1,5 @@
 """Service a selected tool while an SD print remains parked and paused."""
+import logging
 import math
 
 
@@ -183,9 +184,7 @@ class PausedToolService:
 
     def return_to_service(self, gcmd, state):
         self.wait_sensor(gcmd, state)
-        self.run_motion(gcmd, f'G1 X{SERVICE_X:g} F{SERVICE_TRAVEL_FEED}')
-        self.wait_sensor(gcmd, state)
-        self.run_motion(gcmd, f'G1 Y{SERVICE_Y:g} F{SERVICE_TRAVEL_FEED}')
+        self.run_motion(gcmd, f'G1 X{SERVICE_X:g} Y{SERVICE_Y:g} F{SERVICE_TRAVEL_FEED}')
         self.wait_sensor(gcmd, state)
         self.position = self.pose(gcmd)
 
@@ -197,6 +196,12 @@ class PausedToolService:
         fast.phase = 'dock_sensor_hold'
         fast.critical = True
         fast.message = '정비 중 툴 상태를 확인할 수 없어 일시정지를 유지합니다.'
+        adapter = getattr(fast, 'toolhead_adapter', None)
+        if adapter is not None:
+            try:
+                adapter.fault_wait_position(fast)
+            except self.gcode.error:
+                logging.exception('Paused tool service could not leave the rack')
 
     def dock(self, gcmd):
         sd = self.assert_paused(gcmd)
@@ -224,13 +229,17 @@ class PausedToolService:
                 if self.restore_switch:
                     run('SET_FILAMENT_SENSOR SENSOR=toolhead_sensor ENABLE=0')
             run('SAVE_GCODE_STATE NAME=LUGO_PAUSED_TOOL\nG90')
-            self.run_motion(gcmd, f'_TOOL_RETRY_DOCK_XY_T{slot + 1} APPROACH_F={SERVICE_TRAVEL_FEED} SERVICE=1')
+            recovery = ' RECOVERY=1' if self.auxiliary_sensor() is not None else ''
+            self.run_motion(gcmd,
+                f'_TOOL_RETRY_DOCK_XY_T{slot + 1} APPROACH_F={SERVICE_TRAVEL_FEED} SERVICE=1{recovery}')
             self.wait_sensor(gcmd, 'connected')
             x, y, _ = self.pose(gcmd)
             if abs(x - route['retry_x']) > .12 or abs(y - route['retry_y']) > .12:
                 raise gcmd.error('툴 거치대 위치를 확인할 수 없습니다.')
             exit_feed = route.get('service_exit_feed')
-            feeds = (exit_feed,) * len(route['retry_exit']) if exit_feed is not None else (700, 700, 1800)
+            feeds = ((exit_feed,) * len(route['retry_exit']) if exit_feed is not None else (700, 700, 1800))
+            if recovery:
+                feeds = route.get('retry_exit_feeds', (3000, 700, 45000))
             for x, feed in zip(route['retry_exit'], feeds):
                 self.wait_sensor(gcmd, 'connected')
                 self.run_motion(gcmd, 'G1 X%g F%d' % (x, feed))
@@ -253,7 +262,9 @@ class PausedToolService:
         try:
             self.ensure_off(gcmd, True)
             run('SAVE_GCODE_STATE NAME=LUGO_PAUSED_TOOL\nG90')
-            self.run_motion(gcmd, f'_TOOL_RETRY_PARK_XY_T{self.slot + 1} APPROACH_F={SERVICE_TRAVEL_FEED} SERVICE=1')
+            recovery = ' RECOVERY=1' if self.auxiliary_sensor() is not None else ''
+            self.run_motion(gcmd,
+                f'_TOOL_RETRY_PARK_XY_T{self.slot + 1} APPROACH_F={SERVICE_TRAVEL_FEED} SERVICE=1{recovery}')
             self.return_to_service(gcmd, 'disconnected')
             run('RESTORE_GCODE_STATE NAME=LUGO_PAUSED_TOOL MOVE=0')
             if self.restore_switch:

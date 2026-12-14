@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.8",
+    "version": "1.3.9",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "툴헤드 보조 모델은 파킹 완료 또는 빈 헤드를 확인한 뒤 X0 Y125로 복귀합니다. 복구 기록이 있는 출력은 장착된 툴을 파킹한 후 재개할 수 있습니다."
+        "툴헤드 보조 모델의 복구 이동은 도킹·파킹 매크로의 거치대 구간 속도를 사용합니다. 파킹 여부가 불확실해도 이탈 경로가 확인되면 X0 Y125로 한 번의 XY 이동으로 복귀합니다."
       ],
       "en": [
-        "Toolhead auxiliary models return to X0 Y125 after verifying parking or an empty carriage. A held print with a valid recovery record can resume after parking the mounted tool."
+        "Auxiliary tool recovery uses the dock and park macro speeds at the rack. Once the rack exit is verified, the carriage returns to X0 Y125 in one XY move even if parking is unconfirmed."
       ],
       "zh_CN": [
-        "辅助加热机型在确认工具已归位或滑架为空后返回 X0 Y125。存在有效恢复记录时，可先将已安装的工具归位，再继续打印。"
+        "辅助加热机型的恢复动作沿用停靠与归位宏在工具架区域的速度。只要确认退出路径，即使归位状态未确认，也会以一次 XY 联动返回 X0 Y125。"
       ]
     }
   }
