@@ -542,6 +542,34 @@ HEADER_SECTION = re.compile(r'(?m)^\[([^\]\r\n]+)\][^\r\n]*(?:\r?\n|$)')
 AUXILIARY_INCLUDE = 'include toolhead_auxiliary.cfg'
 
 
+def check_auxiliary_pin(content):
+    # Inspect only the active sensor section, never extruder or SAVE_CONFIG.
+    body = migrate_auxiliary_section(content.split('#*#', 1)[0])
+    if [m[1] for m in HEADER_SECTION.finditer(body)].count(AUX[0]) != 1:
+        raise ValueError('Expected one [toolhead_auxiliary] in toolhead_auxiliary.cfg')
+    block = section(body, AUX[0])
+    values = re.findall(r'(?mi)^[ \t]*sensor_pin[ \t]*[:=]([^\r\n]*)', block[0] if block else '')
+    if len(values) != 1 or not re.split('[#;]', values[0])[0].strip():
+        raise ValueError('Check sensor_pin in [toolhead_auxiliary] before updating; wiring not inferred')
+
+
+def system_header(home, previous, common):
+    # The config worker backs up this intermediate header before activation.
+    # It must work even if fetch fails or the worker restores that backup.
+    variant = selected(home)
+    base = home / 'printer_data/config/printer_base.cfg'
+    if not is_auxiliary(variant):
+        if (section(previous, AUXILIARY_INCLUDE) or section(previous, AUX[0])
+                or (base.is_file() and section(base.read_text(encoding='utf-8-sig'), SENSOR))):
+            raise ValueError('Auxiliary wiring conflicts with standard profile; check variant.json')
+        return common
+    path = base.with_name('toolhead_auxiliary.cfg')
+    check_auxiliary_pin(path.read_text(encoding='utf-8-sig'))
+    if not section(common, AUXILIARY_INCLUDE):
+        common = '[' + AUXILIARY_INCLUDE + ']\n' + common
+    return organize_printer_header(common)
+
+
 def header_layout(base, variant, template):
     match = re.search(r'(?m)^#\s*FLEX4_([MLW])_V\d', base[:8192])
     model = match[1] if match else None
@@ -1126,6 +1154,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             merged = option_profile(merged, AUX[1], 'heater_pin', 'PB7')
         elif (heater_pin(merged) or '').lstrip('!^~') in ('PC5', 'PA7'):
             raise ValueError('Auxiliary heater pin conflicts with the dual nozzle. Select the matching heater profile.')
+        check_auxiliary_pin(merged)
         changes[auxiliary] = merged.encode()
     for name in AUX:
         header = remove_section(header, name)
@@ -1143,6 +1172,10 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         header = option_profile(header, 'extruder', 'heater_pin', 'multi_pin:dual_hotend_heater', required=False)
     changes[header_path] = organize_printer_header(
         nozzle_header_profile(header, variant, nozzle_pid, toolhead_pid), order, model).encode()
+    if variant == 'toolhead':
+        names = [m[1] for m in HEADER_SECTION.finditer(changes[header_path].decode().partition('#*#')[0])]
+        if names.count(AUXILIARY_INCLUDE) != 1:
+            raise ValueError('Expected one active include for toolhead_auxiliary.cfg')
     base = strip_prime_exit_checkpoint(base)
     base = toolchange_profile(paused_tools.strip_config(prepare_extrusion_distance(base)), variant, assets)
     base = prime_exit_checkpoint(base, variant == 'toolhead')
@@ -1338,7 +1371,9 @@ def capture(home, backup):
     blocks = [section(header, name) for name in AUX]
     changes = {}
     if all(blocks):
-        changes[cfg / 'toolhead_auxiliary.cfg'] = ''.join(m[0] for m in blocks).encode()
+        captured = ''.join(m[0] for m in blocks)
+        check_auxiliary_pin(captured)
+        changes[cfg / 'toolhead_auxiliary.cfg'] = captured.encode()
         changes[home / '.local/share/lugoware/variant.json'] = json.dumps({'variant': 'toolhead'}).encode()
     if changes:
         commit(changes, backup)

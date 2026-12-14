@@ -1,5 +1,7 @@
 """Standardize the printer header, preserving device connections and SAVE_CONFIG."""
 import argparse
+import os
+import tempfile
 from pathlib import Path
 import re
 import shutil
@@ -57,12 +59,23 @@ def install(template, target, backup, fallback=None):
     previous = target.read_bytes().decode('utf-8')
     updated = merge(previous, template.read_text(encoding='utf-8'),
                     fallback.read_text(encoding='utf-8') if fallback and fallback.exists() else '')
+    if os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1':
+        from install_toolhead_variant import system_header
+        updated = system_header(target.parents[2], previous, updated)
     if updated == previous:
         return
     backup.parent.mkdir(parents=True, exist_ok=True)
     if not backup.exists():
         shutil.copy2(target, backup)
-    target.write_bytes(updated.encode('utf-8'))
+    # Never truncate printer.cfg in place during a failed update.
+    with tempfile.NamedTemporaryFile(dir=target.parent, prefix='.printer-', delete=False) as out:
+        tmp = Path(out.name)
+    try:
+        tmp.write_bytes(updated.encode('utf-8'))
+        shutil.copymode(target, tmp)
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
     print('[완료] printer.cfg 공통 헤더 적용 / MCU 연결·SAVE_CONFIG 보존')
 
 
