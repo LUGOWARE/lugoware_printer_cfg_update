@@ -660,6 +660,13 @@ def pause_return_profile(base, enable):
         base = re.sub(r'(?m)^([ \t]+)_PAUSE_RETURN_XY EMPTY_PATH=1[ \t]*$',
                       r'\1G1 X0 F40000\n\1SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=active_tool VALUE=-1', base)
         base = re.sub(r'(?m)^[ \t]+' + re.escape(CANCEL_RETURN_CHECK) + r'[ \t]*\n', '', base)
+    cancel_return = section(base, 'gcode_macro _FAST_CANCEL_RETURN')
+    if cancel_return:
+        existing = cancel_return[0]
+        original = '{% set x_return = 10.0 %}'
+        auxiliary = '{% set x_return = 0.0 %}  # Auxiliary cancel return'
+        updated = existing.replace(original, auxiliary) if enable else existing.replace(auxiliary, original)
+        base = base[:cancel_return.start()] + updated + base[cancel_return.end():]
     if not enable:
         return base
 
@@ -718,29 +725,24 @@ gcode:
     {% set cancel_check = params.CANCEL_CHECK|default(0)|int %}
     {% set travel_accel = [10000, printer.configfile.settings.printer.max_accel]|min %}
     {% set uncertain = sensor.filament_detected or (sensor.source|default('') == 'PA2 thermistor' and sensor.state != 'disconnected') %}
-    {% set x_in_range = head.axis_minimum.x <= 10 + origin.x <= head.axis_maximum.x %}
+    {% set x_in_range = head.axis_minimum.x <= origin.x <= head.axis_maximum.x %}
     {% set y_in_range = head.axis_minimum.y <= 125 + origin.y <= head.axis_maximum.y %}
     {% set exits = PARK_EXIT_COORDINATES %}
     {% set at_park_exit = slot >= 0 and slot < exits|length and printer.fast_cancel.phase == 'empty' and printer.fast_cancel.tool == slot and tool.is_parked|int and (head.position.x - exits[slot][0])|abs < 0.1 and (head.position.y - exits[slot][1])|abs < 0.1 and origin.x|abs < 0.1 and origin.y|abs < 0.1 %}
     {% if 'x' not in head.homed_axes or 'y' not in head.homed_axes or 'z' not in head.homed_axes or not x_in_range %}
-        {action_respond_info("Return skipped: position or X10 clearance could not be verified.")}
+        {action_respond_info("Return skipped: position or X0 clearance could not be verified.")}
     {% elif uncertain and at_park_exit %}
-        G90
-        M204 S{travel_accel}
-        G1 X10 F40000
-        M204 S{head.max_accel}
-        M400
-        RESPOND MSG="Moved to X10 only. Inspect the toolhead attachment."
+        {action_raise_error("Tool still detected after parking; inspect the head.")}
     {% elif cancel_check %}
         # Normal cancel still verifies detachment before moving Y.
-    {% elif printer.fast_cancel.phase not in ['normal', 'empty'] or uncertain or (empty_path and tool.active_tool|int in [0, 1, 2, 3] and not tool.is_parked|int) %}
-        {action_respond_info("Pause return skipped: inspect the toolhead attachment.")}
+    {% elif printer.fast_cancel.phase not in ['normal', 'empty'] or uncertain or (not tool.is_parked|int and (slot >= 0 or tool.active_tool|int in [0, 1, 2, 3])) %}
+        {action_raise_error("Pause return skipped: inspect the toolhead attachment.")}
     {% elif not y_in_range %}
         {action_respond_info("Pause return skipped: Y125 is outside axis limits.")}
     {% else %}
         G90
         M204 S{travel_accel}
-        G1 X10 F40000
+        G1 X0 F40000
         G1 Y125 F20000
         M204 S{head.max_accel}
         M400

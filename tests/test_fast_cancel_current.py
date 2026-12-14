@@ -51,13 +51,14 @@ class Tests(unittest.TestCase):
         self.assertFalse(self.obj.requested)
         self.assertFalse(self.obj.cleaning)
 
-    def test_auxiliary_cancel_returns_despite_uncertain_attachment(self):
+    def test_auxiliary_cancel_does_not_travel_when_parking_is_unverified(self):
         self.obj.phase, self.obj.slot = 'dock_sensor_hold', 1
         self.obj.critical = True
         self.obj.toolhead_adapter = Obj(
-            fault_wait_position=lambda obj, lower_bed: self.log.append(('return', lower_bed)) or True)
+            fault_wait_position=lambda obj, lower_bed: self.log.append(('return', lower_bed)) or False)
         self.obj.finish(0)
-        self.assertEqual(self.log, ['off', ('return', True), 'Cancelled at X10 Y125; check tool attachment.',
+        self.assertEqual(self.log, ['off', ('return', True),
+                                    'Cancellation: Tool attachment is uncertain; cancel return requires a verified path.',
                                     '_FAST_CANCEL_FINALIZE', 'off', 'cancel'])
         self.assertFalse(self.obj.requested)
 

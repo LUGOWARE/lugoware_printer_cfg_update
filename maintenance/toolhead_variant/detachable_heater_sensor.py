@@ -163,10 +163,7 @@ class DetachableHeaterSensor:
         if fast.stop_wait():
             fast.dock_abort = True
             return
-        returned = self.fault_wait_position(fast)
-        message = ('Toolhead sensor check failed; paused at X10 Y125' if returned
-                   else 'Toolhead sensor check failed; paused without movement')
-        self.hold_dock(gcmd, fast, message, replay=True, returned=returned)
+        self.pause_at_dock(gcmd, fast, 'Toolhead sensor check failed; print paused')
 
     def hold_dock(self, gcmd, fast, message, replay=False, print_fault=None, returned=False):
         self.dock_stage = None
@@ -186,6 +183,10 @@ class DetachableHeaterSensor:
             self.printer.lookup_object('pause_resume').cmd_PAUSE(gcmd)
             if print_fault is not None:
                 fast.dock_recovery.begin_print_hold(*print_fault)
+                try:
+                    fast.dock_recovery.park_print_hold(gcmd)
+                except self.source.gcode.error:
+                    logging.exception('Automatic parking of the held print could not finish')
         finally:
             # Let BASE_PAUSE save its position before stopping the dock macro.
             fast.dock_abort = True
@@ -485,11 +486,12 @@ class DetachableHeaterSensor:
                 raise gcmd.error('Toolhead did not reach %.1f C before prime' % threshold)
             now = reactor.pause(min(now + .1, deadline))
 
-    def wait_dock_link(self, fast, expected, deadline=None):
+    def wait_dock_link(self, fast, expected, deadline=None, during_cleanup=False):
         reactor = self.source.reactor
         now = reactor.monotonic()
         while deadline is None or now <= deadline:
-            if self.failed or self.printer.is_shutdown() or fast.requested or fast.cleaning:
+            if (self.failed or self.printer.is_shutdown()
+                    or ((fast.requested or fast.cleaning) and not (during_cleanup and fast.cleaning))):
                 return False
             status = self.source.get_status(now)
             state, temp = status['state'], status['temperature']
@@ -547,8 +549,62 @@ class DetachableHeaterSensor:
         self.source.begin_link_check()
         return self.wait_dock_link(fast, 'disconnected', reactor.monotonic() + 2.)
 
-    def fault_wait_position(self, fast, return_x=10., lower_bed=False):
+    def park_attached_hold(self, gcmd, fast, allow_rack=True):
+        slot = fast.slot
+        during_cleanup = fast.cleaning
+        if slot not in range(4) or not self.wait_dock_link(fast, 'connected', during_cleanup=during_cleanup):
+            return False
+        now = self.source.reactor.monotonic()
+        head = self.printer.lookup_object('toolhead').get_status(now)
+        move = self.printer.lookup_object('gcode_move').get_status(now)
+        routes = [self.printer.lookup_object('gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (i + 1), None)
+                  for i in range(4)]
+        park = self.printer.lookup_object('gcode_macro _TOOL_RETRY_PARK_XY_T%d' % (slot + 1), None)
+        if (park is None or not all(routes) or set(head['homed_axes']) != set('xyz')
+                or not move['absolute_coordinates']
+                or any(abs(head['position'][i] - move['gcode_position'][i]) > .1 for i in (0, 1))):
+            return False
+        routes = [entry.get_status(now) for entry in routes]
+        x, y = head['position'][:2]
+        if x > min(route['retry_exit'][2] for route in routes) + .1:
+            if not allow_rack or during_cleanup:
+                return False
+            route = routes[slot]
+            if abs(y - route['retry_y']) > .1:
+                return False
+            if abs(x - route['retry_exit'][2]) <= .1:
+                return self.park_recovery_tool(gcmd, fast, after_prime=False, at_exit=True)
+            return self.park_recovery_tool(gcmd, fast, after_prime=True)
+        self.park_off(gcmd)
+        nozzle = self.printer.lookup_object('extruder').get_heater()
+        reactor = self.source.reactor
+        deadline = reactor.monotonic() + 3.
+        while (nozzle.last_pwm_value and reactor.monotonic() < deadline
+               and (not fast.requested or during_cleanup)):
+            reactor.pause(reactor.monotonic() + .05)
+        if nozzle.target_temp or nozzle.last_pwm_value:
+            return False
+        reactor.pause(reactor.monotonic() + nozzle.get_pwm_delay() + .05)
+        if not self.wait_dock_link(fast, 'connected', during_cleanup=during_cleanup):
+            return False
+        run = self.source.gcode.run_script_from_command
+        if during_cleanup:
+            lift = min(5., head['axis_maximum'][2] - head['position'][2])
+            if lift > .0001:
+                run('G91\nG1 Z%.4f F3000\nG90\nM400' % lift)
+            if not self.wait_dock_link(fast, 'connected', during_cleanup=True):
+                return False
+        run('_TOOL_RETRY_PARK_XY_T%d SERVICE=1 RECOVERY=1' % (slot + 1))
+        self.source.begin_link_check()
+        return self.wait_dock_link(fast, 'disconnected', reactor.monotonic() + 2.,
+                                   during_cleanup=during_cleanup)
+
+    def fault_wait_position(self, fast, return_x=0., lower_bed=False, parked=False):
         if self.failed or self.printer.is_shutdown() or (fast.requested and not lower_bed):
+            return False
+        if (not (parked or fast.phase == 'empty')
+                or self.source.get_status(self.source.reactor.monotonic())['state'] != 'disconnected'):
+            self.log_dock_block(fast, 'return: parking or empty carriage not verified')
             return False
         toolhead = self.printer.lookup_object('toolhead')
         toolhead.wait_moves()
@@ -611,6 +667,9 @@ class DetachableHeaterSensor:
         for command in commands:
             if self.printer.is_shutdown() or (fast.requested and not lower_bed):
                 return False
+            if self.source.get_status(self.source.reactor.monotonic())['state'] != 'disconnected':
+                self.log_dock_block(fast, 'return: attachment changed after parking')
+                return False
             if command.startswith(('G1 X%g F40000' % return_x, 'G1 Y125 F20000')):
                 run('M204 S%g' % travel_accel)
                 try:
@@ -652,12 +711,13 @@ class DetachableHeaterSensor:
                 # A completed park already established an empty carriage.
                 parked = True
             if not parked:
-                self.log_dock_block(fast, 'pause: parking unconfirmed; checking rack exit')
-            returned = self.fault_wait_position(fast)
+                self.log_dock_block(fast, 'pause: parking unconfirmed; remaining in place')
+            else:
+                returned = self.fault_wait_position(fast, parked=True)
         except self.source.gcode.error as exc:
             reason += ': ' + str(exc)
         if not self.printer.is_shutdown() and not fast.requested:
-            replay = not after_prime and not at_exit and (returned or not parked)
+            replay = not after_prime and not at_exit and not self.prime_incomplete
             self.hold_dock(gcmd, fast, reason, replay=replay, returned=returned)
 
     def recover_dock(self, gcmd, fast, target, after_prime):
@@ -712,7 +772,7 @@ class DetachableHeaterSensor:
                 returned = self.fault_wait_position(fast)
                 message = 'Toolhead connection did not return; print paused'
                 if returned:
-                    message += ' at X10 Y125'
+                    message += ' at X0 Y125'
                 self.hold_dock(gcmd, fast, message,
                                replay=not after_prime and not self.prime_incomplete,
                                returned=returned)
@@ -733,10 +793,10 @@ class DetachableHeaterSensor:
                 self.log_dock_block(fast, 'parking pose, heater output or park-exit sensor check failed')
                 break
             if self.dock_retries >= 2 or self.prime_incomplete:
-                returned = self.fault_wait_position(fast)
+                returned = self.fault_wait_position(fast, parked=True)
                 message = 'Toolhead parked; print paused after a docking or prime fault'
                 self.hold_dock(gcmd, fast, message,
-                               replay=returned and not after_prime and not self.prime_incomplete,
+                               replay=not after_prime and not self.prime_incomplete,
                                returned=returned)
                 return False
             if not self.redock_parked_tool(fast, lambda: self.wait_dock_link(fast, 'disconnected')):

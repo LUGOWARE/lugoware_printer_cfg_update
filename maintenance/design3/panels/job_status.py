@@ -654,9 +654,10 @@ class Panel(ScreenPanel):
                 return
             slot = cancel.get("tool", -1) + 1
             label = Gtk.Label(hexpand=True, vexpand=True, wrap=True)
-            label.set_text(_("툴 T%d가 거치대에 완전히 들어가 있고 헤드는 비어 있습니까? 이동 경로도 확인해 주세요.") % slot)
+            label.set_text(_("Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.") % slot)
             buttons = [
                 {"name": _("예"), "response": Gtk.ResponseType.YES, "style": "dialog-info"},
+                {"name": _("Park and Resume"), "response": Gtk.ResponseType.APPLY, "style": "dialog-info"},
                 {"name": _("아니요"), "response": Gtk.ResponseType.NO, "style": "dialog-error"},
             ]
             self._resume_dock_dialog = self._gtk.Dialog(
@@ -671,6 +672,9 @@ class Panel(ScreenPanel):
         if response_id == Gtk.ResponseType.YES:
             self._screen._send_action(None, "printer.gcode.script",
                                       {"script": f"RESUME DOCK_CONFIRMED={recovery_id:d}"})
+        elif response_id == Gtk.ResponseType.APPLY:
+            self._screen._send_action(None, "printer.gcode.script", {"script":
+                f"TOOLHEAD_RESUME_DOCK CONFIRMED={recovery_id:d} PARK_ATTACHED=1"})
 
     def pause(self, widget):
         self.disable_button("pause", "resume")

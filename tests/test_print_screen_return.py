@@ -40,7 +40,7 @@ class PrintScreenTests(unittest.TestCase):
         self.assertFalse(panel.can_return_to_print())
 
     def test_resume_uses_fresh_state_and_requires_dock_confirmation(self):
-        response_type = NS(YES=1, NO=0)
+        response_type = NS(YES=1, NO=0, APPLY=2)
         panel = methods('job_status.py', ('resume', '_resume_status', 'resume_dock_confirm'),
                         {'_': lambda text: text, 'Gtk': NS(Label=Mock(), ResponseType=response_type)})
         screen = panel._screen = NS(_ws=NS(send_method=Mock(return_value=True)), dialogs=[],
@@ -63,6 +63,10 @@ class PrintScreenTests(unittest.TestCase):
         panel.resume_dock_confirm(dialog, response_type.YES, 5)
         screen._send_action.assert_called_once_with(None, 'printer.gcode.script',
                                                    {'script': 'RESUME DOCK_CONFIRMED=5'})
+        screen._send_action.reset_mock()
+        panel.resume_dock_confirm(dialog, response_type.APPLY, 5)
+        screen._send_action.assert_called_once_with(None, 'printer.gcode.script',
+            {'script': 'TOOLHEAD_RESUME_DOCK CONFIRMED=5 PARK_ATTACHED=1'})
         screen._send_action.reset_mock()
         reply({'phase': 'dock_sensor_hold', 'dock_recovery_ready': False, 'dock_recovery_id': 5})
         screen.show_popup_message.assert_called_once()

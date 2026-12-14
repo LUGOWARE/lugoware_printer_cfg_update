@@ -86,6 +86,8 @@
     "Nozzle block temperature": "Nozzle block temperature"
   },
   "ko": {
+    "Park and Resume": "파킹 후 재개",
+    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "T%d가 거치대에 완전히 들어가 있고 헤드가 비어 있는지 확인하세요. 툴이 아직 달려 있으면 ‘파킹 후 재개’를 누르세요.",
     "Adjust": "조정",
     "Advanced Settings": "고급 설정",
     "Back": "뒤로",
@@ -289,6 +291,8 @@
     "Nozzle block temperature": "노즐 블럭 온도"
   },
   "jp": {
+    "Park and Resume": "格納して再開",
+    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "T%d が完全に格納され、キャリッジが空であることを確認してください。装着中の場合は「格納して再開」を選択してください。",
     "Adjust": "調整",
     "Advanced Settings": "詳細設定",
     "Back": "戻る",
@@ -483,6 +487,8 @@
     "Nozzle block temperature": "ノズルブロック温度"
   },
   "zh_CN": {
+    "Park and Resume": "归位并继续",
+    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "确认 T%d 已完全归位且滑架为空。若工具仍在滑架上，请选择“归位并继续”。",
     "Adjust": "调整",
     "Advanced Settings": "高级设置",
     "Back": "返回",
@@ -677,6 +683,8 @@
     "Nozzle block temperature": "喷嘴加热块温度"
   },
   "zh_TW": {
+    "Park and Resume": "歸位並繼續",
+    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "確認 T%d 已完全歸位且滑架為空。若工具仍在滑架上，請選擇「歸位並繼續」。",
     "Adjust": "調整",
     "Advanced Settings": "進階設定",
     "Back": "返回",
@@ -824,6 +832,8 @@
     "Stop": "Arrêter"
   },
   "es": {
+    "Park and Resume": "Estacionar y reanudar",
+    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "Comprueba que T%d esté bien estacionada y que el carro esté vacío. Si sigue montada, selecciona «Estacionar y reanudar».",
     "Adjust": "Ajustar",
     "Advanced Settings": "Ajustes avanzados",
     "Back": "Volver",

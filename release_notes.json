@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.7",
+    "version": "1.3.8",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "일본어와 스페인어로 오류코드별 원인을 표시합니다. 출력 완료·취소 후 상단 홈과 뒤로가기 버튼으로도 메인 화면에 돌아갈 수 있습니다."
+        "툴헤드 보조 모델은 파킹 완료 또는 빈 헤드를 확인한 뒤 X0 Y125로 복귀합니다. 복구 기록이 있는 출력은 장착된 툴을 파킹한 후 재개할 수 있습니다."
       ],
       "en": [
-        "Added individual error descriptions in Japanese and Spanish. Home and Back now return to the main screen after a completed or cancelled print."
+        "Toolhead auxiliary models return to X0 Y125 after verifying parking or an empty carriage. A held print with a valid recovery record can resume after parking the mounted tool."
       ],
       "zh_CN": [
-        "新增日语和西班牙语的各错误代码原因说明。打印完成或取消后，可通过主页或返回按钮回到主界面。"
+        "辅助加热机型在确认工具已归位或滑架为空后返回 X0 Y125。存在有效恢复记录时，可先将已安装的工具归位，再继续打印。"
       ]
     }
   }

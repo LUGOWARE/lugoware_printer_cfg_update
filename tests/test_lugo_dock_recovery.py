@@ -67,7 +67,8 @@ class DockRecoveryTest(unittest.TestCase):
                                   phase='docking', slot=1, critical=True, inline_prime_skip=False)
         self.rec = self.fast.dock_recovery = DockRecovery(self.fast)
         self.fast.process = self.process
-        self.command = NS(get_int=lambda name, default: 1, error=ValueError)
+        self.command = NS(get_int=lambda name, default: 1 if name == 'CONFIRMED' else default,
+                          error=ValueError)
         self.fail_again = False
 
     def process(self, commands, need_ack):
@@ -320,12 +321,12 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertLess(self.trace.index('ENABLE_SENSOR'), self.trace.index('BASE_RESUME'))
         self.assertFalse(self.rec.available())
 
-    def test_resumes_from_verified_x10_y125_only(self):
+    def test_resumes_from_verified_x0_y125_only(self):
         self.hold()
-        self.pose[:2] = [10., 125.]
+        self.pose[:2] = [0., 125.]
         self.rec.record.update(returned=True, position=tuple(self.pose[:3]))
         self.pose[1] += 1.
-        with self.assertRaisesRegex(ValueError, 'X10 Y125'):
+        with self.assertRaisesRegex(ValueError, 'verified wait position'):
             self.rec.resume(self.command)
         self.assertEqual(self.trace, [])
         self.pose[1] = 125.
@@ -333,6 +334,43 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertEqual([line for line in self.trace if line.startswith('G1 X')], [])
         self.assertLess(self.trace.index('G28 X Y'), self.trace.index('HEAT'))
         self.assertIn('BASE_RESUME', self.trace)
+
+    def test_operator_can_park_the_mounted_tool_before_replaying_dock(self):
+        self.hold()
+        self.sensor = 'connected'
+        self.command.get_int = lambda name, default: 1
+        def park(_gcmd, _fast):
+            self.trace.append('PARK_TOOL_1')
+            self.sensor = 'disconnected'
+            self.pose[:2] = [334.5, 178.5]
+            return True
+        def to_wait(_fast, parked):
+            self.assertTrue(parked)
+            self.trace.append('RETURN_X0')
+            self.pose[:2] = [0., 125.]
+            return True
+        self.fast.toolhead_adapter = NS(park_attached_hold=park, fault_wait_position=to_wait)
+        self.rec.resume(self.command)
+        self.assertEqual(self.trace[:2], ['PARK_TOOL_1', 'RETURN_X0'])
+        self.assertLess(self.trace.index('RETURN_X0'), self.trace.index('G28 X Y'))
+        self.assertIn('BASE_RESUME', self.trace)
+
+    def test_failed_operator_park_keeps_recovery_and_does_not_home(self):
+        self.hold()
+        self.command.get_int = lambda name, default: 1
+        self.fast.toolhead_adapter = NS(park_attached_hold=lambda *_: False)
+        with self.assertRaisesRegex(ValueError, 'Parking could not be verified'):
+            self.rec.resume(self.command)
+        self.assertEqual(self.trace, [])
+        self.assertTrue(self.rec.available())
+
+    def test_manual_parking_from_saved_clear_position_does_not_repeat_rack_retreat(self):
+        self.hold()
+        self.pose[:2] = [0., 125.]
+        self.rec.record['position'] = tuple(self.pose[:3])
+        self.rec.resume(self.command)
+        self.assertNotIn('G1 X361 F700', self.trace)
+        self.assertLess(self.trace.index('G28 X Y'), self.trace.index('BASE_RESUME'))
 
     def test_x0_does_not_bypass_saved_position_or_sensor_checks(self):
         self.hold()

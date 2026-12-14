@@ -114,7 +114,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertEqual(self.trace, ['_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1', 'G28 X Y', '_TOOL_RETRY_DOCK_XY_T2 SERVICE=1 RECOVERY=1'])
         self.assertEqual(self.time, 11.)
         self.assertEqual(self.adapter.park_recovery_tool.call_count, 3)
-        self.adapter.fault_wait_position.assert_called_once_with(self.fast)
+        self.adapter.fault_wait_position.assert_called_once_with(self.fast, parked=True)
         self.adapter.hold_dock.assert_called_once()
 
     def test_redock_rearms_heat_only_after_validated_attachment(self):
@@ -456,34 +456,56 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.printer.is_shutdown = lambda: False
         a.pause_at_dock(None, self.fast, 'test')
         a.park_recovery_tool.assert_called_once()
-        a.fault_wait_position.assert_called_once_with(self.fast)
+        a.fault_wait_position.assert_called_once_with(self.fast, parked=True)
         self.assertTrue(a.hold_dock.call_args.kwargs['returned'])
 
-    def test_pause_checks_return_for_either_attachment_state(self):
+    def test_recovery_parking_uses_the_preparation_route_and_requires_detachment(self):
+        a = self.adapter
+        a.park_off = Mock()
+        self.nozzle.target_temp = self.nozzle.last_pwm_value = 0.
+        self.nozzle.get_pwm_delay = lambda: .25
+        pos = (0., 125., 12.)
+        route = {'retry_x': 367.5, 'retry_y': 178.5, 'retry_exit': (366., 361., 334.5)}
+        objects = {
+            'toolhead': NS(get_status=lambda _: {'position': pos, 'homed_axes': 'xyz'}),
+            'gcode_move': NS(get_status=lambda _: {'gcode_position': pos, 'absolute_coordinates': True}),
+            'gcode_macro _TOOL_RETRY_PARK_XY_T2': object(),
+            'extruder': NS(get_heater=lambda: self.nozzle),
+        }
+        for i in range(1, 5):
+            objects[f'gcode_macro _TOOL_RETRY_DOCK_XY_T{i}'] = NS(get_status=lambda _: route)
+        a.printer.lookup_object = objects.get
+        a.wait_dock_link.side_effect = lambda _fast, state, *args, **kwargs: state == 'connected'
+        self.assertFalse(a.park_attached_hold(None, self.fast))
+        self.assertEqual(self.trace, ['_TOOL_RETRY_PARK_XY_T2 SERVICE=1 RECOVERY=1'])
+        self.assertEqual(a.wait_dock_link.call_args.args[1], 'disconnected')
+        a.source.begin_link_check.assert_called_once()
+
+    def test_pause_returns_only_after_park_or_a_verified_empty_carriage(self):
         a = self.adapter
         a.printer.is_shutdown = lambda: False
         a.wait_dock_link.side_effect = lambda fast, state: state == 'disconnected'
         self.fast.phase = 'docking'
         a.pause_at_dock(None, self.fast, 'test')
         a.park_recovery_tool.assert_not_called()
-        a.fault_wait_position.assert_called_once_with(self.fast)
-        a.fault_wait_position.reset_mock()
+        a.fault_wait_position.assert_not_called()
         a.log_dock_block.assert_called_once()
         self.fast.phase = 'empty'
         a.pause_at_dock(None, self.fast, 'test')
         a.park_recovery_tool.assert_not_called()
-        a.fault_wait_position.assert_called_once_with(self.fast)
+        a.fault_wait_position.assert_called_once_with(self.fast, parked=True)
 
-    def test_second_failure_uses_verified_exit_without_sensor_or_third_redock(self):
+    def test_second_failure_keeps_recovery_without_unverified_travel(self):
         a = self.adapter
         a.dock_retries = 2
         a.wait_dock_link.return_value = False
-        a.fault_wait_position.return_value = True
+        a.fault_wait_position.return_value = False
         self.assertFalse(self.recover())
         a.park_recovery_tool.assert_not_called()
         self.assertEqual(self.trace, [])
         a.hold_dock.assert_called_once()
-        self.assertTrue(a.hold_dock.call_args.kwargs['returned'])
+        self.assertFalse(a.hold_dock.call_args.kwargs['returned'])
+        self.assertTrue(a.hold_dock.call_args.kwargs['replay'])
 
     def test_return_uses_verified_rack_exit_and_lowers_bed_only_on_cancel(self):
         a = self.adapter
@@ -503,10 +525,17 @@ class DockLinkRecoveryTests(unittest.TestCase):
                    'gcode_macro _TOOL_RETRY_DOCK_XY_T2': NS(get_status=lambda _: route),
                    'extruder': NS(get_heater=lambda: self.nozzle)}
         a.printer.lookup_object = objects.get
-        a.wait_dock_link.side_effect = AssertionError('Return must not depend on attachment')
+        a.source.get_status = Mock(return_value={'state': 'disconnected'})
+        self.assertFalse(a.fault_wait_position(self.fast))
+        self.assertEqual(self.trace, [])
+        a.source.get_status.return_value = {'state': 'connected'}
+        self.assertFalse(a.fault_wait_position(self.fast, parked=True))
+        self.assertEqual(self.trace, [])
+        a.source.get_status.return_value = {'state': 'disconnected'}
+        self.fast.phase = 'empty'
         self.assertTrue(a.fault_wait_position(self.fast))
         steps = ['G90', 'G1 X366 F700', 'G1 X361 F700', 'G1 X334.5 F1800']
-        to_wait = ['M204 S8500', 'G1 X10 F40000\nM400', 'M204 S2000',
+        to_wait = ['M204 S8500', 'G1 X0 F40000\nM400', 'M204 S2000',
                    'M204 S8500', 'G1 Y125 F20000\nM400', 'M204 S2000']
         self.assertEqual(self.trace, [step + '\nM400' for step in steps] + to_wait)
         self.trace.clear()

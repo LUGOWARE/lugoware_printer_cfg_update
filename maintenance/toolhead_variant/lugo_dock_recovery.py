@@ -173,11 +173,18 @@ class DockRecovery:
             return False
         x, y = record['route']['retry_x'], record['route']['retry_y']
         saved_x, saved_y, _ = record['position']
+        if record.get('parked_clear'):
+            if all(abs(a - b) <= .1 for a, b in zip(head['position'], record['position'])):
+                return True
+            raise gcmd.error('Carriage position changed after verified parking.')
         if record.get('returned'):
-            if (abs(saved_x - 10.) <= .1 and abs(saved_y - 125.) <= .1
+            if (min(abs(saved_x), abs(saved_x - 10.)) <= .1 and abs(saved_y - 125.) <= .1
                     and all(abs(a - b) <= .1 for a, b in zip(head['position'], record['position']))):
                 return True
-            raise gcmd.error('Carriage position changed from the verified X10 Y125 wait position.')
+            raise gcmd.error('Carriage position changed from the verified wait position.')
+        if (saved_x <= record['route']['retry_exit'][2] + .1
+                and all(abs(a - b) <= .1 for a, b in zip(head['position'], record['position']))):
+            return True
         if abs(saved_x - x) > .1 or abs(saved_y - y) > .1:
             raise gcmd.error('The saved tool position is outside the verified dock exit.')
         current_x, current_y = head['position'][:2]
@@ -192,6 +199,19 @@ class DockRecovery:
         if (self.printer.is_shutdown() or self.fast.requested or self.fast.cleaning
                 or not self.printer.lookup_object('pause_resume').is_paused):
             raise gcmd.error('The printer is not ready for resume homing.')
+        source = self.printer.lookup_object('toolhead_auxiliary')
+        now = self.reactor.monotonic()
+        state = source.get_status(now)['state']
+        if state != 'disconnected':
+            tool = self.printer.lookup_object('gcode_macro TOOL_STATE').get_status(now)
+            fast = self.fast
+            if (state != 'connected' or fast.slot not in range(4)
+                    or fast.slot != tool['active_tool']
+                    or fast.phase not in ('docked', 'parking', 'empty')
+                    or not fast.toolhead_adapter.park_attached_hold(gcmd, fast, allow_rack=False)):
+                raise gcmd.error('Park the attached tool and verify the carriage before resuming.')
+            self.gcode.run_script_from_command(
+                'SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked VALUE=1')
         self.home_xy()
         if self.printer.is_shutdown() or self.fast.requested or self.fast.cleaning:
             raise gcmd.error('Resume homing was interrupted.')
@@ -276,6 +296,12 @@ class DockRecovery:
         if not self.available() or gcmd.get_int('CONFIRMED', 0) != self.record['id']:
             raise gcmd.error('No recoverable dock pause. Confirm the tool is parked before retrying.')
         record = self.record
+        if gcmd.get_int('PARK_ATTACHED', 0) == 1:
+            if record.get('kind') == 'print':
+                if not self.park_print_hold(gcmd):
+                    raise gcmd.error('Parking could not be verified. Check the tool and keep the print paused.')
+            else:
+                self.park_dock_hold(gcmd, record)
         if record.get('kind') == 'print':
             return self.resume_print(gcmd, record)
         already_clear = self.require_safe(gcmd, record, at_dock=True)
@@ -285,6 +311,7 @@ class DockRecovery:
         self.recovering = True
         temps.depth += 1
         temps.changing += 1
+        started_dock = False
         try:
             run('SAVE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY')
             _, release_x, clear_x = record['route']['retry_exit']
@@ -297,6 +324,7 @@ class DockRecovery:
             self.home_xy()
             self.require_safe(gcmd, record, at_dock=False)
             run('RESTORE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY MOVE=0')
+            started_dock = True
             run(record['dock'])
             if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                 return
@@ -313,13 +341,27 @@ class DockRecovery:
             # back to the original pause point, which is inside the dock.
             run('SAVE_GCODE_STATE NAME=PAUSE_STATE\nBASE_RESUME')
         except Exception:
-            self.record = None
+            if started_dock:
+                self.record = None
             if not self.printer.is_shutdown():
                 fast.phase = 'dock_sensor_hold'
                 fast.critical = True
-                fast.message = 'Dock recovery did not finish. Inspect the tool and cancel.'
+                fast.message = 'Dock recovery did not finish. Inspect the tool before retrying.'
                 for heater in self.heaters():
                     heater.set_temp(0.)
+                if not started_dock:
+                    try:
+                        self.require_safe(gcmd, record, at_dock=False)
+                        now = self.reactor.monotonic()
+                        position = self.printer.lookup_object('toolhead').get_status(now)['position'][:3]
+                        if position[0] > record['route']['retry_exit'][2] + .1:
+                            self.require_safe(gcmd, record, at_dock=True)
+                        else:
+                            record.update(position=tuple(position), returned=False, parked_clear=True)
+                        self.sequence += 1
+                        record['id'] = self.sequence
+                    except self.gcode.error:
+                        self.record = None
             logging.exception('Dock recovery did not finish')
             raise
         else:
@@ -329,6 +371,46 @@ class DockRecovery:
             temps.depth -= 1
             temps.changing -= 1
             self.recovering = False
+
+    def park_dock_hold(self, gcmd, record):
+        self.require_hold(gcmd, record)
+        self.check_print_pose(gcmd, physical=record['position'])
+        if self.heaters()[0].target_temp or self.heaters()[1].target_temp:
+            raise gcmd.error('Turn off the nozzle and toolhead heaters before parking.')
+        adapter = self.fast.toolhead_adapter
+        if not adapter.park_attached_hold(gcmd, self.fast):
+            raise gcmd.error('Parking could not be verified. Check the tool and keep the print paused.')
+        record['returned'] = adapter.fault_wait_position(self.fast, parked=True)
+        now = self.reactor.monotonic()
+        head = self.printer.lookup_object('toolhead').get_status(now)
+        move = self.printer.lookup_object('gcode_move').get_status(now)
+        record['parked_clear'] = True
+        record['position'] = tuple(head['position'][:3])
+        record['recovery_z'] = (move['position'][2], move['gcode_position'][2])
+
+    def park_print_hold(self, gcmd):
+        record = self.record
+        if not record or record.get('kind') != 'print':
+            return False
+        adapter = self.fast.toolhead_adapter
+        if (any(heater.target_temp for heater in self.heaters())
+                or not adapter.wait_dock_link(self.fast, 'connected')):
+            return False
+        safe_z = record['xyz'][2] + 5.
+        xyz, position = record.get('retry_pose', (record['xyz'], record['position']))
+        self.require_hold(gcmd, record)
+        self.check_print_pose(gcmd, xyz, position)
+        if abs(xyz[2] - safe_z) > .1:
+            self.gcode.run_script_from_command('G1 Z%.9f F3000\nM400' % safe_z)
+        try:
+            self.require_hold(gcmd, record)
+            self.check_print_pose(gcmd, (*xyz[:2], safe_z))
+            parked = adapter.park_attached_hold(gcmd, self.fast)
+            if parked:
+                adapter.fault_wait_position(self.fast, parked=True)
+        finally:
+            self.save_print_retry_pose(gcmd, record, safe_z)
+        return parked
 
     def check_print_pose(self, gcmd, xyz=None, physical=None):
         now = self.reactor.monotonic()
