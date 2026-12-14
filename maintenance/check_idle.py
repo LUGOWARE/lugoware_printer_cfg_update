@@ -48,6 +48,14 @@ def main(previous=None):
         recover_stopped(previous)
         info = request('/printer/info')
         if info['state'] in ('error', 'shutdown'):
+            detail = str(info.get('state_message', '')).splitlines()
+            cause = detail[0] if detail else ''
+            if ('not heating at expected rate' in cause or 'heater safety stop' in cause.lower()
+                    or ('Can not update MCU' in cause and 'shutdown' in cause)):
+                raise SystemExit('Update stopped before config replacement. ' + cause
+                                 + ' | Inspect the fault, correct it and use FIRMWARE_RESTART before retrying.'
+                                 + ' / 请先排查故障，排除后重启固件再更新。'
+                                 + ' / 원인 점검 및 조치 후 펌웨어를 재시작하고 다시 업데이트하세요.')
             return
         if info['state'] != 'ready':
             raise RuntimeError('Klipper is not ready; retry after startup')

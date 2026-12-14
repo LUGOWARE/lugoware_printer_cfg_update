@@ -29,4 +29,6 @@ for attempt in range(30):
         last = str(exc)
     time.sleep(2)
 else:
+    if 'Can not update MCU' in last and 'shutdown' in last:
+        print('MCU shutdown persists. Check klippy.log for the original fault before retrying.', flush=True)
     raise SystemExit('업로드 후 Klipper READY 확인 실패: ' + last)

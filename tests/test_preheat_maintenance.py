@@ -36,3 +36,19 @@ class PreheatTests(unittest.TestCase):
             self.assertEqual(self.calls,0)
     def test_failed_shutdown_aborts(self):
         with self.assertRaises(SystemExit): self.run_check(after=100)
+
+    def test_heat_shutdown_and_mcu_lock_leave_config_untouched(self):
+        for cause in ('Heater Toolhead not heating at expected rate',
+                      "Can not update MCU 'mcu' config as it is shutdown",
+                      'Toolhead heater safety stop: failed'):
+            with patch.object(check_idle, 'recover_stopped'), patch.object(check_idle, 'request',
+                    return_value={'state':'shutdown', 'state_message':cause}), patch.object(
+                    check_idle.urllib.request, 'urlopen') as post:
+                with self.assertRaisesRegex(SystemExit,'FIRMWARE_RESTART'):
+                    check_idle.main()
+                post.assert_not_called()
+
+    def test_missing_include_can_still_be_repaired(self):
+        with patch.object(check_idle, 'recover_stopped'), patch.object(check_idle, 'request',
+                return_value={'state':'error','state_message':"Option 'sensor_pin' must be specified"}):
+            check_idle.main()

@@ -230,6 +230,49 @@ class Tests(unittest.TestCase):
   self.a.wait_for_prime(N(get_float=lambda key, default=None, **kwargs: 200. if key == "TARGET" else default, error=RuntimeError))
   self.assertEqual(self.a.dock_stage, 'prime')
 
+ def test_stall_turns_heaters_off_before_hold_without_retry(self):
+  self.a.dock_stage = 'preheat'
+  self.a.source.prime_timeout = 60.
+  self.a.source.prime_temperature_margin = 5.
+  self.cancel.slot = 2
+  self.cancel.stop_wait = lambda: False
+  self.cancel.dock_recovery = N(run_guarded=lambda action, *a, **k: action(), begin_hold=Mock())
+  self.a.wait_dock_link = Mock(return_value=True)
+  self.a.recover_dock = Mock(side_effect=AssertionError('Unsafe reheat'))
+  self.a.source.get_status = lambda t: {'state':'connected','temperature': 156.}
+  self.h.last_pwm_value = 1.
+  nozzle = N(target_temp=205.)
+  nozzle.set_temp = lambda t: setattr(nozzle, 'target_temp', t)
+  self.objects['extruder'] = N(get_heater=lambda: nozzle)
+  self.objects['display_status'] = N()
+  self.pause.cmd_PAUSE = Mock()
+  def park(*a, **kw):
+   self.assertEqual((self.h.target_temp, nozzle.target_temp), (0.,0.))
+   return True
+  self.a.park_recovery_tool = park
+  self.a.fault_wait_position = Mock(return_value=True)
+  def pause(t):
+   self.now = t
+   return t
+  self.a.source.reactor.pause = pause
+  self.a.wait_for_prime(N(get_float=lambda key, default=None, **k: default, error=RuntimeError), 200.)
+  self.assertTrue(22. <= self.now < 22.2)
+  self.assertTrue(self.cancel.dock_abort)
+  self.pause.cmd_PAUSE.assert_called_once()
+  self.assertEqual(self.objects['display_status'].message, 'T3 '+m.HEAT_STALL)
+  self.cancel.dock_recovery.begin_hold.assert_called_once_with(2, returned=True)
+
+ def test_stall_needs_continuous_samples(self):
+  for override in [(156.,.94), (181.,1.), (160.,1.)]:
+   q=m.deque(maxlen=160)
+   for i in range(121):
+    temp,pwm=override if i==60 else (156.,1.)
+    self.assertFalse(m.stalled_preheat(q,i/10,temp,200.,pwm))
+  q=m.deque(maxlen=160)
+  for i in range(300):
+   self.assertFalse(m.stalled_preheat(q,i/10,140.+i/20,200.,1.))
+  self.assertFalse(m.stalled_preheat(q,50.,155.,200.,1.))
+
 class FreshAttachmentTests(unittest.TestCase):
     def test_park_and_dock_use_only_samples_acquired_after_motion(self):
         with patch.dict(sys.modules, {'toolhead_variant.thermistor': N()}):

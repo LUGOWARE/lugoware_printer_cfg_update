@@ -69,6 +69,10 @@
   },
   "patterns": [
     [
+      "T([1-4]) Auxiliary heating stalled; inspect heater, contacts and sensor before resuming",
+      17
+    ],
+    [
       "Toolhead redock attempt ([12]/2)",
       3
     ],
@@ -512,162 +516,194 @@
     "en": [
       "Ready",
       "Off",
-      "Temperature"
+      "Temperature",
+      "Auxiliary heating stalled. Check heater, contacts and sensor before resuming. Tool"
     ],
     "ko": [
       "준비됨",
       "끄기",
-      "온도"
+      "온도",
+      "보조 가열 정체. 재개 전 히터·접점·센서 점검 필요. 툴 번호"
     ],
     "zh_CN": [
       "准备好",
       "关闭",
-      "温度"
+      "温度",
+      "辅助加热停滞。恢复前请检查加热器、触点和传感器。工具编号"
     ],
     "zh_TW": [
       "準備好",
       "關閉",
-      "溫度"
+      "溫度",
+      "輔助加熱停滯。恢復前請檢查加熱器、接點和感測器。工具編號"
     ],
     "jp": [
       "準備完了",
       "オフ",
-      "温度"
+      "温度",
+      "補助加熱が停滞。再開前にヒーター・接点・センサーを確認してください。ツール番号"
     ],
     "de": [
       "Fertig",
       "Aus",
-      "Temperatur"
+      "Temperatur",
+      "Zusatzheizung stockt. Vor dem Fortsetzen Heizer, Kontakte und Sensor prüfen. Werkzeug"
     ],
     "fr": [
       "Prêt",
       "Arrêt",
-      "Température"
+      "Température",
+      "Chauffe auxiliaire bloquée. Vérifier la résistance, les contacts et le capteur avant de reprendre. Outil"
     ],
     "es": [
       "Listo",
       "Apagar",
-      "Temperatura"
+      "Temperatura",
+      "Calentamiento auxiliar estancado. Revise el calentador, los contactos y el sensor antes de reanudar. Herramienta"
     ],
     "it": [
       "Pronto",
       "Spento",
-      "Temperatura"
+      "Temperatura",
+      "Riscaldamento ausiliario fermo. Controllare riscaldatore, contatti e sensore prima di riprendere. Utensile"
     ],
     "pt": [
       "Pronto",
       "Desligar",
-      "Temperatura"
+      "Temperatura",
+      "Aquecimento auxiliar interrompido. Verifique o aquecedor, os contactos e o sensor antes de retomar. Ferramenta"
     ],
     "pt_BR": [
       "Pronto",
       "Desligar",
-      "Temperatura"
+      "Temperatura",
+      "Aquecimento auxiliar interrompido. Verifique o aquecedor, os contatos e o sensor antes de retomar. Ferramenta"
     ],
     "nl": [
       "Klaar",
       "Uit",
-      "Temperatuur"
+      "Temperatuur",
+      "Bijverwarming stagneert. Controleer verwarming, contacten en sensor vóór hervatten. Gereedschap"
     ],
     "da": [
       "Parat",
       "Fra",
-      "Temperatur"
+      "Temperatur",
+      "Ekstra opvarmning er gået i stå. Kontrollér varmelegeme, kontakter og sensor før genoptagelse. Værktøj"
     ],
     "sv": [
       "Klar",
       "Av",
-      "Temperatur"
+      "Temperatur",
+      "Extra uppvärmning har avstannat. Kontrollera värmare, kontakter och givare före återstart. Verktyg"
     ],
     "ru": [
       "Готово",
       "Выкл.",
-      "Температура"
+      "Температура",
+      "Дополнительный нагрев прекратился. Перед продолжением проверьте нагреватель, контакты и датчик. Инструмент"
     ],
     "uk": [
       "Готовий",
       "Вимк.",
-      "Температура"
+      "Температура",
+      "Додатковий нагрів припинився. Перед відновленням перевірте нагрівач, контакти та датчик. Інструмент"
     ],
     "pl": [
       "Gotowe",
       "Wyłącz",
-      "Temperatura"
+      "Temperatura",
+      "Grzanie dodatkowe ustało. Przed wznowieniem sprawdź grzałkę, styki i czujnik. Narzędzie"
     ],
     "cs": [
       "Připraveno",
       "Vypnout",
-      "Teplota"
+      "Teplota",
+      "Pomocný ohřev se zastavil. Před pokračováním zkontrolujte topné těleso, kontakty a čidlo. Nástroj"
     ],
     "sk": [
       "Pripravený",
       "Vypnúť",
-      "Teplota"
+      "Teplota",
+      "Pomocný ohrev sa zastavil. Pred pokračovaním skontrolujte ohrievač, kontakty a snímač. Nástroj"
     ],
     "sl": [
       "Pripravljen",
       "Izklop",
-      "Temperatura"
+      "Temperatura",
+      "Dodatno segrevanje se je ustavilo. Pred nadaljevanjem preverite grelnik, kontakte in tipalo. Orodje"
     ],
     "hr": [
       "Spremni",
       "Isključi",
-      "Temperatura"
+      "Temperatura",
+      "Dodatno zagrijavanje je stalo. Prije nastavka provjerite grijač, kontakte i senzor. Alat"
     ],
     "rs": [
       "Спреман",
       "Искључи",
-      "Температура"
+      "Температура",
+      "Dodatno zagrevanje je stalo. Pre nastavka proverite grejač, kontakte i senzor. Alat"
     ],
     "bg": [
       "Готов",
       "Изкл.",
-      "Температура"
+      "Температура",
+      "Допълнителното нагряване спря. Преди продължаване проверете нагревателя, контактите и датчика. Инструмент"
     ],
     "et": [
       "Valmis",
       "Väljas",
-      "Temperatuur"
+      "Temperatuur",
+      "Lisakuumutus seiskus. Enne jätkamist kontrollige kuumutit, kontakte ja andurit. Tööriist"
     ],
     "lt": [
       "Pasiruošę",
       "Išjungti",
-      "Temperatūra"
+      "Temperatūra",
+      "Papildomas kaitinimas sustojo. Prieš tęsdami patikrinkite kaitintuvą, kontaktus ir jutiklį. Įrankis"
     ],
     "hu": [
       "Kész",
       "Ki",
-      "Hőmérséklet"
+      "Hőmérséklet",
+      "A kiegészítő fűtés leállt. Folytatás előtt ellenőrizze a fűtőelemet, az érintkezőket és az érzékelőt. Szerszám"
     ],
     "tr": [
       "Hazır",
       "Kapat",
-      "Sıcaklık"
+      "Sıcaklık",
+      "Yardımcı ısıtma durdu. Devam etmeden önce ısıtıcıyı, kontakları ve sensörü kontrol edin. Takım"
     ],
     "vi": [
       "Sẵn sàng",
       "Tắt",
-      "Nhiệt độ"
+      "Nhiệt độ",
+      "Gia nhiệt phụ bị ngưng. Kiểm tra bộ gia nhiệt, tiếp điểm và cảm biến trước khi tiếp tục. Công cụ"
     ],
     "ar": [
       "جاهز",
       "إيقاف",
-      "درجة الحرارة"
+      "درجة الحرارة",
+      "توقف التسخين الإضافي. افحص السخان ونقاط التلامس والمستشعر قبل المتابعة. الأداة"
     ],
     "fa": [
       "آماده است",
       "خاموش",
-      "دما"
+      "دما",
+      "گرمایش کمکی متوقف شد. پیش از ادامه، گرم‌کن، اتصالات و حسگر را بررسی کنید. ابزار"
     ],
     "he": [
       "מוכן",
       "כיבוי",
-      "טמפרטורה"
+      "טמפרטורה",
+      "החימום הנוסף נעצר. יש לבדוק את גוף החימום, המגעים והחיישן לפני ההמשך. כלי"
     ],
     "de_formal": [
       "Fertig",
       "Aus",
-      "Temperatur"
+      "Temperatur",
+      "Zusatzheizung stockt. Prüfen Sie vor dem Fortsetzen Heizer, Kontakte und Sensor. Werkzeug"
     ]
   },
   "detail": {

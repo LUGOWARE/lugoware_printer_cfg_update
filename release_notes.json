@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.17",
+    "version": "1.3.18",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "시스템 업데이트에 이어 보조 툴헤드 재설치와 설정 업데이트 실패 시에도 기존 센서 파일 연결을 보호합니다."
+        "프라임 전 보조 가열이 높은 출력에서 정체되면 가열을 끄고 툴 번호와 점검 안내를 표시합니다. 히터 이상이나 MCU 설정 차단이 확인되면 설정 교체 전에 업데이트를 중단합니다."
       ],
       "en": [
-        "Extend auxiliary sensor include protection to reinstalls and configuration update rollback."
+        "Stop stalled high-duty auxiliary heating before priming and identify the tool for inspection. Stop updates before configuration replacement on recognized heating faults or MCU configuration lockout."
       ],
       "zh_CN": [
-        "重新安装辅助工具头配置和回滚配置更新时也保留传感器文件引用。"
+        "预挤出前若辅助加热在高占空比下停滞，关闭加热并提示检查对应工具。检测到相关加热故障或主控停机导致配置受阻时，在替换配置前停止更新。"
       ]
     }
   }

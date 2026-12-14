@@ -1,10 +1,31 @@
 # Adapter for the existing PA2 input. Uses Klipper's normal Heater and verifier.
 import logging
+from collections import deque
 import math
 if __package__:
     from .lugo_dock_recovery import rack_exit_steps
 else:
     from lugo_dock_recovery import rack_exit_steps
+
+
+HEAT_STALL = 'Auxiliary heating stalled; inspect heater, contacts and sensor before resuming'
+
+
+def stalled_preheat(samples, now, temp, target, pwm):
+    # Only the current uninterrupted, high-duty pre-prime interval counts.
+    # Klipper's independent verifier stays active throughout.
+    if not (math.isfinite(temp) and target - temp >= 20. and pwm >= .95):
+        samples.clear()
+        return False
+    if samples and now - samples[-1][0] > 1.5:
+        samples.clear()
+    samples.append((now, temp))
+    while len(samples) > 1 and now - samples[1][0] >= 12.:
+        samples.popleft()
+    if now - samples[0][0] < 12.:
+        return False
+    values = [value for _, value in samples]
+    return max(values) - min(values) < 2.
 
 
 class DetachableHeaterSensor:
@@ -200,8 +221,11 @@ class DetachableHeaterSensor:
 
     def show_tool_fault(self, slot, reason):
         text = 'T%d 툴헤드의 센서를 확인하세요' % (slot + 1) if slot in range(4) else '툴헤드의 센서를 확인하세요'
+        if HEAT_STALL in reason:
+            text = reason.split(HEAT_STALL)[0] + HEAT_STALL
         gcode = self.source.gcode
-        gcode.respond_info(reason)
+        if text != reason:
+            gcode.respond_info(reason)
         display = self.printer.lookup_object('display_status', None)
         if display is not None:
             display.message = text
@@ -439,6 +463,7 @@ class DetachableHeaterSensor:
         now = reactor.monotonic()
         deadline = now + self.source.prime_timeout
         connected = False
+        samples = deque(maxlen=160)
         while True:
             if self.failed or self.printer.is_shutdown():
                 raise gcmd.error('Toolhead heater safety stop before prime')
@@ -447,6 +472,7 @@ class DetachableHeaterSensor:
                 self.dock_stage = None
                 return
             if getattr(self, 'dock_open_until', None) is not None:
+                samples.clear()
                 if not self.recover_dock(gcmd, fast_cancel, target, after_prime=False):
                     return
                 now = reactor.monotonic()
@@ -471,6 +497,23 @@ class DetachableHeaterSensor:
                         self.dock_stage = 'prime'
                         self.dock_slicer_target = target
                     return
+            if (state == 'connected' and self.valid_samples >= 9 and fast_cancel
+                    and self.dock_stage == 'preheat' and not self.dock_pending
+                    and self.heater.target_temp == target and fast_cancel.slot in range(4)):
+                temp = sensor['temperature']
+                pwm = self.heater.last_pwm_value
+                if stalled_preheat(samples, now, temp, target, pwm):
+                    slot = fast_cancel.slot
+                    reason = 'T%d ' % (slot + 1) + HEAT_STALL
+                    self.heater.set_temp(0.)
+                    self.printer.lookup_object('extruder').get_heater().set_temp(0.)
+                    logging.error('%s (%.1f/%.1f C, PWM %.3f, %.1fs, range %.1f..%.1f C)',
+                                  reason, temp, target, pwm, now - samples[0][0],
+                                  min(x[1] for x in samples), max(x[1] for x in samples))
+                    self.pause_at_dock(gcmd, fast_cancel, reason)
+                    return
+            else:
+                samples.clear()
             if not self.dock_pending and self.heater.target_temp != target:
                 self.heater.set_temp(0.)
                 raise gcmd.error('Toolhead heating target changed before prime')
@@ -483,6 +526,7 @@ class DetachableHeaterSensor:
                             return
                         now = reactor.monotonic()
                         deadline = now + self.source.prime_timeout
+                        samples.clear()
                         connected = False
                         continue
                     self.pause_at_dock(gcmd, fast_cancel, 'Toolhead preheat timed out; print paused')
