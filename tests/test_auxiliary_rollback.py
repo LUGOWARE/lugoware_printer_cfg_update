@@ -103,3 +103,37 @@ class RollbackTests(unittest.TestCase):
                 self.refresh()
         self.assertEqual(self.header.read_bytes(), self.old.encode())
         self.assertFalse(list(self.cfg.glob('.printer-*')))
+
+    def test_config_only_rollback_and_backup(self):
+        from install_toolhead_variant import repair_rollback_source
+        (self.cfg / 'printer_base.cfg').write_bytes(b'[temperature_toolhead_sensor toolhead_sensor]\n')
+        self.header.write_bytes(b'[include printer_base.cfg]\n' + self.old.encode())
+        original = self.header.read_bytes()
+        repair_rollback_source(self.home, 'standard', self.home/'standard')
+        self.assertEqual(original, self.header.read_bytes())
+        repair_rollback_source(self.home, 'toolhead', self.home/'original')
+        self.assertEqual((self.home/'original/0').read_bytes(), original)
+        self.check()
+        repair_rollback_source(self.home, 'toolhead', self.home/'again')
+        self.assertFalse((self.home/'again').exists())
+        commit({self.header: self.header.read_bytes()+b'\n# new\n'}, self.home/'worker')
+        restore(self.home/'worker')
+        self.check()
+
+    def test_explicit_reinstall_vs_fresh(self):
+        with patch.dict(os.environ, LUGOWARE_SYSTEM_ONLY='0', LUGOWARE_VARIANT='toolhead'):
+            self.refresh()
+            self.check()
+            self.marker.unlink()
+            self.header.write_bytes(self.old.encode())
+            self.aux.unlink()
+            self.refresh()
+            self.assertNotIn('toolhead_auxiliary', self.header.read_text())
+
+    def test_config_indirect_include(self):
+        from install_toolhead_variant import repair_rollback_source
+        (self.cfg / 'printer_base.cfg').write_bytes(b'[temperature_toolhead_sensor toolhead_sensor]\n')
+        self.header.write_bytes(b'[include toolhead_*.cfg]\n' + self.old.encode())
+        original = self.header.read_bytes()
+        repair_rollback_source(self.home, 'toolhead_single', self.home/'original')
+        self.assertEqual(original, self.header.read_bytes())

@@ -82,6 +82,8 @@ def apply_config(repo, home, backup):
     check_idle()
     combined = {target / name: content for name, content in changes.items()}
     combined.update(variant_changes)
+    from install_toolhead_variant import repair_rollback_source
+    repair_rollback_source(home, variant, backup / 'original-before-include-repair')
     variant_backup = backup / 'hardware-variant'
     commit_variant(combined, variant_backup)
     try:

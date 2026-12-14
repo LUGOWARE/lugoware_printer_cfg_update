@@ -59,9 +59,13 @@ def install(template, target, backup, fallback=None):
     previous = target.read_bytes().decode('utf-8')
     updated = merge(previous, template.read_text(encoding='utf-8'),
                     fallback.read_text(encoding='utf-8') if fallback and fallback.exists() else '')
-    if os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1':
-        from install_toolhead_variant import system_header
-        updated = system_header(target.parents[2], previous, updated)
+    system = os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1'
+    explicit = os.environ.get('LUGOWARE_VARIANT')
+    if system or explicit in ('toolhead', 'toolhead_single'):
+        from install_toolhead_variant import system_header, existing_auxiliary
+        home = target.parents[2]
+        if system or existing_auxiliary(home, previous):
+            updated = system_header(home, previous, updated)
     if updated == previous:
         return
     backup.parent.mkdir(parents=True, exist_ok=True)

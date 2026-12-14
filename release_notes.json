@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.16",
+    "version": "1.3.17",
     "date": "2026/12/14",
     "notes": {
       "ko": [
-        "시스템 업데이트와 자동 복원 중 보조 툴헤드 센서 설정 파일의 연결을 유지합니다. 기존 연결이 누락된 경우 저장된 보조 모델과 센서 설정을 확인해 복원합니다."
+        "시스템 업데이트에 이어 보조 툴헤드 재설치와 설정 업데이트 실패 시에도 기존 센서 파일 연결을 보호합니다."
       ],
       "en": [
-        "Keep the auxiliary sensor file included during system updates and rollback. Restore missing includes after checking the saved auxiliary profile and sensor configuration."
+        "Extend auxiliary sensor include protection to reinstalls and configuration update rollback."
       ],
       "zh_CN": [
-        "系统更新和自动回滚期间保留辅助工具头传感器配置文件的引用。若引用缺失，将核对已保存的辅助机型和传感器配置后恢复引用。"
+        "重新安装辅助工具头配置和回滚配置更新时也保留传感器文件引用。"
       ]
     }
   }

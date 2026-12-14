@@ -553,6 +553,34 @@ def check_auxiliary_pin(content):
         raise ValueError('Check sensor_pin in [toolhead_auxiliary] before updating; wiring not inferred')
 
 
+def existing_auxiliary(home, header):
+    # An unused cfg can remain on a standard machine. Do not enable it.
+    marker = home / '.local/share/lugoware/variant.json'
+    return bool(section(header, AUXILIARY_INCLUDE) or section(header, AUX[0])
+                or (marker.is_file() and is_auxiliary(json.loads(marker.read_text())['variant'])))
+
+
+def repair_rollback_source(home, variant, backup):
+    # Config-only updates bypass the common header installer. Repair only a
+    # known auxiliary installation with an active detachable sensor base.
+    if not is_auxiliary(variant):
+        return
+    cfg = home / 'printer_data/config'
+    path = cfg / 'printer.cfg'
+    text = path.read_bytes().decode('utf-8-sig')
+    if (section(text, AUXILIARY_INCLUDE) or section(text, AUX[0])
+            or section(text, LEGACY_AUX_SENSOR)
+            or not section((cfg / 'printer_base.cfg').read_text(encoding='utf-8-sig'), SENSOR)):
+        return
+    # Never introduce a second include through a user-supplied wildcard.
+    from preserve_sensor_pins import sensor_pins
+    if sensor_pins(path).get(AUX[0]):
+        return
+    check_auxiliary_pin((cfg / 'toolhead_auxiliary.cfg').read_text(encoding='utf-8-sig'))
+    eol = '\r\n' if '\r\n' in text else '\n'
+    commit({path: ('[' + AUXILIARY_INCLUDE + ']' + eol + text).encode()}, backup)
+
+
 def system_header(home, previous, common):
     # The config worker backs up this intermediate header before activation.
     # It must work even if fetch fails or the worker restores that backup.
