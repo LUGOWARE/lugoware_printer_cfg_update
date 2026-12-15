@@ -168,8 +168,9 @@ class Panel(ScreenPanel):
         bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.restart_mesh_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.restart_mesh_row.get_style_context().add_class("trial-sensor-pill")
-        self.restart_mesh_row.set_margin_start(6)
-        self.restart_mesh_row.set_margin_end(6)
+        self.restart_mesh_row.get_style_context().add_class("d3-print-band")
+        self.restart_mesh_row.set_margin_top(2)
+        self.restart_mesh_row.set_size_request(-1, 38)
         language = self._config.get_main_config().get("language", "en")
         mesh_label = Gtk.Label(label="베드 메쉬" if language.startswith("ko") else _("Bed Mesh"), xalign=0)
         self.restart_mesh_switch = Gtk.Switch(active=True, halign=Gtk.Align.END, valign=Gtk.Align.CENTER)
@@ -1136,45 +1137,26 @@ class Panel(ScreenPanel):
         else:
             offset = self._printer.get_stat("gcode_move", "homing_origin")
             self.zoffset = float(offset[2]) if offset else 0
+            # Keep each available action in its own column, including both Z targets.
+            actions = []
             if self.zoffset != 0:
-                if "Z_OFFSET_APPLY_ENDSTOP" in self._printer.available_commands:
-                    self.buttons["button_grid"].attach(
-                        self.buttons["save_offset_endstop"], 0, 0, 1, 1
-                    )
-                else:
-                    self.buttons["button_grid"].attach(Gtk.Label(), 0, 0, 1, 1)
-                if "Z_OFFSET_APPLY_PROBE" in self._printer.available_commands:
-                    self.buttons["button_grid"].attach(
-                        self.buttons["save_offset_probe"], 1, 0, 1, 1
-                    )
-                else:
-                    self.buttons["button_grid"].attach(Gtk.Label(), 1, 0, 1, 1)
-            else:
-                self.buttons["button_grid"].attach(Gtk.Label(), 0, 0, 1, 1)
-                self.buttons["button_grid"].attach(Gtk.Label(), 1, 0, 1, 1)
-
-            # Reserve the slot immediately left of Restart for lowering the bed.
-            previous = self.buttons["button_grid"].get_child_at(1, 0)
-            if previous is not None:
-                self.buttons["button_grid"].remove(previous)
-                if previous == self.buttons["save_offset_probe"]:
-                    first = self.buttons["button_grid"].get_child_at(0, 0)
-                    self.buttons["button_grid"].remove(first)
-                    combined = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-                    combined.add(first)
-                    combined.add(previous)
-                    self.buttons["button_grid"].attach(combined, 0, 0, 1, 1)
-            self.buttons["button_grid"].attach(self.buttons["lower_bed"], 1, 0, 1, 1)
+                for target in ("endstop", "probe"):
+                    if "Z_OFFSET_APPLY_" + target.upper() in self._printer.available_commands:
+                        actions.append("save_offset_" + target)
+            actions.append("lower_bed")
             if self.filename:
-                self.buttons["button_grid"].attach(self.buttons["restart"], 2, 0, 1, 1)
+                actions.append("restart")
                 self.enable_button("restart")
             else:
                 self.disable_button("restart")
-            self.buttons["button_grid"].attach(self.buttons["menu"], 3, 0, 1, 1)
+            actions.append("menu")
+            for col, key in enumerate(actions):
+                self.buttons["button_grid"].attach(self.buttons[key], col, 0, 1, 1)
             self.enable_button("menu")
             self.can_close = True
         from ks_includes.design3_job import footer
         footer(self)
+        self.fit_job_thumbnail()
         self.content.show_all()
 
     def show_file_thumbnail(self):
@@ -1197,7 +1179,23 @@ class Panel(ScreenPanel):
         if not self.content.get_parent():
             return
         if image := find_widget(self.labels["thumbnail"], Gtk.Image):
-            image.set_from_pixbuf(pixbuf)
+            self._job_thumbnail = pixbuf
+            self.fit_job_thumbnail()
+
+    def fit_job_thumbnail(self):
+        from gi.repository import GdkPixbuf
+        thumb = self.labels["thumbnail"]
+        mesh = self.restart_mesh_row.get_visible()
+        thumb.set_size_request(-1, 202 if mesh else 250)
+        pixbuf = getattr(self, "_job_thumbnail", None)
+        image = find_widget(thumb, Gtk.Image)
+        if image is None or pixbuf is None:
+            return
+        height = 188 if mesh else 248
+        if pixbuf.get_height() > height:
+            width = max(1, round(pixbuf.get_width() * height / pixbuf.get_height()))
+            pixbuf = pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
+        image.set_from_pixbuf(pixbuf)
 
     def show_fullscreen_thumbnail(self, widget):
         width = self._screen.width * 0.9

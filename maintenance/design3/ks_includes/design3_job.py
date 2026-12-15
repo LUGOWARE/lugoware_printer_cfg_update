@@ -41,12 +41,13 @@ def install(p):
     thumb=p.labels['thumbnail']
     thumb.set_hexpand(True);thumb.set_vexpand(False);thumb.set_size_request(-1,250)
     root=p.grid
-    root.set_row_spacing(4);root.set_vexpand(True)
+    root.set_row_spacing(6);root.set_vexpand(True)
     head_row=p._head_status.get_parent()
     bottom=root.get_child_at(0,3)
     for w in root.get_children(): root.remove(w)
     for w in info.get_children(): info.remove(w)
     p.d3_thumb_overlay=Gtk.Overlay()
+    p.d3_thumb_overlay.set_vexpand(True)
     p.d3_thumb_overlay.add(thumb)
     info.attach(p.d3_thumb_overlay,0,0,1,1)
     summary=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=2)
@@ -98,7 +99,7 @@ def install(p):
     status.set_margin_top(2)
     for child in status.get_children():status.remove(child)
     status.set_row_homogeneous(False)
-    status.set_row_spacing(6);status.set_column_spacing(4)
+    status.set_column_spacing(4)
     for b in p.labels['temp_grid'].get_children():bounded(p,b)
     status.attach(detach(p.labels['temp_grid']),0,0,3,1)
     status.attach(bounded(p,detach(p.labels['layer'])),0,1,1,1)
@@ -199,7 +200,11 @@ def install(p):
     exclude.connect('clicked',lambda w:p._screen.show_panel('exclude'))
     p.buttons['design3_exclude']=exclude
     bounded(p,exclude,'d3-exclude')
-    status.set_row_spacing(6)
+    # Only the thumbnail absorbs spare height. Button margins add 2 px below the last band.
+    status.set_vexpand(False)
+    status.set_row_spacing(8)
+    for band in bands:
+        band.set_vexpand(False)
     original=p.process_update
     def update(action,data):
         original(action,data)
@@ -276,10 +281,28 @@ def sync(p):
 def footer(p):
     grid=p.buttons['button_grid']
     if p.state not in ('printing','paused'):
-        # Finished/cancelled states use the original actions, with bounded icons/captions.
+        lang=p._config.get_main_config().get('language','en')[:2]
+        labels={
+            'ko':('Z 저장','엔드스톱','프로브','Z 내리기','재시작','메인 메뉴'),
+            'en':('Save Z','Endstop','Probe','Lower Z','Restart','Main menu'),
+            'jp':('Z保存','リミット','プローブ','Zを下げる','再印刷','ホーム'),
+            'zh':('保存 Z','限位开关','探针','降低 Z','重新打印','主菜单'),
+            'es':('Guardar Z','Fin Z','Sonda','Bajar Z','Reimprimir','Inicio'),
+        }
+        captions=labels.get('jp' if lang=='ja' else lang,labels['en'])
+        both=all(p.buttons['save_offset_'+t].get_parent()==grid for t in ('endstop','probe'))
+        for key,index,icon in (('save_offset_endstop',1 if both else 0,'home-z'),
+                               ('save_offset_probe',2 if both else 0,'home-z'),
+                               ('lower_bed',3,'arrow-down'),('restart',4,'refresh'),('menu',5,'complete')):
+            button=p.buttons[key]
+            if button.get_parent()==grid:
+                button.set_label(captions[index])
+                button.set_image(p._gtk.Image(icon,20,20))
         for b in grid.get_children():
             if isinstance(b,Gtk.Button):
-                b.set_image_position(Gtk.PositionType.TOP);bounded(p,b);b.set_size_request(-1,68)
+                b.set_image_position(Gtk.PositionType.TOP)
+                bounded(p,b)
+                b.set_size_request(-1,64)
         return
     for child in grid.get_children():grid.remove(child)
     keys=('pause' if p.state=='printing' else 'resume','cancel','design3_adjust','design3_exclude')
