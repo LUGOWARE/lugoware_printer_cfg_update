@@ -736,6 +736,7 @@ class Panel(ScreenPanel):
         if "virtual_sdcard" in self._printer.data:
             logging.info("resetting progress")
             self._printer.data["virtual_sdcard"]["progress"] = 0
+        self._screen.screensaver.print_percent = 0
         self.update_progress(0.0)
         self.set_state("printing")
 
@@ -1028,6 +1029,8 @@ class Panel(ScreenPanel):
 
     def update_progress(self, progress: float):
         self.progress = progress
+        if self.state == "printing" and 0 <= progress <= 1:
+            self._screen.screensaver.print_percent = trunc(progress * 100)
         self.labels["progress_text"].set_label(f"{trunc(progress * 100)}%")
         from ks_includes.lugo_i18n import translate_text
         message = str(self._printer.get_stat('display_status', 'message') or '')
@@ -1042,6 +1045,10 @@ class Panel(ScreenPanel):
             state = 'cancelling'
         elif state in ('cancelled', 'complete', 'error', 'standby'):
             self._screen._lugo_cancel_pending = False
+        if state in ("paused", "cancelling", "cancelled", "error") and self.state == "printing":
+            self._screen.screensaver.print_percent = trunc(self.progress * 100)
+        elif state == "complete" or (state == "printing" and self.state not in ("printing", "paused")):
+            self._screen.screensaver.print_percent = None
         if state == "printing":
             self._screen.set_panel_title(
                 _("Printing") if self._printer.extrudercount > 0 else _("Working")
