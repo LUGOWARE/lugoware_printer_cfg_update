@@ -1,4 +1,4 @@
-"""Retain machine-specific sensor wiring and motor currents on profile updates."""
+"""Retain machine-specific sensor wiring and motor driver settings on profile updates."""
 import argparse
 import glob
 import re
@@ -7,6 +7,8 @@ from pathlib import Path
 HEADER = re.compile(r'^\[([^\]]+)\]\s*(?:[#;].*)?$')
 PIN = re.compile(r'^\s*sensor_pin\s*[:=]\s*([^#;\n]+)')
 DRIVER = re.compile(r'^tmc\d+\s+\S', re.I)
+MOTOR = re.compile(r'^tmc\d+\s+(stepper_[xyz]|extruder)$', re.I)
+OPTION = re.compile(r'^[ \t]*(\w+)[ \t]*[:=]')
 CURRENT = re.compile(r'^(\s*)(run_current|hold_current)(\s*[:=]\s*)([^#;\r\n]+)', re.I)
 
 
@@ -52,15 +54,28 @@ def sensor_pins(path):
 
 
 def preserve_motor_currents(template, current):
-    def read_current(section, line):
+    # Adding an omitted option can change the drive mode even with identical currents.
+    def read_driver(section, line):
+        if MOTOR.fullmatch(section):
+            match = OPTION.match(line)
+            if match:
+                return match[1].lower(), line.lstrip()
+            if line.strip() and not line.lstrip().startswith(('#', ';')):
+                raise ValueError('Unsupported driver option in [' + section + ']')
+            return
         match = CURRENT.match(line) if DRIVER.match(section) else None
         if match:
             return match[2].lower(), match[4].strip()
 
-    existing = {name: values for name, values in config_options(current, read_current).items()
-                if DRIVER.match(name) and 'run_current' in values}
-    if not existing:
+    settings = config_options(current, read_driver)
+    motors = {name: values for name, values in settings.items() if MOTOR.fullmatch(name)}
+    existing = {name: values for name, values in settings.items()
+                if name not in motors and DRIVER.match(name) and 'run_current' in values}
+    if not existing and not motors:
         return template
+    axes = set()
+    restored = set()
+    copying = False
     newline = '\r\n' if '\r\n' in template else '\n'
     output, pending = [], {}
     previous = None
@@ -68,8 +83,26 @@ def preserve_motor_currents(template, current):
         header = HEADER.match(line.rstrip('\r\n'))
         if header:
             output.extend(f'{key}: {value}{newline}' for key, value in pending.items())
-            previous = existing.get(header[1].strip())
+            name = header[1].strip()
+            motor = MOTOR.fullmatch(name)
+            if motor:
+                axis = motor[1].lower()
+                if axis in axes:
+                    raise ValueError('Multiple drivers in profile for ' + axis)
+                axes.add(axis)
+            copying = name in motors
+            previous = existing.get(name)
+            if copying:
+                if not motors[name]:
+                    raise ValueError('Empty motor section: ' + name)
+                restored.add(name)
+                pending = {}
+                output.append(line.rstrip('\r\n') + newline)
+                output.extend(value + newline for value in motors[name].values())
+                continue
             pending = dict(previous or {})
+        if copying and OPTION.match(line):
+            continue
         match = CURRENT.match(line) if previous is not None else None
         if match:
             key = match[2].lower()
@@ -81,6 +114,9 @@ def preserve_motor_currents(template, current):
             original = match[4]
             line = line[:start] + value + original[len(original.rstrip()):] + line[end:]
         output.append(line)
+    missing = motors.keys() - restored
+    if missing:
+        raise ValueError('Missing or incompatible motor drivers in profile: ' + ', '.join(sorted(missing)))
     if pending:
         if output and not output[-1].endswith(('\n', '\r')):
             output.append(newline)

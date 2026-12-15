@@ -53,9 +53,9 @@ class SensorPinsTest(unittest.TestCase):
                         'sense_resistor: 0.075\n[tmc2209 stepper_z]\nrun_current: 1.6\n'
                         'hold_current: 0.8\n[tmc2209 extruder]\nrun_current: 0.7\n')
             result = preserve(template, main)
-            self.assertIn('run_current = 2.85 # amps', result)
+            self.assertIn('run_current: 2.85', result)
             self.assertIn('hold_current: 1.20', result)
-            self.assertIn('sense_resistor: 0.075', result)
+            self.assertNotIn('sense_resistor: 0.075', result)
             self.assertIn('[tmc2209 stepper_z]\nrun_current: 0.92\n[tmc2209 extruder]', result)
             self.assertTrue(result.endswith('run_current: 0.7\n'))
             self.assertEqual(preserve(result, main), result)

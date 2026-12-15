@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.21",
+    "version": "1.3.22",
     "date": "2026/12/15",
     "notes": {
       "ko": [
-        "출력 취소·완료·오류 화면에서 Z 저장 등 하단 버튼이 잘리지 않도록 한 줄로 정렬했습니다.",
-        "출력 정보칸과 하단 버튼 사이의 간격을 8px로 통일했습니다."
+        "업데이트 시 X·Y·Z축과 익스트루더의 기존 TMC 드라이버 설정을 유지합니다. 생략한 옵션도 그대로 둡니다."
       ],
       "en": [
-        "Kept the bottom actions, including Save Z, on one row after cancellation, completion or a print error.",
-        "Set uniform 8 px gaps between print information rows and bottom controls."
+        "Updates preserve existing TMC driver settings for X, Y, Z and the extruder. Omitted options stay unset."
       ],
       "zh_CN": [
-        "修复了打印取消、完成或出错后底部按钮被截断的问题，保存 Z 等操作按钮现在显示在同一行。",
-        "打印信息各行之间及与底部按钮之间的间距统一为 8 像素。"
+        "更新时保留 X、Y、Z 轴和挤出机原有的 TMC 驱动器设置，未设置的选项保持未设置状态。"
       ]
     }
   }
