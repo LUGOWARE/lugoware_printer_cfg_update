@@ -203,7 +203,6 @@ class Panel(ScreenPanel):
         if getattr(button, '_d3_recovery_row', False):
             return
         from ks_includes.KlippyGtk import find_widget
-        from ks_includes.lugo_layout import single_line
         old_label = find_widget(button, Gtk.Label)
         caption = old_label.get_text() if old_label else button.get_label()
         icon = button.get_name()
@@ -217,7 +216,16 @@ class Panel(ScreenPanel):
         row.set_margin_end(14)
         row.pack_start(self._gtk.Image(icon, 20, 20), False, False, 0)
         label = Gtk.Label(label=caption, xalign=0, hexpand=True)
-        single_line(label)
+        # Recovery must also work with the pre-Design 3 layout module.
+        try:
+            from ks_includes.lugo_layout import single_line
+        except ImportError:
+            label.set_width_chars(1)
+            label.set_line_wrap(False)
+            label.set_lines(1)
+            label.set_ellipsize(Pango.EllipsizeMode.END)
+        else:
+            single_line(label)
         provider = Gtk.CssProvider()
         provider.load_from_data(b'label {font-size:20px;font-weight:400;}')
         label.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 80)

@@ -81,3 +81,12 @@ def format_button(widget, lines=2):
         # Numeric controls and intentionally single-line fields retain their layout.
         label.set_ellipsize(Pango.EllipsizeMode.END)
         label.set_lines(lines)
+
+def single_line(label):
+    """Use the allocated width, not a small character-count wrapping box."""
+    label.set_width_chars(1)
+    label.set_max_width_chars(80)
+    label.set_line_wrap(False)
+    label.set_lines(1)
+    label.set_ellipsize(Pango.EllipsizeMode.END)
+    _connect_fit(label)

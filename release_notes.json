@@ -10,17 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.18",
-    "date": "2026/12/14",
+    "version": "1.3.19",
+    "date": "2026/12/15",
     "notes": {
       "ko": [
-        "프라임 전 보조 가열이 높은 출력에서 정체되면 가열을 끄고 툴 번호와 점검 안내를 표시합니다. 히터 이상이나 MCU 설정 차단이 확인되면 설정 교체 전에 업데이트를 중단합니다."
+        "출력 목록에서 폴더와 파일 선택 버튼을 30px에서 36px로 넓혔습니다.",
+        "업데이트 중 구버전 화면 파일이 남아 있을 때 시작 화면이 열리지 않는 오류를 수정했습니다."
       ],
       "en": [
-        "Stop stalled high-duty auxiliary heating before priming and identify the tool for inspection. Stop updates before configuration replacement on recognized heating faults or MCU configuration lockout."
+        "Widened folder and file selection buttons from 30px to 36px in the print list.",
+        "Fixed a startup screen error when older layout files remain during an update."
       ],
       "zh_CN": [
-        "预挤出前若辅助加热在高占空比下停滞，关闭加热并提示检查对应工具。检测到相关加热故障或主控停机导致配置受阻时，在替换配置前停止更新。"
+        "将打印列表中的文件夹和文件选择按钮从 30 像素加宽至 36 像素。",
+        "修复了更新过程中残留旧版布局文件时无法打开启动界面的问题。"
       ]
     }
   }

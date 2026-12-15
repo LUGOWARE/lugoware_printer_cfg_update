@@ -234,7 +234,7 @@ class Panel(ScreenPanel):
             row.attach(icon,0,0,1,1)
             row.attach(body,1,0,1,1)
             action.set_image(self._gtk.Image('arrow-right',18,18))
-            action.set_size_request(28,-1)
+            action.set_size_request(40,-1)
             row.attach(action,2,0,1,1)
             # Keep rename/delete reachable in a compact context menu.
             pop=Gtk.Popover(relative_to=action)
