@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.24",
+    "version": "1.3.25",
     "date": "2026/12/17",
     "notes": {
       "ko": [
-        "업데이트 전후에 메인보드의 USB 연결을 확인하고, 펌웨어 기록 후 바뀐 MCU 주소를 자동으로 반영합니다.",
-        "탈착식 툴헤드 보조 히터는 센서 연결 확인 후 0.5초 대기하고 3초간 출력 상한을 높입니다. 연결이 끊기면 출력을 차단합니다."
+        "SSH 설치 시 기본 USB 식별자 12345를 LUGOLABS로 자동 변경하고 연결을 확인합니다. 이미 정상 연결된 LUGOLABS 보드는 식별자 변경을 위해 다시 기록하지 않습니다."
       ],
       "en": [
-        "Updates verify the mainboard USB connection and update the MCU address after flashing.",
-        "After sensor confirmation, the detachable toolhead heater waits 0.5 seconds and ramps its power limit over 3 seconds. Sensor disconnection cuts heater output."
+        "SSH installation automatically converts the factory USB ID 12345 to LUGOLABS and verifies the connection. Working LUGOLABS boards need no identity rewrite."
       ],
       "zh_CN": [
-        "更新前后会检查主板的 USB 连接，并在刷写固件后自动更新 MCU 地址。",
-        "可拆卸工具头的辅助加热器在确认传感器连接后等待 0.5 秒，再用 3 秒逐步提高功率上限。传感器断开时停止加热。"
+        "通过 SSH 安装时，自动将出厂 USB 标识 12345 改为 LUGOLABS 并验证连接。已正常连接的 LUGOLABS 主板无需为此重新刷写。"
       ]
     }
   }

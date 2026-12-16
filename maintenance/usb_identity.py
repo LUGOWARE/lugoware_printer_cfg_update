@@ -59,7 +59,7 @@ def devices(chip, sys_tty=Path('/sys/class/tty')):
     return found
 
 
-def plan(config, chip, action, ready, force=False):
+def plan(config, chip, action, ready):
     current = configured(config)
     matches = devices(chip)
     if len(matches) != 1:
@@ -79,10 +79,15 @@ def plan(config, chip, action, ready, force=False):
         # A completed flash followed by an interrupted config write needs
         # a path repair only. Never reflash just to repair that path.
         action = 'keep' if board['serial'] == 'LUGOLABS' else 'flash'
-    if force and board['serial'] == '12345':
+    # A matching Klipper version does not guarantee the factory USB ID was replaced.
+    if board['serial'] == '12345':
         action = 'flash'
     if action == 'flash' and board['serial'] not in KNOWN:
         raise ValueError('Custom USB identity; manual board verification required')
+    if action == 'flash' and os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1':
+        # The system worker cannot run privileged dfu-util. Never enter DFU first.
+        raise ValueError('MCU USB %s requires SSH install.sh before system update; '
+                         '自动更新无法刷写主板，请先通过 SSH 运行 install.sh' % board['serial'])
     target = address(chip, 'LUGOLABS') if action == 'flash' or not same else current
     if current != target and (config/'printer.cfg').is_symlink():
         raise ValueError('Cannot safely migrate a linked printer.cfg')

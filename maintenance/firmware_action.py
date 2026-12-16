@@ -1,6 +1,5 @@
 """Decide from the live MCU, never from a cached install marker."""
 import json
-import os
 from pathlib import Path
 import sys
 from usb_identity import plan
@@ -34,8 +33,7 @@ if __name__ == '__main__':
         raise ValueError('Not a live STM32G0B1 MCU')
     baseline_host = ready and output('git', '-C', info['klipper_path'], 'rev-parse', 'HEAD') == BASELINE
     action = decide(info, status, expected, baseline_host)
-    force = os.environ.get('LUGOWARE_REPAIR_USB') == '1' and not os.environ.get('LUGOWARE_SYSTEM_ONLY')
-    p = plan(Path.home()/'printer_data/config', chip, action, ready, force)
+    p = plan(Path.home()/'printer_data/config', chip, action, ready)
     target = Path(sys.argv[2])
     if target.exists():
         old = json.loads(target.read_text())

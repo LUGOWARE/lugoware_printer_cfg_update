@@ -21,17 +21,31 @@ class Identity(unittest.TestCase):
         self.cfg.write_text(self.body)
         self.d = dict(device=self.old, port='1-1.3', serial='12345')
 
-    def plan(self, action='skip', devices=None, ready=True, force=False):
+    def plan(self, action='skip', devices=None, ready=True):
         with patch.object(u,'devices', return_value=[self.d] if devices is None else devices):
-            return u.plan(self.root, self.chip, action, ready, force)
+            return u.plan(self.root, self.chip, action, ready)
 
     def test_preserve(self):
         for act in ('skip','keep','flash'):
-            self.assertEqual(self.plan(act)['action'], act)
-        self.assertEqual(self.plan(force=True)['action'],'flash')
+            self.assertEqual(self.plan(act)['action'], 'flash')
+        self.assertEqual(self.plan()['action'],'flash')
         self.d.update(device=self.new,serial='LUGOLABS')
         self.cfg.write_text(self.body.replace(self.old,self.new))
-        self.assertEqual(self.plan(force=True)['action'],'skip')
+        self.assertEqual(self.plan()['action'],'skip')
+
+    def test_restricted_service_stops_before_dfu(self):
+        with patch.dict(u.os.environ, {'LUGOWARE_SYSTEM_ONLY':'1'}):
+            with self.assertRaisesRegex(ValueError, 'SSH'):
+                self.plan()
+            self.d.update(device=self.new,serial='LUGOLABS')
+            self.assertEqual(self.plan('flash',ready=False)['action'],'keep')
+
+    def test_no_change_after_failed_conversion(self):
+        p = self.plan()
+        with patch.object(u,'devices',return_value=[self.d]), patch('time.sleep'):
+            with self.assertRaises(RuntimeError):
+                u.finish(p,self.root,self.root)
+        self.assertEqual(self.cfg.read_text(),self.body)
 
     def test_ambiguous(self):
         for matches in ([],[self.d,self.d]):
@@ -78,7 +92,7 @@ class Identity(unittest.TestCase):
             self.chip=chip
             self.cfg.write_text(self.body.replace(self.old,u.address(chip,'12345')))
             self.d.update(device=u.address(chip,'12345'))
-            self.assertEqual(self.plan(force=True)['action'],'flash')
+            self.assertEqual(self.plan()['action'],'flash')
             self.chip='stm32f103xx'
             with self.assertRaises(ValueError):self.plan()
 
@@ -120,7 +134,7 @@ class Identity(unittest.TestCase):
     def test_nonstandard_working_board_and_override(self):
         self.d.update(serial='ABC',device=u.address(self.chip,'ABC'))
         self.cfg.write_text(self.body.replace(self.old,self.d['device']))
-        self.assertEqual(self.plan('keep',force=True)['action'],'keep')
+        self.assertEqual(self.plan('keep')['action'],'keep')
         with self.assertRaises(ValueError):self.plan('flash')
         with patch.dict(u.os.environ,{'FLASH_DEVICE':'/dev/other'}):
             with self.assertRaises(ValueError):self.plan()
@@ -157,13 +171,13 @@ class Identity(unittest.TestCase):
         config.mkdir(parents=True)
         current = config/'printer.cfg'
         file = self.root/'plan.json'
-        for old, live, ready, force, expected in [
-            ('12345','12345',True,False,'skip'),
-            ('12345','12345',True,True,'flash'),
+        for old, live, ready, system, expected in [
+            ('12345','12345',True,False,'flash'),
+            ('LUGOLABS','LUGOLABS',True,True,'skip'),
             ('LUGOLABS','LUGOLABS',True,False,'skip'),
             ('LUGOLABS','12345',False,False,'flash'),
             ('12345','LUGOLABS',False,False,'keep')]:
-            with self.subTest(old=old, live=live, force=force):
+            with self.subTest(old=old, live=live, system=system):
                 original = self.body.replace(self.old,u.address(chip,old))
                 current.write_text(original)
                 file.unlink(missing_ok=True)
@@ -173,7 +187,7 @@ class Identity(unittest.TestCase):
                 def request(url):
                     return info if url=='/printer/info' else {'status':{'mcu':mcu}}
                 with patch.object(u,'devices',return_value=[device]),patch.object(Path,'home',return_value=self.root), \
-                     patch.dict(os.environ,{'LUGOWARE_REPAIR_USB':str(int(force)), 'LUGOWARE_SYSTEM_ONLY':''}), \
+                     patch.dict(os.environ,{'LUGOWARE_SYSTEM_ONLY':'1' if system and not m8 else ''}), \
                      patch.object(check_idle,'request',request):
                     if m8:
                         import m8p_runtime
