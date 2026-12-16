@@ -151,7 +151,7 @@ class Panel(ScreenPanel):
             basename, ext = os.path.splitext(name)
             if ext not in {".gcode", ".gco", ".g"}:
                 return None
-            path = f"{self.cur_directory}/{name}".replace("gcodes/", "")
+            path = f"{self.cur_directory}/{name}".split("/", 1)[1]
         else:
             logging.error(f"Unknown item {item}")
             return None
@@ -186,7 +186,7 @@ class Panel(ScreenPanel):
             itemname.set_width_chars(1);itemname.set_max_width_chars(26)
             info.set_width_chars(1);info.set_max_width_chars(26)
             info.set_lines(4);info.set_ellipsize(Pango.EllipsizeMode.END)
-            itemname.set_markup(f"<big><b>{basename}</b></big>")
+            itemname.set_markup(f"<big><b>{GLib.markup_escape_text(basename)}</b></big>")
             fbchild._recovery_name_label = itemname
             icon = Gtk.Button()
             row = Gtk.Grid(hexpand=True, vexpand=False, valign=Gtk.Align.CENTER)
@@ -225,8 +225,8 @@ class Panel(ScreenPanel):
                 action.set_halign(Gtk.Align.END)
                 row.attach(action, 4, 0, 1, 2)
             for child in row.get_children(): row.remove(child)
-            icon.set_size_request(100, 118)
-            self.image_load(path if is_file else None, icon, 96, False, 'file' if is_file else 'folder')
+            icon.set_size_request(88, 118)
+            self.image_load(path if is_file else None, icon, 82, False, 'file' if is_file else 'folder')
             body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=5)
             body.set_margin_start(10);body.set_margin_end(6)
             body.pack_start(itemname,False,False,0)
@@ -234,12 +234,23 @@ class Panel(ScreenPanel):
             row.attach(icon,0,0,1,1)
             row.attach(body,1,0,1,1)
             action.set_image(self._gtk.Image('arrow-right',18,18))
-            action.set_size_request(40,-1)
-            row.attach(action,2,0,1,1)
-            # Keep rename/delete reachable in a compact context menu.
+            action.set_size_request(44,-1)
+            if is_file:
+                controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, homogeneous=True, spacing=4)
+                delete.set_image(self._gtk.Image("delete", 21, 21))
+                delete.get_accessible().set_name(self._delete_words()[0])
+                for control in (delete, action):
+                    control.set_size_request(44, 50)
+                    control.set_halign(Gtk.Align.FILL)
+                    control.set_valign(Gtk.Align.FILL)
+                    controls.pack_start(control, True, True, 0)
+                row.attach(controls, 2, 0, 1, 1)
+            else:
+                row.attach(action, 2, 0, 1, 1)
+            # Preserve the existing long-press menu for rename and directory actions.
             pop=Gtk.Popover(relative_to=action)
             commands=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-            for control in (rename,delete): commands.add(control)
+            for control in ((rename,) if is_file else (rename, delete)): commands.add(control)
             pop.add(commands)
             gesture=Gtk.GestureLongPress.new(action)
             gesture.connect('pressed',lambda g,x,y,p=pop:(p.show_all(),p.popup()))
@@ -290,12 +301,74 @@ class Panel(ScreenPanel):
         format_label(widget)
         self.recovery_files.update_badges()
 
+    def _delete_words(self):
+        lang = self._config.get_main_config().get("language", "en")[:2]
+        labels = {
+            "ko": ("삭제", "이 파일을 삭제할까요?", "삭제한 파일은 복구할 수 없습니다.", "출력 중인 파일은 삭제할 수 없습니다.", "파일을 삭제하지 못했습니다. 목록을 새로고침해 주세요."),
+            "en": ("Delete", "Delete this file?", "This cannot be undone.", "The active print file cannot be deleted.", "Could not delete the file. Refresh the list."),
+            "jp": ("削除", "このファイルを削除しますか？", "削除したファイルは復元できません。", "印刷中のファイルは削除できません。", "削除できませんでした。一覧を更新してください。"),
+            "zh": ("删除", "要删除此文件吗？", "删除后无法恢复。", "无法删除正在打印的文件。", "无法删除文件，请刷新列表。"),
+            "es": ("Eliminar", "¿Eliminar este archivo?", "Esta acción no se puede deshacer.", "No se puede eliminar el archivo en impresión.", "No se pudo eliminar el archivo. Actualiza la lista."),
+        }
+        return labels.get("jp" if lang == "ja" else lang, labels["en"])
+
+    def _can_delete(self, path, widget):
+        stats = self._printer.get_stat("print_stats") or {}
+        current = stats.get("filename") or ""
+        if stats.get("state") in ("printing", "paused", "cancelling") and (
+                not current or current in (path, path[7:])):
+            self._screen.show_popup_message(self._delete_words()[3])
+            return False
+        if (not path.startswith("gcodes/") or any(x in ("", ".", "..") for x in path.split("/"))
+                or os.path.splitext(path)[1] not in (".gcode", ".gco", ".g")
+                or os.path.dirname(path) != self.cur_directory
+                or (widget is not None and not widget.is_ancestor(self.flowbox))):
+            self._screen.show_popup_message(self._delete_words()[4])
+            return False
+        if path.startswith("gcodes/usb/"):
+            root = self._printer.get_config_section("virtual_sdcard").get("path", "")
+            if not root or not os.path.ismount(os.path.join(os.path.expanduser(root), "usb")):
+                self._screen.show_popup_message(_("No external storage device"))
+                return False
+        return True
+
     def confirm_delete_file(self, widget, filepath):
-        logging.debug(f"Sending delete_file {filepath}")
-        params = {"path": f"{filepath}"}
-        self._screen._confirm_send_action(
-            None, _("Delete File?") + "\n\n" + filepath, "server.files.delete_file", params
-        )
+        if not self._can_delete(filepath, widget):
+            return
+        delete, question, warning, _busy, failed = self._delete_words()
+        label = Gtk.Label(hexpand=True, vexpand=True, wrap=True,
+                          wrap_mode=Pango.WrapMode.WORD_CHAR, justify=Gtk.Justification.CENTER)
+        label.set_width_chars(1)
+        label.set_text(filepath[7:] + "\n\n" + question)
+        box = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
+        box.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        box.add(label)
+        buttons = [
+            {"name": delete, "response": Gtk.ResponseType.OK, "style": "dialog-error"},
+            {"name": _("Go Back"), "response": Gtk.ResponseType.CANCEL, "style": "dialog-info"},
+        ]
+        responded = False
+
+        def response(dialog, result):
+            nonlocal responded
+            if responded:
+                return
+            responded = True
+            self._gtk.remove_dialog(dialog)
+            if result != Gtk.ResponseType.OK or not self._can_delete(filepath, widget):
+                return
+
+            def finished(reply, *args):
+                if not isinstance(reply, dict) or "error" in reply or "result" not in reply:
+                    self._screen.show_popup_message(failed)
+                elif os.path.dirname(filepath) == self.cur_directory and (widget is None or widget.is_ancestor(self.flowbox)):
+                    self.delete_from_list(filepath[7:])
+                    self.design3_files.refresh()
+
+            if not self._screen._ws.send_method("server.files.delete_file", {"path": filepath}, finished):
+                self._screen.show_popup_message(failed)
+
+        self._gtk.Dialog(delete, buttons, box, response)
 
     def confirm_delete_directory(self, widget, dirpath):
         logging.debug(f"Sending delete_directory {dirpath}")
@@ -579,11 +652,20 @@ class Panel(ScreenPanel):
             if weight is None and any(v is not None for v in weights):weight=sum(v or 0 for v in weights)
             length=number(data.get('filament_total'))
             duration=data.get('estimated_time')
+            lang = self._config.get_main_config().get("language", "en")[:2]
+            titles = {
+                "ko": ("사용 툴", "출력 시간", "사용량", "길이"),
+                "jp": ("ツール", "印刷時間", "使用量", "長さ"),
+                "zh": ("工具", "打印时间", "用量", "长度"),
+                "es": ("Cabezal", "Tiempo", "Consumo", "Longitud"),
+                "en": ("Tools", "Print time", "Usage", "Length"),
+            }
+            labels = titles.get("jp" if lang == "ja" else lang, titles["en"])
             return '\n'.join((
-                _('Tools used')+'  '+(', '.join(used) if used else '—'),
-                _('Print Time')+'  '+(self.format_time(duration) if isinstance(duration,(int,float)) else '—'),
-                _('Material usage')+'  '+(f'{weight:g} g' if weight is not None else '—'),
-                _('Filament length')+'  '+(f'{length/1000:.1f} m' if length is not None else '—')))
+                labels[0]+'  '+(', '.join(used) if used else '—'),
+                labels[1]+'  '+(self.format_time(duration) if isinstance(duration,(int,float)) else '—'),
+                labels[2]+'  '+(f'{weight:g} g' if weight is not None else '—'),
+                labels[3]+'  '+(f'{length/1000:.1f} m' if length is not None else '—')))
         info = ""
         if "modified" in item:
             info += _("Modified")
