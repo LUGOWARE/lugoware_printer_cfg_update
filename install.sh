@@ -100,6 +100,9 @@ python3 "$COMMON_REPO/maintenance/install_toolhead_variant.py" --preflight --bac
 echo '[확인] 이전 설치에서 중단된 Moonraker 복구'
 python3 "$COMMON_REPO/maintenance/upgrade_moonraker.py" --recover-only 2>&1 | tee -a "$BACKUP_DIR/install.log"
 python3 "$COMMON_REPO/maintenance/check_idle.py"
+# Check the physical controller before upgrading services or replacing configuration.
+python3 "$COMMON_REPO/maintenance/verify_firmware.py" "$COMMON_REPO/firmware"
+python3 "$COMMON_REPO/maintenance/firmware_action.py" "$COMMON_REPO/firmware/firmware.bin" "$BACKUP_DIR/usb-plan.json"
 cp -a "$CONFIG_DIR" "$BACKUP_DIR/config"
 python3 "$COMMON_REPO/maintenance/install_timelapse_quiet.py" "$CONFIG_DIR/timelapse.cfg"
 if (( SYSTEM_ONLY )); then

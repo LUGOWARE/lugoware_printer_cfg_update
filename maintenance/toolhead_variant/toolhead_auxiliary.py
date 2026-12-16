@@ -44,9 +44,12 @@ class ToolheadAuxiliary:
         self.gcode.register_command('QUERY_TOOLHEAD_TEMP', self.query)
 
     def _sample(self, samples):
-        read_time, raw = samples[-1]
         now = self.reactor.monotonic()
         print_time = self.adc.get_mcu().estimated_print_time(now)
+        for index, (read_time, raw) in enumerate(samples):
+            self._process_sample(now, print_time, read_time, raw, index == len(samples) - 1)
+
+    def _process_sample(self, now, print_time, read_time, raw, latest):
         if ((self.last_read_time is not None and read_time <= self.last_read_time)
                 or (self.samples_after is not None and read_time <= self.samples_after)
                 or print_time - read_time > 2.):
@@ -55,13 +58,21 @@ class ToolheadAuxiliary:
         self.last = now
         self.raw = raw
         temperature = None
-        if raw >= .995:
+        if not isfinite(raw):
+            state = 'invalid'
+        elif raw >= .995:
             state = 'disconnected'
         elif raw <= .001:
             state = 'short_circuit'
         else:
             temperature = self.converter.calc_temp(raw)
             state = 'connected' if -20. <= temperature <= 350. else 'invalid'
+        # Inspect intermediate samples for faults without scheduling PID
+        # updates at historical timestamps or counting a burst as stable.
+        if not latest and (self.heater_adapter is None or
+                           (state == 'connected' and
+                            self.heater_adapter.minimum <= temperature <= self.heater_adapter.maximum)):
+            return
         if self.heater_adapter is not None:
             self.heater_adapter.sample(read_time, state, temperature)
         # Immediately invalidate a suspect measurement; debounce presence only.
@@ -92,6 +103,7 @@ class ToolheadAuxiliary:
         self.temperature = None
         if self.heater_adapter is not None:
             self.heater_adapter.valid_samples = 0
+            self.heater_adapter.heat_start = None
 
     def _message(self):
         status = self.get_status(self.reactor.monotonic())

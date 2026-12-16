@@ -36,6 +36,8 @@ def main():
     expected = (folder / 'firmware.sha256').read_text().split()[0]
     if hashlib.sha256(data).hexdigest() != expected:
         raise SystemExit('Firmware checksum mismatch')
+    if bytes((18, 3)) + 'LUGOLABS'.encode('utf-16le') not in data:
+        raise ValueError('Expected LUGOLABS USB descriptor missing')
     identity = inspect(data)
     print('M5P firmware: ' + identity['version'])
 

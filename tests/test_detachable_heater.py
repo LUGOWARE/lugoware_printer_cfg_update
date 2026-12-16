@@ -18,17 +18,75 @@ class Tests(unittest.TestCase):
   source=N(printer=p,gcode=g,reactor=reactor,get_status=lambda t:{'state':self.state},last=1.,
            sync_manual_preheat=True, single_nozzle_heater=False, begin_link_check=Mock())
   class Heater:
-   target_temp=0.;last_pwm_value=0.;control=None
+   target_temp=0.;last_pwm_value=0.;control=None;max_power=1.;min_pwm_change=.05
    def set_temp(h,v):h.target_temp=v
    def alter_target(h,v):h.target_temp=v
    def get_status(h,t):return {}
    def temperature_callback(h,t,v):pass
-   def set_pwm(h,t,v):h.last_pwm_value=v;h.pwm_time=t
+   def set_pwm(h,t,v):h.last_pwm_value=v;h.pwm_time=t;h.deadband_used=getattr(h,'min_pwm_change',None)
   self.h=Heater();self.h.mcu_pwm=N(get_mcu=lambda:N(estimated_print_time=lambda t:t))
   self.a=m.DetachableHeaterSensor(source,None);self.a.setup_minmax(0,300);self.a.setup_callback(self.h.temperature_callback);self.a.valid_samples=9
   self.a.nozzle_heater=N(target_temp=0.,control=None)
   self.a.manual_controls=()  # Manual target linking is exercised separately.
   self.h.set_temp(200);self.h.last_pwm_value=.7
+ def test_soft_start_limits_duty_without_forcing_heat(self):
+  self.h.max_power = .8
+  self.h.min_pwm_change = .04
+  self.h.last_pwm_value = 0.
+  self.a.valid_samples = 0
+  for i in range(9):
+   self.now = 10. + i/10
+   self.a.sample(self.now, 'connected', 25.)
+  start = self.now
+  for elapsed, demand, expected in [(0.,1.,0.),(.5,1.,0.),(.6,1.,.8/30),
+                                    (2.,1.,.4),(2.1,.1,.1),(3.5,.8,.8)]:
+   self.now = start + elapsed
+   self.a.sample(self.now, 'connected', 25.)
+   self.h.set_pwm(self.now, demand)
+   self.assertAlmostEqual(self.h.last_pwm_value, expected)
+   self.assertEqual(self.h.min_pwm_change, .04)
+  self.detach()
+  self.reconnect()
+  self.h.set_pwm(self.now, .8)
+  self.assertEqual(self.h.last_pwm_value, 0.)
+  self.h.set_pwm(self.now + 2., .8)
+  self.assertAlmostEqual(self.h.last_pwm_value, .4)
+
+ def test_small_pwm_off_bypasses_deadband(self):
+  self.h.min_pwm_change = .05
+  self.h.last_pwm_value = .025
+  self.detach()
+  self.assertEqual(self.h.deadband_used, 0.)
+  self.assertEqual(self.h.min_pwm_change, .05)
+  self.assertEqual(self.h.last_pwm_value, 0.)
+
+ def test_last_ramp_step_is_not_lost_to_pwm_cache(self):
+  self.h.set_pwm(10., 1.)
+  self.h.set_pwm(13.4, 1.)
+  self.h.set_pwm(13.5, 1.)
+  self.assertEqual(self.h.deadband_used, 0.)
+  self.assertEqual(self.h.last_pwm_value, 1.)
+  self.h.set_pwm(13.6, .99)
+  self.assertEqual(self.h.deadband_used, .05)
+  self.h.set_temp(0.)
+  self.h.set_temp(210.)
+  self.h.set_pwm(13.7, 1.)
+  self.assertEqual(self.h.last_pwm_value, 0.)
+
+ def test_batched_open_is_not_hidden_by_last_good_sample(self):
+  with patch.dict(sys.modules, {'toolhead_variant.thermistor': N()}):
+   from toolhead_variant.toolhead_auxiliary import ToolheadAuxiliary
+  source = ToolheadAuxiliary.__new__(ToolheadAuxiliary)
+  source.reactor, source.adc = self.a.source.reactor, self.h.mcu_pwm
+  source.last_read_time = source.samples_after = None
+  source.converter = N(calc_temp=lambda raw: 25.)
+  source.state = source.candidate = 'connected'
+  source.count = 9
+  source.heater_adapter = self.a
+  source._sample([(9.9, .999), (10., .5)])
+  self.assertEqual((self.h.target_temp, self.h.last_pwm_value), (0., 0.))
+  self.assertLess(self.a.valid_samples, 9)
+
  def detach(self):
   self.state='disconnected';self.a.sample(self.now,'disconnected',None)
  def reconnect(self,elapsed=1.):

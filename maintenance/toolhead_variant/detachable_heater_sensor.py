@@ -37,6 +37,7 @@ class DetachableHeaterSensor:
         self.failed = False
         self.start_time = None
         self.valid_samples = 0
+        self.heat_start = None
         self.last_active = None
         self.dock_pending = False
         self.reconnect = None
@@ -84,6 +85,38 @@ class DetachableHeaterSensor:
         self.original_set_temp = original_set_temp
         original_alter_target = heater.alter_target
         original_status = heater.get_status
+        original_pwm = heater.set_pwm
+
+        def guarded_pwm(read_time, value):
+            # MCU sample time. Limit duty, never raise PID demand. No delayed
+            # callbacks that could turn heating back on after a cancel.
+            ramping = False
+            if (self.failed or self.valid_samples < 9 or self.manual_detach is not None
+                    or heater.target_temp <= 0.):
+                self.heat_start = None
+                value = 0.
+            else:
+                if self.heat_start is None:
+                    self.heat_start = read_time
+                    self.ramp_complete = False
+                elapsed = read_time - self.heat_start
+                if not self.ramp_complete:
+                    ramping = True
+                    self.ramp_complete = elapsed >= 3.5
+                    limit = heater.max_power * min(1., max(0., elapsed - .5) / 3.)
+                    value = min(value, limit)
+            # Klipper normally suppresses small changes, including a transition
+            # to zero below 5%. Never suppress a stop or a ramp step.
+            if ((ramping and value != heater.last_pwm_value)
+                    or (not value and heater.last_pwm_value)):
+                deadband = heater.min_pwm_change
+                try:
+                    heater.min_pwm_change = 0.
+                    return original_pwm(read_time, value)
+                finally:
+                    heater.min_pwm_change = deadband
+            return original_pwm(read_time, value)
+
         def guarded_set_temp(degrees):
             self.reconnect = None
             if not degrees and self.manual_detach is not None:
@@ -99,6 +132,8 @@ class DetachableHeaterSensor:
                 if self.failed or status['state'] != 'connected' or self.valid_samples < 9:
                     raise self.printer.command_error('Toolhead sensor is not connected; heating blocked')
             original_set_temp(degrees)
+            if not degrees:
+                self.heat_start = None
         def guarded_alter_target(degrees):
             self.reconnect = None
             if not degrees:
@@ -113,6 +148,8 @@ class DetachableHeaterSensor:
                 self.fault('Sensor unavailable during heater control')
                 return
             original_alter_target(degrees)
+            if not degrees:
+                self.heat_start = None
         def status(eventtime):
             result = original_status(eventtime)
             sensor = self.source.get_status(eventtime)
@@ -123,6 +160,7 @@ class DetachableHeaterSensor:
             result['reconnect_pending'] = self.reconnect is not None
             return result
         heater.set_temp = guarded_set_temp
+        heater.set_pwm = guarded_pwm
         heater.alter_target = guarded_alter_target
         heater.get_status = status
 
@@ -1102,6 +1140,7 @@ class DetachableHeaterSensor:
         return tool_id, state.get('state', 'standby'), state.get('filename', ''), blocked
 
     def stop_aux_output(self, now):
+        self.heat_start = None
         self.heat_off_sequence += 1
         self.original_set_temp(0.)
         # Queue zero using current MCU time rather than an old ADC sample time.
@@ -1252,7 +1291,8 @@ class DetachableHeaterSensor:
             self.valid_samples = 0
             self.detached(now)
             return
-        if state != 'connected' or temperature is None or temperature < self.minimum:
+        if (state != 'connected' or temperature is None
+                or not math.isfinite(temperature) or temperature < self.minimum):
             self.valid_samples = 0
             self.reconnect = None
             if protected:

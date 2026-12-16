@@ -22,9 +22,6 @@ test -f "$KLIPPER_DIR/klippy/extras/multi_pin.py"
 command -v python3 >/dev/null
 command -v systemctl >/dev/null
 command -v crontab >/dev/null
-command -v dfu-util >/dev/null
-test -f "$KLIPPER_DIR/scripts/flash_usb.py"
-test -c "${FLASH_DEVICE:-/dev/ttyACM0}"
 python3 "$ASSET_DIR/verify_firmware.py" "$ASSET_DIR/../firmware"
 sudo -v
 systemctl cat KlipperScreen.service >/dev/null
@@ -35,11 +32,17 @@ sudo python3 "$ASSET_DIR/logo_guard.py" check
 python3 "$ASSET_DIR/check_idle.py"
 python3 "$ASSET_DIR/upgrade_klipper.py" --check
 python3 "$ASSET_DIR/patch_prompts.py" "${KLIPPERSCREEN_DIR:-$HOME/KlipperScreen}/ks_includes/widgets/prompts.py" --check
+mkdir -p "$BACKUP_DIR"
+usb_plan="$BACKUP_DIR/usb-plan.json"
+firmware_action=$(python3 "$ASSET_DIR/firmware_action.py" "$ASSET_DIR/../firmware/firmware.bin" "$usb_plan")
+if [[ $firmware_action == flash ]]; then
+    command -v dfu-util >/dev/null
+    test -f "$KLIPPER_DIR/scripts/flash_usb.py"
+fi
 if [[ ${1:-} == --check ]]; then
     exit 0
 fi
 
-firmware_action=$(python3 "$ASSET_DIR/firmware_action.py" "$ASSET_DIR/../firmware/firmware.bin")
 stage='Klipper 버전 업데이트'
 status '[확인] Klipper 버전 및 중단된 CB2 MCU 업데이트 확인'
 python3 "$ASSET_DIR/upgrade_klipper.py"
@@ -76,6 +79,7 @@ lines.append('59 5,11,17,23 * * * /usr/bin/python3 -I /opt/lugoware/screen-resta
 dest.write_text('\n'.join(lines) + '\n')
 PY
 
+python3 "$ASSET_DIR/usb_identity.py" prestop "$usb_plan"
 # Legacy service-restricted root policy cannot install the new schedule.
 # Preserve its exact existing crontab instead of requesting an unsupported change.
 if [[ ${LUGOWARE_SYSTEM_ONLY:-0} == 1 && ! -f /opt/lugoware/screen-restart/schedule.py ]]; then
@@ -113,11 +117,12 @@ status '[확인 완료] 로고 보호: 백업 일치·자동 복원 등록·부�
 stage='펌웨어 업로드'
 if [[ $firmware_action == flash ]]; then
     status '[진행] 펌웨어 업로드'
-    bash "$ASSET_DIR/flash_firmware.sh"
+    bash "$ASSET_DIR/flash_firmware.sh" "$usb_plan"
 else
-    status "[건너뜀] M5P 펌웨어: 정상 연결 확인 ($firmware_action)"
+    status "[건너뜀] M5P 펌웨어: USB 확인 ($firmware_action)"
 fi
 
+python3 "$ASSET_DIR/usb_identity.py" finish "$usb_plan"
 sudo systemctl start klipper
 # A previous failed attempt may have left the service stopped. Always start it
 # after flashing and verify the actual flashed MCU, not just the process state.
@@ -128,6 +133,7 @@ if [[ $firmware_action == keep ]]; then
 else
     python3 "$ASSET_DIR/wait_ready.py" "$ASSET_DIR/../firmware/firmware.bin"
 fi
+python3 "$ASSET_DIR/usb_identity.py" verify "$usb_plan"
 status '[확인 완료] 펌웨어 정책 검증 및 Klipper READY'
 stage='히터 테스트 코드 실행 검증'
 python3 "$ASSET_DIR/verify_multi_pin.py" "$KLIPPER_DIR"

@@ -1,6 +1,9 @@
 """Decide from the live MCU, never from a cached install marker."""
+import json
+import os
 from pathlib import Path
 import sys
+from usb_identity import plan
 from check_idle import request
 from verify_firmware import inspect
 from upgrade_klipper import release, output, BASELINE
@@ -25,5 +28,21 @@ if __name__ == '__main__':
     info = request('/printer/info')
     status = request('/printer/objects/query?mcu')['status'] if info.get('state') == 'ready' else {}
     expected = inspect(Path(sys.argv[1]).read_bytes())['version']
-    baseline_host = output('git', '-C', info['klipper_path'], 'rev-parse', 'HEAD') == BASELINE
-    print(decide(info, status, expected, baseline_host))
+    ready = info.get('state') == 'ready'
+    chip = 'stm32g0b1xx'
+    if ready and status['mcu']['mcu_constants']['MCU'] != chip:
+        raise ValueError('Not a live STM32G0B1 MCU')
+    baseline_host = ready and output('git', '-C', info['klipper_path'], 'rev-parse', 'HEAD') == BASELINE
+    action = decide(info, status, expected, baseline_host)
+    force = os.environ.get('LUGOWARE_REPAIR_USB') == '1' and not os.environ.get('LUGOWARE_SYSTEM_ONLY')
+    p = plan(Path.home()/'printer_data/config', chip, action, ready, force)
+    target = Path(sys.argv[2])
+    if target.exists():
+        old = json.loads(target.read_text())
+        if any(old[k] != p[k] for k in ('port','device','current')):
+            raise ValueError('USB MCU changed after preflight')
+        if old['action'] != 'flash' and p['action'] == 'flash':
+            raise ValueError('MCU state changed; refusing an unplanned firmware write')
+    target.write_text(json.dumps(p))
+    print('USB MCU:', p['device'], p['port'], p['action'], file=sys.stderr)
+    print(p['action'])

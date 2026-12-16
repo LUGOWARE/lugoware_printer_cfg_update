@@ -119,6 +119,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
 
     def test_preheat_timeout_gets_two_fresh_waits_then_pauses(self):
         a = self.adapter
+        a.heater.last_pwm_value = .5
         a.failed = False
         a.dock_open_until = None
         a.dock_pending = False
