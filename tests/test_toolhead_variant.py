@@ -28,7 +28,7 @@ def profile():
 
 
 class VariantTests(unittest.TestCase):
-    def test_single_nozzle_duty_warning_is_90_seconds_and_reversible(self):
+    def test_dual_nozzle_duty_warning_is_one_minute(self):
         cfg = (
             '[verify_heater extruder]\nmax_error: 150\n\n'
             '[delayed_gcode duty_guard_check]\ninitial_duration: 10\ngcode:\n'
@@ -46,13 +46,8 @@ class VariantTests(unittest.TestCase):
             '    M220 S{(sf * 100)|round(1)}\n'
         )
         install = variant.auxiliary_print_profile
-        single = install(cfg, True, single=True)
-        self.assertIn('if cnt == 9', single)
-        self.assertIn('without temp rise (90 sec)', single)
-        self.assertIn('if cnt >= 12', single)
-        self.assertEqual(install(single, True, single=True), single)
-        self.assertEqual(install(single, True), install(cfg, True))
-        self.assertNotIn('if cnt == 9', install(single, False))
+        self.assertIn("if cnt == 6", install(cfg, True))
+
 
     def test_nozzle_monitor_migrates_legacy_and_is_reversible(self):
         init = "        self.dock_hold_deferred = False\n"
@@ -68,21 +63,20 @@ class VariantTests(unittest.TestCase):
         self.assertEqual(install(patched, True), patched)
         self.assertEqual(install(patched, False), upstream)
 
-    def test_model_cfg_prefers_single_profile_and_falls_back_to_shared_file(self):
+    def test_model_cfg_only_accepts_supported_profiles(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             standard = repo / 'printer_base.cfg'
             common = repo / 'printer_base_toolhead.cfg'
-            single = repo / 'printer_base_toolhead_single.cfg'
             common.touch()
             get = lambda profile: variant.model_cfg_path(repo, profile, standard.name, common.name)
-            self.assertEqual(get('toolhead_single'), common)
-            single.touch()
-            self.assertEqual(get('toolhead_single'), single)
+            self.assertEqual(variant.VARIANTS, ('standard', 'toolhead'))
+            with self.assertRaises(ValueError):
+                get('unsupported')
             self.assertEqual(get('toolhead'), common)
             self.assertEqual(get('standard'), standard)
 
-    def test_legacy_single_heater_retains_its_wiring_profile(self):
+    def test_unsupported_heater_wiring_stops_update(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'LUGOWARE_VARIANT': ''}):
             home = Path(directory)
             marker = home / '.local/share/lugoware/variant.json'
@@ -94,7 +88,8 @@ class VariantTests(unittest.TestCase):
             base.write_text('[extruder]\nheater_pin: PC5  # nozzle\n', encoding='utf-8')
             auxiliary = config / 'toolhead_auxiliary.cfg'
             auxiliary.write_text('[heater_generic Toolhead]\nheater_pin: PA7\n', encoding='utf-8')
-            self.assertEqual(variant.selected(home), 'toolhead_single')
+            with self.assertRaises(ValueError):
+                variant.selected(home)
             with patch.dict(os.environ, {'LUGOWARE_VARIANT': 'toolhead'}):
                 self.assertEqual(variant.selected(home), 'toolhead')
             base.write_text('[extruder]\nheater_pin: multi_pin:dual_hotend_heater\n', encoding='utf-8')

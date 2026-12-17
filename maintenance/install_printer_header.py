@@ -61,7 +61,7 @@ def install(template, target, backup, fallback=None):
                     fallback.read_text(encoding='utf-8') if fallback and fallback.exists() else '')
     system = os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1'
     explicit = os.environ.get('LUGOWARE_VARIANT')
-    if system or explicit in ('toolhead', 'toolhead_single'):
+    if system or explicit == 'toolhead':
         from install_toolhead_variant import system_header, existing_auxiliary
         home = target.parents[2]
         if system or existing_auxiliary(home, previous):

@@ -13,8 +13,7 @@ import install_design3
 from install_panels import TOOL_CARD_RUNTIME, runtime_payload
 from patch_print_controls import prepare_extrusion_distance
 
-SINGLE_HEATER = 'toolhead_single'
-VARIANTS = ('standard', 'toolhead', SINGLE_HEATER)
+VARIANTS = ('standard', 'toolhead')
 SENSOR = 'temperature_toolhead_sensor toolhead_sensor'
 AUX = ('toolhead_auxiliary', 'heater_generic Toolhead')
 LEGACY_AUX_SENSOR = 'toolhead_temperature_test'
@@ -23,8 +22,6 @@ TOOLHEAD_MODULES = ('toolhead_auxiliary.py', 'toolhead_temperature_test.py',
                     'lugo_dock_recovery.py')
 NOZZLE_PID = dict(control='pid', pid_kp='13.953', pid_ki='0.511', pid_kd='95.230')
 TOOLHEAD_PID = dict(control='pid', pid_kp='37.681', pid_ki='9.191', pid_kd='38.623')
-SINGLE_NOZZLE_PID = dict(control='pid', pid_kp='25.304', pid_ki='1.231', pid_kd='129.999')
-SINGLE_TOOLHEAD_PID = dict(control='pid', pid_kp='29.327', pid_ki='3.153', pid_kd='68.185')
 TOOLHEAD_TUNING = ('prime_temperature_margin', 'prime_timeout', 'park_nozzle_preheat_offset')
 LEGACY_NOZZLE_OFFSETS = ('nozzle_temperature_offset', 'nozzle_offset_threshold', 'nozzle_offset_max_temp')
 RESUME_DOCK_HOLD = "{% if printer.fast_cancel.phase == 'dock_sensor_hold' %}"
@@ -266,16 +263,13 @@ def dock_temperature_actions(text, enable):
 
 
 def is_auxiliary(variant):
-    return variant in ('toolhead', SINGLE_HEATER)
+    return variant == 'toolhead'
 
 
 def model_cfg_path(repo, variant, standard, auxiliary=None):
+    if variant not in VARIANTS:
+        raise ValueError('Unsupported hardware profile')
     if is_auxiliary(variant) and auxiliary is not None:
-        if variant == SINGLE_HEATER:
-            legacy = Path(auxiliary)
-            single = repo / (legacy.stem + '_single' + legacy.suffix)
-            if single.is_file():
-                return single
         common = repo / auxiliary
         if common.is_file():
             return common
@@ -294,7 +288,7 @@ def selected(home):
             if base.is_file() and auxiliary.is_file():
                 if (heater_pin(base.read_text(encoding='utf-8-sig'), 'extruder') == 'PC5'
                         and heater_pin(auxiliary.read_text(encoding='utf-8-sig')) == 'PA7'):
-                    value = SINGLE_HEATER
+                    raise ValueError('Unsupported heater wiring. Check hardware before installation.')
     if value not in VARIANTS:
         raise ValueError('Unknown hardware variant; refusing to guess')
     return value
@@ -967,7 +961,7 @@ DUTY_CHECK = '{% if target > 0 and duty > 0.85 and rise < 5.0 %}'
 AUX_DUTY_CHECK = DUTY_CHECK.replace('and duty', 'and (target - temp) > 5.0 and duty')
 
 
-def auxiliary_print_profile(base, enabled, single=False):
+def auxiliary_print_profile(base, enabled):
     verifier = section(base, 'verify_heater extruder')
     if verifier:
         backup = re.search(r'(?m)^# lugoware_standard_max_error: ([0-9.eE+-]+)\n', verifier[0])
@@ -993,12 +987,8 @@ def auxiliary_print_profile(base, enabled, single=False):
                 raise ValueError('Unsupported nozzle duty guard')
             block = block.replace(DUTY_CHECK, AUX_DUTY_CHECK)
         warning = re.compile(r'{% if cnt == (?:6|9) %}')
-        if single and len(warning.findall(block)) != 1:
-            raise ValueError('Unsupported nozzle duty warning threshold')
-        block = warning.sub('{% if cnt == 9 %}' if single else '{% if cnt == 6 %}', block)
+        block = warning.sub('{% if cnt == 6 %}', block)
         block = block.replace('without temp rise (90 sec)', 'without temp rise (1 min)')
-        if single:
-            block = block.replace('without temp rise (1 min)', 'without temp rise (90 sec)')
         base = base[:duty.start()] + block + base[duty.end():]
     change = section(base, 'gcode_macro CHANGE_TOOL')
     if enabled and (not change or not duty):
@@ -1025,16 +1015,6 @@ def heater_pin(content, name=AUX[1]):
         return None
     found = re.search(r'(?m)^[ \t]*heater_pin[ \t]*[:=][ \t]*([^\s#;]+)', heater[0])
     return found[1] if found else None
-
-
-def single_heater_base(base):
-    base = option_profile(base, 'extruder', 'heater_pin', 'PC5')
-    base = remove_section(base, 'multi_pin dual_hotend_heater')
-    base = re.sub(r'(?m)^[ \t]*SET_MULTI_PIN_MODE[ \t]+PIN=dual_hotend_heater[^\r\n]*\r?\n', '', base)
-    for match in re.finditer(r'(?m)^[ \t]*\w*pins?[ \t]*[:=][ \t]*([^#;\n]+)', base):
-        if re.search(r'\bPA7\b', match[1]):
-            raise ValueError('PA7 already assigned in printer_base.cfg')
-    return pid_profile(base, 'extruder', SINGLE_NOZZLE_PID)
 
 
 def merge_auxiliary_release(content, defaults, preheat_defaults=None):
@@ -1119,15 +1099,12 @@ def patch_nozzle_verifier(source, enabled):
 
 
 def plan(home, variant, assets, base_override=None, screen_override=None, auxiliary_override=None,
-         header_template=None, single_auxiliary_override=False):
+         header_template=None):
     if variant not in VARIANTS:
         raise ValueError('Invalid variant')
     profile = variant
-    single = profile == SINGLE_HEATER
-    if is_auxiliary(profile):
-        variant = 'toolhead'
-    nozzle_pid = SINGLE_NOZZLE_PID if single else NOZZLE_PID
-    toolhead_pid = SINGLE_TOOLHEAD_PID if single else TOOLHEAD_PID
+    nozzle_pid = NOZZLE_PID
+    toolhead_pid = TOOLHEAD_PID
     config = home / 'printer_data/config'
     header_path = config / 'printer.cfg'
     original_header = header_path.read_bytes().decode('utf-8')
@@ -1137,6 +1114,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     order, model = header_layout(base, variant, header_template)
     marker = home / '.local/share/lugoware/variant.json'
     previous = json.loads(marker.read_text())['variant'] if marker.exists() else None
+    if previous is not None and previous not in VARIANTS:
+        raise ValueError('Unsupported stored hardware profile')
     experimental = bool(section(header, AUX[0]) or section(base, SENSOR)
                         or '[include toolhead_auxiliary.cfg]' in header)
     changes = {}
@@ -1173,15 +1152,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         release_defaults = (assets / 'toolhead_auxiliary.cfg').read_text(encoding='utf-8')
         defaults = auxiliary_override if auxiliary_override is not None else release_defaults
         merged = merge_auxiliary_release(content, defaults, release_defaults)
-        if single:
-            merged = option_profile(merged, AUX[1], 'heater_pin', 'PA7')
-            if not single_auxiliary_override:
-                merged = option_profile(merged, AUX[0], 'prime_temperature_margin', '0')
-                merged = pid_profile(merged, AUX[1], toolhead_pid)
-        elif previous == SINGLE_HEATER:
-            merged = option_profile(merged, AUX[1], 'heater_pin', 'PB7')
-        elif (heater_pin(merged) or '').lstrip('!^~') in ('PC5', 'PA7'):
-            raise ValueError('Auxiliary heater pin conflicts with the dual nozzle. Select the matching heater profile.')
+        if (heater_pin(merged) or '').lstrip('!^~') in ('PC5', 'PA7'):
+            raise ValueError('Auxiliary heater pin conflicts with the dual nozzle. Check hardware before installation.')
         check_auxiliary_pin(merged)
         changes[auxiliary] = merged.encode()
     for name in AUX:
@@ -1192,12 +1164,6 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     header = re.sub(r'(?m)^\[include toolhead_auxiliary.cfg\]\s*\n', '', header)
     if variant == 'toolhead':
         header = '[include toolhead_auxiliary.cfg]\n' + header
-    if single:
-        header = option_profile(header, 'extruder', 'heater_pin', 'PC5', required=False)
-    elif previous == SINGLE_HEATER:
-        if not section(base, 'multi_pin dual_hotend_heater'):
-            raise ValueError('The selected profile needs the original model config; run the installer.')
-        header = option_profile(header, 'extruder', 'heater_pin', 'multi_pin:dual_hotend_heater', required=False)
     changes[header_path] = organize_printer_header(
         nozzle_header_profile(header, variant, nozzle_pid, toolhead_pid), order, model).encode()
     if variant == 'toolhead':
@@ -1207,10 +1173,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     base = strip_prime_exit_checkpoint(base)
     base = toolchange_profile(paused_tools.strip_config(prepare_extrusion_distance(base)), variant, assets)
     base = prime_exit_checkpoint(base, variant == 'toolhead')
-    if single:
-        base = single_heater_base(base)
     if variant == 'toolhead' or is_auxiliary(previous):
-        base = auxiliary_print_profile(base, variant == 'toolhead', single=single)
+        base = auxiliary_print_profile(base, variant == 'toolhead')
     base = pause_return_profile(base, variant == 'toolhead')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     for rel, edits in patches.items():
@@ -1314,8 +1278,7 @@ def apply(home, variant, backup, base_override=None):
                                 'printer_header_toolhead.cfg')
     template = template_path.read_text(encoding='utf-8-sig') if template_path and template_path.is_file() else None
     changes = plan(home, variant, assets, base_override, auxiliary_override=auxiliary,
-                   header_template=template, single_auxiliary_override=(
-                       auxiliary_path is not None and auxiliary_path.name == 'toolhead_auxiliary_single.cfg'))
+                   header_template=template)
     commit(changes, backup)
 
 
@@ -1357,11 +1320,11 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
     experimental = bool(section(header, AUX[0]) or '[include toolhead_auxiliary.cfg]' in header)
     if variant == 'standard' and not is_auxiliary(previous) and not experimental:
         return
-    if variant == 'toolhead' and previous != SINGLE_HEATER:
+    if variant == 'toolhead':
         auxiliary = home / 'printer_data/config/toolhead_auxiliary.cfg'
         content = auxiliary.read_text(encoding='utf-8-sig') if auxiliary.is_file() else header
         if (heater_pin(content) or '').lstrip('!^~') in ('PC5', 'PA7'):
-            raise ValueError('Auxiliary heater pin conflicts with the dual nozzle. Select the matching heater profile.')
+            raise ValueError('Auxiliary heater pin conflicts with the dual nozzle. Check hardware before installation.')
     if is_auxiliary(variant):
         variant = 'toolhead'
     if screen_upgrade_pending is None:

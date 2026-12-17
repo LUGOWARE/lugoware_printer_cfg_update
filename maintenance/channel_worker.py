@@ -74,8 +74,7 @@ def apply_config(repo, home, backup):
     header_template = header_path.read_text(encoding='utf-8-sig') if header_path and header_path.is_file() else None
     variant_changes = variant_plan(home, variant, Path(__file__).with_name('toolhead_variant'),
                                    base_override=base, screen_override=screen, auxiliary_override=auxiliary_config,
-                                   header_template=header_template, single_auxiliary_override=(
-                                       auxiliary_path is not None and auxiliary_path.name == 'toolhead_auxiliary_single.cfg'))
+                                   header_template=header_template)
     previous = {name: (target / name).read_bytes() for name in changes}
     for name, content in previous.items():
         (backup / name).write_bytes(content)
@@ -137,9 +136,7 @@ def sync_latest_config(home, branch, backup):
         (snapshot / name).write_bytes(data)
     if is_auxiliary(selected_variant(home)):
         names = ('printer_base_toolhead.cfg', 'KlipperScreen_toolhead.conf', 'toolhead_auxiliary.cfg',
-                 'printer_header_toolhead.cfg', 'printer_base_toolhead_single.cfg',
-                 'KlipperScreen_toolhead_single.conf', 'toolhead_auxiliary_single.cfg',
-                 'printer_header_toolhead_single.cfg')
+                 'printer_header_toolhead.cfg')
         available = set(output('ls-tree', '--name-only', commit, '--', *names).splitlines())
         for name in names:
             if name in available:

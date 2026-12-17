@@ -145,7 +145,7 @@ def configure_header(panel):
         try:
             import json
             profile = json.loads((Path.home()/'.local/share/lugoware/variant.json').read_text())
-            panel._d3_header_boot_aux = profile.get('variant') in ('toolhead', 'toolhead_single')
+            panel._d3_header_boot_aux = profile.get('variant') == 'toolhead'
             cache = json.loads((Path.home()/'.cache/KlipperScreen/design3-header.json').read_text())
             widths = cache.get('widths', [])
             if (cache.get('screen_width') == panel._screen.width and len(widths) == 2

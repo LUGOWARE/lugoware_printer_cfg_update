@@ -48,7 +48,7 @@ class RollbackTests(unittest.TestCase):
 
     def test_system_interruption_and_activation_rollback(self):
         self.assertIn('export LUGOWARE_SYSTEM_ONLY=1', (ROOT/'install.sh').read_text(encoding='utf-8'))
-        for profile in ('toolhead_single', 'toolhead'):
+        for profile in ('toolhead',):
             self.marker.write_text(json.dumps({'variant': profile}))
             for old_include in ('', '[include toolhead_auxiliary.cfg]\n'):
                 with self.subTest(profile=profile, old_include=old_include):
@@ -135,5 +135,5 @@ class RollbackTests(unittest.TestCase):
         (self.cfg / 'printer_base.cfg').write_bytes(b'[temperature_toolhead_sensor toolhead_sensor]\n')
         self.header.write_bytes(b'[include toolhead_*.cfg]\n' + self.old.encode())
         original = self.header.read_bytes()
-        repair_rollback_source(self.home, 'toolhead_single', self.home/'original')
+        repair_rollback_source(self.home, 'toolhead', self.home/'original')
         self.assertEqual(original, self.header.read_bytes())

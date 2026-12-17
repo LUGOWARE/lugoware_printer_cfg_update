@@ -16,7 +16,7 @@ class Tests(unittest.TestCase):
   g=N(register_command=lambda *a, **kw:None,respond_info=lambda *a:None,run_script=self.commands.append)
   reactor=N(monotonic=lambda:self.now,register_callback=self.callbacks.append)
   source=N(printer=p,gcode=g,reactor=reactor,get_status=lambda t:{'state':self.state},last=1.,
-           sync_manual_preheat=True, single_nozzle_heater=False, begin_link_check=Mock())
+           sync_manual_preheat=True, begin_link_check=Mock())
   class Heater:
    target_temp=0.;last_pwm_value=0.;control=None;max_power=1.;min_pwm_change=.05
    def set_temp(h,v):h.target_temp=v
@@ -275,18 +275,6 @@ class Tests(unittest.TestCase):
   self.assertEqual(retry_times, [11., 12.])
   self.assertEqual(self.now, 13.)
   self.a.pause_at_dock.assert_called_once()
-
- def test_single_nozzle_does_not_delay_prime_after_redock(self):
-  self.a.source.single_nozzle_heater = True
-  self.a.source.prime_timeout = 60.
-  self.a.source.prime_temperature_margin = 5.
-  self.a.source.get_status = lambda now: {'state': 'connected', 'temperature': 196.}
-  self.a.dock_stage = 'preheat'
-  self.a.dock_restored_nozzle = 200.
-  self.cancel.stop_wait = lambda: False
-  self.a.source.reactor.pause = Mock(side_effect=AssertionError('Nozzle added a prime delay'))
-  self.a.wait_for_prime(N(get_float=lambda key, default=None, **kwargs: 200. if key == "TARGET" else default, error=RuntimeError))
-  self.assertEqual(self.a.dock_stage, 'prime')
 
  def test_stall_turns_heaters_off_before_hold_without_retry(self):
   self.a.dock_stage = 'preheat'

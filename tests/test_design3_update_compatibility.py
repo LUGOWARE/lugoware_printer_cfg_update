@@ -58,11 +58,11 @@ class UpdateCompatibility(unittest.TestCase):
         gtk=SimpleNamespace(Align=SimpleNamespace(FILL=1,CENTER=2),PackType=SimpleNamespace(START=0,END=1),Label=type(MagicMock()))
         namespace={'Gtk':gtk,'Pango':SimpleNamespace(EllipsizeMode=SimpleNamespace(NONE=0))}
         exec(compile(ast.Module(body=[fn],type_ignores=[]),'header','exec'),namespace)
-        for profile in ('standard','toolhead','toolhead_single'):
+        for profile in ('standard','toolhead'):
             panel=SimpleNamespace(_printer=MagicMock(),titlebar=MagicMock(),titlelbl=MagicMock(),_d3_header_boot_aux=False,
                                   control={k:MagicMock() for k in ('item_box','time_box','time')},
                                   titlebar_labels={'heater_generic Toolhead':MagicMock()})
-            panel._printer.get_config_section.return_value={} if profile=='standard' else {'heater_pin':'PB7' if profile=='toolhead' else 'PA7'}
+            panel._printer.get_config_section.return_value={} if profile=='standard' else {'heater_pin':'PB7'}
             panel._printer.get_stat.return_value=300
             namespace['configure_header'](panel)
             if profile=='standard':

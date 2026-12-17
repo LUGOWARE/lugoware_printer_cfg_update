@@ -3,13 +3,6 @@ M5P installation profiles / M5P 설치 방식
 Installation order: select FLEX4 M/L/W, then select:
 1. Standard / 표준 버전 / 标准版
 2. Auxiliary (2 nozzle heaters, 1 toolhead heater) / 툴헤드 보조 (히터2,툴헤드1)
-3. Auxiliary (1 nozzle heater, 1 toolhead heater) / 툴헤드 보조 (히터1,툴헤드1)
-
-Option 3 uses PC5 for the nozzle and PA7 for the auxiliary heater. It uses the
-.50 reference PID and waits for the auxiliary toolhead to reach the slicer
-target before priming. Nozzle and auxiliary temperature protections remain in
-place. Existing option 2 installations keep their stored selection. A legacy
-auxiliary configuration using PC5 and PA7 is migrated to option 3 on update.
 
 Only M5P GitHub and Gitee distributions support this selection. M8P is unchanged.
 The model Git branches remain FLEX4_M, FLEX4_L, FLEX4_W. Hardware profiles are
