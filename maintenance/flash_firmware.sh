@@ -11,6 +11,10 @@ fi
 install -m 644 "$ASSET_DIR/../firmware/firmware.bin" "$KLIPPER_DIR/out/klipper.bin"
 FLASH_DEVICE=$(python3 "$ASSET_DIR/usb_identity.py" before "$1")
 test -c "$FLASH_DEVICE"
+if [[ ${LUGOWARE_SYSTEM_ONLY:-0} == 1 ]]; then
+    python3 "$ASSET_DIR/service_dfu.py" "$1" stm32g0b1xx
+    exit 0
+fi
 cd "$KLIPPER_DIR"
 # Same uploader as STM32 make flash, without its build dependencies replacing
 # the supplied image. M5P: STM32G0B1, USB, 8 KiB bootloader.

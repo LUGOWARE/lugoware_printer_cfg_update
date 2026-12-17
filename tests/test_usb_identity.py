@@ -35,8 +35,9 @@ class Identity(unittest.TestCase):
 
     def test_restricted_service_stops_before_dfu(self):
         with patch.dict(u.os.environ, {'LUGOWARE_SYSTEM_ONLY':'1'}):
-            with self.assertRaisesRegex(ValueError, 'SSH'):
-                self.plan()
+            with patch.object(u,'preflight',create=True,side_effect=ValueError('USB access')):
+                with self.assertRaisesRegex(ValueError, 'USB access'):
+                    self.plan()
             self.d.update(device=self.new,serial='LUGOLABS')
             self.assertEqual(self.plan('flash',ready=False)['action'],'keep')
 
@@ -173,6 +174,8 @@ class Identity(unittest.TestCase):
         file = self.root/'plan.json'
         for old, live, ready, system, expected in [
             ('12345','12345',True,False,'flash'),
+            ('12345','12345',True,True,'flash'),
+            ('LUGOLABS','12345',False,True,'flash'),
             ('LUGOLABS','LUGOLABS',True,True,'skip'),
             ('LUGOLABS','LUGOLABS',True,False,'skip'),
             ('LUGOLABS','12345',False,False,'flash'),
@@ -187,8 +190,8 @@ class Identity(unittest.TestCase):
                 def request(url):
                     return info if url=='/printer/info' else {'status':{'mcu':mcu}}
                 with patch.object(u,'devices',return_value=[device]),patch.object(Path,'home',return_value=self.root), \
-                     patch.dict(os.environ,{'LUGOWARE_SYSTEM_ONLY':'1' if system and not m8 else ''}), \
-                     patch.object(check_idle,'request',request):
+                     patch.dict(os.environ,{'LUGOWARE_SYSTEM_ONLY':'1' if system else ''}), \
+                     patch.object(u,'preflight',create=True), patch.object(check_idle,'request',request):
                     if m8:
                         import m8p_runtime
                         with patch.object(m8p_runtime,'request',request):
@@ -213,3 +216,13 @@ class Identity(unittest.TestCase):
                             runpy.run_path(str(repo/'maintenance/wait_ready.py'),run_name='__main__')
                     u.check_port(p, True)
                     self.assertEqual(current.read_text(),self.body.replace(self.old,device['device']))
+
+    def test_factory_only_service(self):
+        with patch.dict(u.os.environ, {'LUGOWARE_SYSTEM_ONLY':'1'}), patch.object(u,'preflight',create=True) as pre:
+            self.assertEqual(self.plan()['action'],'flash')
+            pre.assert_called_once()
+            self.d.update(device=self.new,serial='LUGOLABS')
+            self.cfg.write_text(self.body.replace(self.old,self.new))
+            self.assertEqual(self.plan()['action'],'skip')
+            self.assertEqual(self.plan('flash')['action'],'keep')
+            pre.assert_called_once()

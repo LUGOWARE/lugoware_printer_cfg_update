@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import tempfile
+from service_dfu import preflight
 import time
 
 PRIMARY = re.compile(r'(?ms)^\[mcu\][^\n]*\n(.*?)(?=^\[|\Z)')
@@ -85,9 +86,12 @@ def plan(config, chip, action, ready):
     if action == 'flash' and board['serial'] not in KNOWN:
         raise ValueError('Custom USB identity; manual board verification required')
     if action == 'flash' and os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1':
-        # The system worker cannot run privileged dfu-util. Never enter DFU first.
-        raise ValueError('MCU USB %s requires SSH install.sh before system update; '
-                         '自动更新无法刷写主板，请先通过 SSH 运行 install.sh' % board['serial'])
+        if board['serial']=='12345':
+            preflight(board)
+        elif ready:
+            action = 'keep'
+        else:
+            raise ValueError('Cannot safely reflash an existing board from the system updater')
     target = address(chip, 'LUGOLABS') if action == 'flash' or not same else current
     if current != target and (config/'printer.cfg').is_symlink():
         raise ValueError('Cannot safely migrate a linked printer.cfg')
@@ -155,6 +159,10 @@ if __name__ == '__main__':
         if configured(config) != p['current']:
             raise ValueError('MCU configuration changed before flash')
         check_port(p)
+        if mode=='prestop' and p['action']=='flash' and os.environ.get('LUGOWARE_SYSTEM_ONLY')=='1':
+            preflight(p)
+            from check_idle import main
+            main()
         if mode=='before':
             print(p['device'])
     elif mode == 'finish':
