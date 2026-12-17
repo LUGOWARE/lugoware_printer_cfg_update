@@ -83,7 +83,8 @@
     "Bed": "Bed",
     "Nozzle block": "Nozzle block",
     "Hotend temperature": "Hotend temperature",
-    "Nozzle block temperature": "Nozzle block temperature"
+    "Nozzle block temperature": "Nozzle block temperature",
+    "Park all tools before pressing Resume": "Park all tools before pressing Resume"
   },
   "ko": {
     "Park and Resume": "파킹 후 재개",
@@ -288,7 +289,8 @@
     "Hotend": "핫엔드",
     "Nozzle block": "노즐 블럭",
     "Hotend temperature": "핫엔드 온도",
-    "Nozzle block temperature": "노즐 블럭 온도"
+    "Nozzle block temperature": "노즐 블럭 온도",
+    "Park all tools before pressing Resume": "모든 툴을 거치한 뒤 재개를 누르세요"
   },
   "jp": {
     "Park and Resume": "格納して再開",
@@ -484,7 +486,8 @@
     "Bed": "ベッド",
     "Nozzle block": "ノズルブロック",
     "Hotend temperature": "ホットエンド温度",
-    "Nozzle block temperature": "ノズルブロック温度"
+    "Nozzle block temperature": "ノズルブロック温度",
+    "Park all tools before pressing Resume": "すべてのツールを格納してから再開してください"
   },
   "zh_CN": {
     "Park and Resume": "归位并继续",
@@ -680,7 +683,8 @@
     "Bed": "热床",
     "Nozzle block": "喷嘴加热块",
     "Hotend temperature": "热端温度",
-    "Nozzle block temperature": "喷嘴加热块温度"
+    "Nozzle block temperature": "喷嘴加热块温度",
+    "Park all tools before pressing Resume": "请将所有工具头归位后再按继续"
   },
   "zh_TW": {
     "Park and Resume": "歸位並繼續",
@@ -731,7 +735,8 @@
     "Reading G-code": "正在讀取G-code",
     "Home screen": "首頁",
     "Screen notifications": "通知",
-    "Stop": "停止"
+    "Stop": "停止",
+    "Park all tools before pressing Resume": "請將所有工具頭歸位後再按繼續"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -1025,7 +1030,8 @@
     "Bed": "Cama",
     "Nozzle block": "Bloque de boquilla",
     "Hotend temperature": "Temperatura del hotend",
-    "Nozzle block temperature": "Temperatura del bloque"
+    "Nozzle block temperature": "Temperatura del bloque",
+    "Park all tools before pressing Resume": "Estaciona todas las herramientas antes de reanudar"
   },
   "it": {
     "Adjust": "Regola",
@@ -2204,6 +2210,7 @@
     "Stop": "Stopp"
   },
   "ja": {
-    "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。"
+    "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
+    "Park all tools before pressing Resume": "すべてのツールを格納してから再開してください"
   }
 }

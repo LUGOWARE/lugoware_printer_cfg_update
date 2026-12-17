@@ -10,17 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.27",
+    "version": "1.3.28",
     "date": "2026/12/17",
     "notes": {
       "ko": [
-        "SSH 설치 시 USB 접근 권한과 펌웨어 기록 도구를 확인하고 누락된 항목을 복구합니다."
+        "재개 버튼을 누르면 일시정지 및 취소 상태를 다시 확인합니다.",
+        "보조 툴헤드에서 파킹 확인이 실패해도 복구 기록이 유효하면 모든 툴을 거치하고 화면에서 재개를 눌러 툴 교체와 출력을 이어갈 수 있습니다."
       ],
       "en": [
-        "SSH installation checks USB permissions and restores missing firmware flashing tools and access rules."
+        "Resume checks the current pause and cancellation status before continuing.",
+        "On auxiliary toolhead systems, if parking verification fails and the recovery record is valid, park all tools and tap Resume on the printer to finish the tool change and continue printing."
       ],
       "zh_CN": [
-        "SSH 安装时检查 USB 权限，补齐缺失的固件刷写工具和访问规则。"
+        "点击继续时会重新检查暂停和取消状态。",
+        "使用辅助工具头时，若停放确认失败且恢复记录有效，将所有工具头归位后，在打印机屏幕上点击继续即可完成换头并恢复打印。"
       ]
     }
   }

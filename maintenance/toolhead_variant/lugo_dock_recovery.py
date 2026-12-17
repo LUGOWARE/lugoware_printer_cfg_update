@@ -20,6 +20,7 @@ class DockRecovery:
         self.gcode = fast.gcode
         self.reactor = fast.reactor
         self.outer_command = None
+        self.park_target = None
         self.candidate = None
         self.record = None
         self.recovering = False
@@ -31,6 +32,11 @@ class DockRecovery:
     def before_line(self, line, command, depth):
         if depth == 1:
             self.outer_command = command if command in FILE_COMMANDS and self.fast.sd.is_cmd_from_sd() else None
+            self.park_target = None
+            if self.outer_command == 'CHANGE_TOOL':
+                target = re.findall(r'(?i)(?:^|\s)NEXT_TOOL=([0-3])(?=\s|$)', line)
+                if len(target) == 1:
+                    self.park_target = int(target[0])
             if self.outer_command:
                 self.record = None
         if not self.outer_command:
@@ -73,6 +79,81 @@ class DockRecovery:
                        'position': position, 'recovery_z': recovery_z, 'route': settings, 'returned': returned,
                        'continuation': [], 'sealed': False}
 
+    def begin_park_hold(self, slot, pause_slot):
+        # Only the final M400 barrier of a normal pause or an SD tool change.
+        # Never replay the retract or rack travel.
+        sd = self.fast.sd
+        ordinary = pause_slot == slot and not sd.is_cmd_from_sd() and not sd.is_active()
+        target = slot if ordinary else self.park_target
+        if self.recovering or slot not in range(4) or sd.current_file is None:
+            return
+        if not ordinary and (target is None or slot == target
+                or self.fast.command_depth != 4 or self.outer_command != 'CHANGE_TOOL'
+                or not sd.is_cmd_from_sd()):
+            return
+        now = self.reactor.monotonic()
+        def status(name):
+            return self.printer.lookup_object(name).get_status(now)
+        park = status('gcode_macro _TOOL_RETRY_PARK_XY_T%d' % (slot + 1))['park_exit']
+        route = status('gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (target + 1))
+        settings = status('configfile')['settings']
+        position = tuple(status('toolhead')['position'][:3])
+        move = status('gcode_move')
+        states = self.printer.lookup_object('gcode_move').saved_states
+        if (len(park) != 4 or abs(position[0] - park[-1][0]) > .1
+                or abs(position[1] - park[1][0]) > .1
+                or position[0] > route['retry_exit'][2] + .1
+                or settings.get('homing_override', {}).get('axes') != 'z'
+                or not settings['stepper_x']['position_min'] <= 0 <= settings['stepper_x']['position_max']):
+            return
+        pause_context = {}
+        if ordinary:
+            pause_context = {k: deepcopy(status(k)) for k in (
+                'gcode_macro PRINT_STATE', 'gcode_macro CHANGE_TOOL_STATE')}
+            if pause_context['gcode_macro PRINT_STATE']['extruder_target'] <= 0:
+                return
+        keys = ('PAUSE_STATE',) if ordinary else ('S_PARK_CUR', 'PAUSE_STATE')
+        self.sequence += 1
+        self.record = dict(kind='pause_park' if ordinary else 'park', slot=slot, target=target,
+                           id=self.sequence, file=sd.current_file, pause_context=pause_context,
+                           offset=sd.file_position if ordinary else sd.get_file_position(), depth=4,
+                           position=position, route=route, parked_clear=True,
+                           recovery_z=(move['position'][2], move['gcode_position'][2]),
+                           states=deepcopy({k: states[k] for k in keys}),
+                           continuation=[], sealed=ordinary)
+
+    def split_park_tail(self, record):
+        frames = [[s.strip() for s in frame.splitlines() if s.strip() and not s.lstrip().startswith(';')]
+                  for frame in record['continuation']]
+        if (len(frames) != 3 or frames[0] != [
+                'SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked VALUE=1',
+                'FAST_CANCEL_PHASE PHASE=empty TOOL=%d' % record['slot']]
+                or frames[1] != ['RESTORE_GCODE_STATE NAME=S_PARK_CUR']):
+            return False
+        tail = frames[2]
+        docks = [i for i, line in enumerate(tail) if DOCK.match(line)]
+        if (len(docks) != 1 or not tail[docks[0]].startswith(
+                'DOCK_TOOL_%d EXTRUDER_TEMP=' % record['target'])
+                or tail[:1] != ['SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=changing VALUE=0']
+                or docks[0] == len(tail) - 1):
+            return False
+        i = docks[0]
+        record.update(prefix='\n'.join(frames[0] + frames[1] + tail[:i]), dock=tail[i],
+                      continuation=['\n'.join(tail[i+1:])])
+        return True
+
+    def check_park_state(self, gcmd, record):
+        tool = self.printer.lookup_object('gcode_macro TOOL_STATE').get_status(self.reactor.monotonic())
+        states = self.printer.lookup_object('gcode_move').saved_states
+        now = self.reactor.monotonic()
+        if (not self.printer.lookup_object('pause_resume').sd_paused
+                or tool['active_tool'] != record['slot'] or tool['is_parked']
+                or tool['changing'] != int(record['kind'] == 'park')
+                or any(self.printer.lookup_object(k).get_status(now) != v
+                       for k, v in record['pause_context'].items())
+                or any(states.get(k) != v for k, v in record['states'].items())):
+            raise gcmd.error('Paused tool change state changed. Print remains paused.')
+
     def begin_print_hold(self, slot, targets):
         sd = self.fast.sd
         pause = self.printer.lookup_object('pause_resume')
@@ -107,12 +188,14 @@ class DockRecovery:
     def end_frame(self):
         record = self.record
         if record and not record['sealed']:
-            if self.fast.phase == 'dock_sensor_hold' and self.fast.dock_abort:
+            if (self.fast.phase == 'dock_sensor_hold' and self.fast.dock_abort
+                    and (record.get('kind') != 'park' or self.split_park_tail(record))):
                 record['sealed'] = True
             else:
                 self.record = None
         self.candidate = None
         self.outer_command = None
+        self.park_target = None
 
     def available(self):
         record = self.record
@@ -301,6 +384,19 @@ class DockRecovery:
         if not self.available() or gcmd.get_int('CONFIRMED', 0) != self.record['id']:
             raise gcmd.error('No recoverable dock pause. Confirm the tool is parked before retrying.')
         record = self.record
+        service = self.printer.lookup_object('paused_tool_service', None)
+        if service and service.get_status(self.reactor.monotonic())['blocks_resume']:
+            raise gcmd.error('Park the service tool before resuming.')
+        if record.get('kind') in ('park', 'pause_park'):
+            self.check_park_state(gcmd, record)
+            if gcmd.get_int('PARK_ATTACHED', 0):
+                raise gcmd.error('Park all tools manually before resuming this tool change.')
+            self.require_safe(gcmd, record, at_dock=True)
+            adapter = self.fast.toolhead_adapter
+            adapter.source.begin_link_check()
+            if not adapter.wait_dock_link(self.fast, 'disconnected', self.reactor.monotonic() + 2.):
+                raise gcmd.error('Empty carriage could not be verified. Print remains paused.')
+            self.check_park_state(gcmd, record)
         if gcmd.get_int('PARK_ATTACHED', 0) == 1:
             if record.get('kind') == 'print':
                 if not self.park_print_hold(gcmd):
@@ -312,6 +408,24 @@ class DockRecovery:
         already_clear = self.require_safe(gcmd, record, at_dock=True)
         fast = self.fast
         run = self.gcode.run_script_from_command
+        if record.get('kind') == 'pause_park':
+            # The original PAUSE_STATE points to the part, not the rack.
+            # Let the normal RESUME macro perform its own XY home and reheat.
+            self.record = None
+            try:
+                run('SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked VALUE=1\n'
+                    'FAST_CANCEL_PHASE PHASE=empty TOOL=%d' % record['slot'])
+                self.require_hold(gcmd, record)
+                if fast.phase != 'empty' or fast.dock_abort:
+                    raise gcmd.error('Parking did not complete.')
+                run('RESUME')
+            except Exception:
+                if not (fast.requested or fast.cleaning or self.printer.is_shutdown()):
+                    fast.phase, fast.critical = 'dock_sensor_hold', True
+                    for heater in self.heaters():
+                        heater.set_temp(0.)
+                raise
+            return
         temps = self.printer.lookup_object('lugo_tool_temperature')
         self.recovering = True
         temps.depth += 1
@@ -329,11 +443,26 @@ class DockRecovery:
             self.require_safe(gcmd, record, at_dock=False)
             run('RESTORE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY MOVE=0')
             started_dock = True
+            if record.get('kind') == 'park':
+                self.check_park_state(gcmd, record)
+                self.require_safe(gcmd, record, at_dock=False)
+                run(record['prefix'])
+                if fast.dock_abort or fast.requested or self.printer.is_shutdown():
+                    return
+                if fast.phase != 'empty':
+                    raise gcmd.error('Parking did not complete.')
+                self.require_hold(gcmd, record)
+                if self.printer.lookup_object('toolhead_auxiliary').get_status(
+                        self.reactor.monotonic())['state'] != 'disconnected':
+                    raise gcmd.error('Check the empty carriage before docking.')
+                record.update(kind='park_dock', slot=record['target'], parked_clear=False)
             run(record['dock'])
             if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                 return
             if fast.phase != 'docked' or fast.slot != record['slot']:
                 raise gcmd.error('The tool did not finish docking.')
+            if record.get('kind') == 'park_dock':
+                self.require_redocked(gcmd, record)
             for script in record['continuation']:
                 run(script)
                 if fast.dock_abort or fast.requested or self.printer.is_shutdown():
@@ -343,6 +472,8 @@ class DockRecovery:
                 return
             # Resume the SD file after the interrupted command without moving
             # back to the original pause point, which is inside the dock.
+            if record.get('kind') == 'park_dock':
+                self.require_redocked(gcmd, record)
             run('SAVE_GCODE_STATE NAME=PAUSE_STATE\nBASE_RESUME')
         except Exception:
             if started_dock:

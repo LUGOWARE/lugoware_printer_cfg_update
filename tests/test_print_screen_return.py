@@ -71,5 +71,15 @@ class PrintScreenTests(unittest.TestCase):
         reply({'phase': 'dock_sensor_hold', 'dock_recovery_ready': False, 'dock_recovery_id': 5})
         screen.show_popup_message.assert_called_once()
         screen._send_action.assert_not_called()
+        held = {'phase': 'dock_sensor_hold', 'dock_recovery_ready': True, 'dock_recovery_id': 8}
+        for condition in ('checking', 'stale', 'invalid', 'short_circuit', 'disconnected'):
+            callback({'result': {'status': {'pause_resume': {'is_paused': True},
+                      'fast_cancel': held, 'filament_switch_sensor toolhead_sensor':
+                      {'state': condition, 'filament_detected': False}}}}, method, params, widget)
+        screen._send_action.assert_called_once_with('button', 'printer.gcode.script',
+            {'script': 'TOOLHEAD_RESUME_DOCK CONFIRMED=8'})
+        screen._send_action.reset_mock()
+        reply({'phase': 'docked', 'requested': True})
+        screen._send_action.assert_not_called()
         reply({'phase': 'docked'})
         screen._send_action.assert_called_once_with('button', 'printer.print.resume', {})

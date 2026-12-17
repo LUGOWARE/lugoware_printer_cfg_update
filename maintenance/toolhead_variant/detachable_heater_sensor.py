@@ -181,7 +181,8 @@ class DetachableHeaterSensor:
         if fast.requested or self.printer.is_shutdown():
             fast.dock_abort = True
             return
-        self.hold_dock(gcmd, fast, 'Toolhead position or connection uncertain; print paused')
+        self.hold_dock(gcmd, fast, 'Toolhead position or connection uncertain; print paused',
+                       park_check=True)
 
     def check_dock_before_heat(self, gcmd):
         fast = self.printer.lookup_object('fast_cancel')
@@ -230,7 +231,8 @@ class DetachableHeaterSensor:
             return
         self.pause_at_dock(gcmd, fast, 'Toolhead sensor check failed; print paused')
 
-    def hold_dock(self, gcmd, fast, message, replay=False, print_fault=None, returned=False):
+    def hold_dock(self, gcmd, fast, message, replay=False, print_fault=None, returned=False,
+                  park_check=False):
         self.dock_stage = None
         self.dock_pending = False
         self.dock_exit = None
@@ -246,6 +248,12 @@ class DetachableHeaterSensor:
         fast.message = message
         try:
             self.printer.lookup_object('pause_resume').cmd_PAUSE(gcmd)
+            if park_check:
+                try:
+                    fast.dock_recovery.begin_park_hold(fast.slot, getattr(self, 'pause_slot', None))
+                except Exception:
+                    fast.dock_recovery.record = None
+                    logging.exception('Could not capture interrupted parking. Print remains paused.')
             if print_fault is not None:
                 fast.dock_recovery.begin_print_hold(*print_fault)
                 try:
@@ -691,11 +699,14 @@ class DetachableHeaterSensor:
         if not self.printer.lookup_object('pause_resume').is_paused or fast.requested or fast.cleaning:
             raise gcmd.error('The printer must be paused before parking.')
         slot = gcmd.get_int('TOOL', minval=0, maxval=3)
+        self.pause_slot = slot
         try:
             self.source.gcode.run_script_from_command('PARK_TOOL_%d' % slot)
         except self.source.gcode.error:
             # The following pause-return macro checks the actual pose and heater state.
             logging.exception('Pause parking failed; checking the return path')
+        finally:
+            self.pause_slot = None
 
     def fault_return(self, gcmd):
         fast = self.printer.lookup_object('fast_cancel')

@@ -631,27 +631,38 @@ class Panel(ScreenPanel):
             dialog.present()
             return
         sent = self._screen._ws.send_method(
-            "printer.objects.query", {"objects": {"fast_cancel": None, "pause_resume": ["is_paused"]}},
+            "printer.objects.query", {"objects": {"fast_cancel": None, "pause_resume": ["is_paused"],
+                                                "filament_switch_sensor toolhead_sensor": None}},
             self._resume_status, widget)
         if sent is False:
             self._screen.show_popup_message(_("Unable to connect to Moonraker"))
 
     def _resume_status(self, response, _method, _params, widget):
         status = response.get("result", {}).get("status", {})
-        if not status:
+        if not isinstance(status.get("fast_cancel"), dict) or "is_paused" not in status.get("pause_resume", {}):
             self._screen.show_popup_message(_("Unable to confirm printer state"))
             return
         if not status.get("pause_resume", {}).get("is_paused"):
             return
         cancel = status.get("fast_cancel") or {}
+        if cancel.get("requested") or cancel.get("cleaning"):
+            return
         if cancel.get("phase") == "dock_sensor_hold":
             dialog = getattr(self, "_resume_dock_dialog", None)
             if dialog is not None and dialog in self._screen.dialogs:
                 dialog.present()
                 return
             recovery_id = cancel.get("dock_recovery_id")
-            if not cancel.get("dock_recovery_ready") or not isinstance(recovery_id, int) or recovery_id <= 0:
+            if not cancel.get("dock_recovery_ready") or type(recovery_id) is not int or recovery_id <= 0:
                 self._screen.show_popup_message(_("Dock recovery is unavailable. Inspect the tool and cancel the held print."))
+                return
+            sensor = status.get("filament_switch_sensor toolhead_sensor") or {}
+            if sensor.get("state") == "disconnected" and sensor.get("filament_detected") is False:
+                self._screen._send_action(widget, "printer.gcode.script", {
+                    "script": f"TOOLHEAD_RESUME_DOCK CONFIRMED={recovery_id:d}"})
+                return
+            if sensor and sensor.get("state") != "connected":
+                self._screen.show_popup_message(_("Unable to confirm printer state"))
                 return
             slot = cancel.get("tool", -1) + 1
             label = Gtk.Label(hexpand=True, vexpand=True, wrap=True)
@@ -1070,7 +1081,10 @@ class Panel(ScreenPanel):
             self._screen.set_panel_title(_("Cancelled"))
             self._add_timeout(self._config.get_main_config().getint("job_cancelled_timeout", 0))
         elif state == "paused":
-            self._screen.set_panel_title(_("Paused"))
+            if cancel.get("phase") == "dock_sensor_hold" and cancel.get("dock_recovery_ready"):
+                self._screen.set_panel_title(_("Park all tools before pressing Resume"))
+            else:
+                self._screen.set_panel_title(_("Paused"))
         elif state == "standby":
             self._screen.set_panel_title(_("Standby"))
         from ks_includes.lugo_i18n import translate_text

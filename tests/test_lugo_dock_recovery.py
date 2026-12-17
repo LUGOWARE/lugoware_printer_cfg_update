@@ -102,6 +102,140 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertTrue(self.rec.available())
         self.trace.clear()
 
+    def paused_park(self, old=3, target=1, exit_x=334., corrupt=False):
+        from detachable_heater_sensor import DetachableHeaterSensor
+        self.pause.sd_paused = True
+        self.pause.cmd_PAUSE = lambda cmd: None
+        self.pose[:3] = [exit_x, 28., 96.485]
+        self.tool = dict(active_tool=old, changing=1, is_parked=0)
+        mover = self.printer.lookup_object('gcode_move')
+        mover.saved_states.update(S_PARK_CUR={'last_position': self.pose.copy()},
+                                  PAUSE_STATE={'last_position': self.pose.copy()})
+        route = dict(park_exit=((373.,3000),(28.,3000),(362.,5000),(exit_x,10000)))
+        objects = {'fast_cancel': self.fast, 'gcode_macro TOOL_STATE': NS(get_status=lambda t: self.tool),
+                   'gcode_macro _TOOL_RETRY_PARK_XY_T%d' % (old+1): NS(get_status=lambda t: route),
+                   'gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (target+1): NS(get_status=lambda t: self.route)}
+        lookup = self.printer.lookup_object
+        self.printer.lookup_object = lambda key, default=None: objects.get(key, lookup(key, default))
+        adapter = DetachableHeaterSensor.__new__(DetachableHeaterSensor)
+        adapter.printer = self.printer
+        adapter.heater = NS(set_temp=lambda t: None)
+        self.heater.set_temp = lambda t: None
+        adapter.source = NS(begin_link_check=lambda: None, reactor=self.fast.reactor)
+        adapter.wait_dock_link = lambda *args: False
+        adapter.show_tool_fault = lambda *args: None
+        self.fast.toolhead_adapter = adapter
+        def process(commands, ack):
+            for line in commands:
+                self.trace.append(line)
+                if line == 'YES':
+                    self.rec.resume(self.command)
+                elif line.startswith('CHANGE_TOOL '):
+                    self.fast.process_commands(['PARK_CURRENT NEXT_TEMP=250',
+                        'SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=changing VALUE=0',
+                        'DOCK_TOOL_%d EXTRUDER_TEMP=250' % (0 if corrupt else target), 'RETURN_TO_PART'])
+                elif line.startswith('PARK_CURRENT '):
+                    self.fast.process_commands(['PARK_TOOL_%d NEXT_TEMP=250' % old,
+                                                'RESTORE_GCODE_STATE NAME=S_PARK_CUR'])
+                elif line.startswith('PARK_TOOL_'):
+                    self.fast.phase, self.fast.slot = 'parking', old
+                    self.fast.process_commands(['M400','TOOLHEAD_CHECK_PARKED',
+                        'SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked VALUE=1',
+                        'FAST_CANCEL_PHASE PHASE=empty TOOL=%d' % old])
+                elif line == 'TOOLHEAD_CHECK_PARKED':
+                    adapter.check_park_complete(self.command)
+                elif line.startswith('FAST_CANCEL_PHASE'):
+                    self.fast.phase = 'empty'
+                elif line.startswith('DOCK_TOOL_'):
+                    self.fast.phase, self.fast.slot = 'docked', target
+                    self.tool.update(active_tool=target, changing=0)
+                    self.sensor = 'connected'
+                    if self.fail_again:
+                        self.rec.begin_hold(target)
+                        self.fast.phase, self.fast.dock_abort = 'dock_sensor_hold', True
+        self.fast.process = process
+        self.execute('CHANGE_TOOL NEXT_TOOL=%d TEMP=250' % target)
+        adapter.wait_dock_link = lambda fast, expected, deadline: self.sensor == expected
+        self.assertNotIn('RETURN_TO_PART', self.trace)
+        self.from_sd = False
+        self.sd.file_position = 20
+        self.trace.clear()
+
+    def test_park_failure_resumes_only_unfinished_toolchange(self):
+        for old in range(4):
+            for target in range(4):
+                if old == target:
+                    continue
+                with self.subTest(old=old, target=target):
+                    self.setUp()
+                    self.paused_park(old, target, 334. if old == 3 else 224.)
+                    self.assertTrue(self.rec.available())
+                    self.rec.resume(self.command)
+                    dock = 'DOCK_TOOL_%d EXTRUDER_TEMP=250' % target
+                    self.assertLess(self.trace.index('G28 X Y'), self.trace.index(dock))
+                    self.assertLess(self.trace.index(dock), self.trace.index('RETURN_TO_PART'))
+                    self.assertEqual(self.trace.count('BASE_RESUME'), 1)
+                    self.assertFalse(any(s.startswith('PARK_') for s in self.trace))
+                    with self.assertRaises(ValueError):
+                        self.rec.resume(self.command)
+
+    def test_park_hold_blocks_stale_or_unsafe_resume(self):
+        for fault in ('file','position','heater','sensor','cancel','slot','state','corrupt','sd'):
+            with self.subTest(fault=fault):
+                self.setUp()
+                self.paused_park(corrupt=fault == 'corrupt')
+                if fault == 'file': self.sd.current_file = object()
+                if fault == 'position': self.pose[2] += 1
+                if fault == 'heater': self.heater.last_pwm_value = .1
+                if fault == 'sensor': self.sensor = 'checking'
+                if fault == 'cancel': self.fast.requested = True
+                if fault == 'slot': self.tool['active_tool'] = 0
+                if fault == 'state': self.printer.lookup_object('gcode_move').saved_states.clear()
+                if fault == 'sd': self.pause.sd_paused = False
+                with self.assertRaises(ValueError):
+                    self.rec.resume(self.command)
+                self.assertFalse(self.trace)
+
+    def test_manual_pause_failed_park_preserves_original_pause_state(self):
+        self.paused_park()
+        adapter = self.fast.toolhead_adapter
+        self.fast.slot, self.fast.phase = 3, 'parking'
+        self.rec.record = None
+        self.tool['changing'] = 0
+        self.printer.lookup_object('gcode_move').saved_states.pop('S_PARK_CUR')
+        lookup = self.printer.lookup_object
+        extra = {'gcode_macro PRINT_STATE': NS(get_status=lambda t: dict(extruder_target=220)),
+                 'gcode_macro _TOOL_RETRY_DOCK_XY_T4': NS(get_status=lambda t: self.route),
+                 'gcode_macro CHANGE_TOOL_STATE': NS(get_status=lambda t: dict(last_z=91.485))}
+        self.printer.lookup_object = lambda k, default=None: extra.get(k, lookup(k, default))
+        adapter.source.gcode = self.gcode
+        adapter.wait_dock_link = lambda *args: False
+        cmd = NS(get_int=lambda *a, **kw: 3)
+        adapter.pause_park(cmd)
+        adapter.wait_dock_link = lambda *args: True
+        self.assertTrue(self.rec.available())
+        self.command.get_int = lambda k, default: self.rec.sequence if k == 'CONFIRMED' else default
+        self.trace.clear()
+        self.rec.resume(self.command)
+        self.assertEqual(self.trace[-1], 'RESUME')
+        self.assertNotIn('BASE_RESUME', self.trace)
+
+    def test_fresh_carriage_check_can_veto_resume(self):
+        self.paused_park()
+        self.fast.toolhead_adapter.wait_dock_link = lambda *args: False
+        with self.assertRaises(ValueError):
+            self.rec.resume(self.command)
+        self.assertFalse(self.trace)
+
+    def test_park_then_failed_dock_never_returns_to_print(self):
+        self.paused_park()
+        self.fail_again = True
+        self.execute('YES')
+        self.assertNotIn('BASE_RESUME', self.trace)
+        self.assertNotIn('RETURN_TO_PART', self.trace)
+        self.assertTrue(self.rec.available())
+        self.assertEqual(self.rec.record['slot'], 1)
+
     def test_print_retry_reuses_clearance_and_restores_original_z(self):
         from unittest.mock import Mock
 
