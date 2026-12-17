@@ -74,16 +74,83 @@ def merge(existing, template):
     return preserve_menu_choices(existing, body + marker + saved)
 
 
-def install(template, target, backup):
-    previous = target.read_text(encoding='utf-8') if target.exists() else ''
+def read_existing(target):
+    """Return normalized text and whether the original bytes need repair."""
+    raw = target.read_bytes()
+    if raw.startswith((b'\xff\xfe', b'\xfe\xff')):
+        text = raw.decode('utf-16')
+    else:
+        # Keep invalid bytes detectable until their owning section is known.
+        text = raw.decode('utf-8-sig', errors='surrogateescape')
+    if '\x00' in text:
+        raise ValueError('Binary KlipperScreen.conf: check the original before updating')
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+    invalid = re.compile(r'[\udc80-\udcff\ufffd]')
+    body, marker, saved = text.partition(SAVED)
+    kept = []
+    for block in re.split(r'(?m)(?=^\[)', body):
+        header = block.partition('\n')[0]
+        managed = header.startswith(('[menu ', '[preheat '))
+        block = ''.join(line for line in block.splitlines(keepends=True)
+                        if not (line.lstrip().startswith(('#', ';')) and invalid.search(line)))
+        if managed and (']' not in header or invalid.search(block)):
+            # Never copy damaged menu commands into the rebuilt configuration.
+            continue
+        kept.append(block)
+    kept.append(marker)
+    section = None
+    for line in saved.splitlines(keepends=True):
+        option = line[3:].strip() if line.startswith('#~#') else ''
+        if option.startswith('['):
+            section = option
+        if (section == '[main]' and re.match(r'language\s*[:=]', option)
+                and invalid.search(option)):
+            # An unreadable UI language can safely fall back to the main setting.
+            continue
+        kept.append(line)
+    clean = ''.join(kept)
+    if invalid.search(clean):
+        raise ValueError('Unreadable user settings in KlipperScreen.conf; original preserved. '
+                         'Check printer connection and saved options before updating.')
+    return clean, clean != text or raw.startswith((b'\xef\xbb\xbf', b'\xff\xfe', b'\xfe\xff'))
+
+
+def replace_config(target, updated, backup):
+    import os
+    import tempfile
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() and not backup.exists():
+        shutil.copy2(target, backup)
+    # Follow an existing configuration symlink without replacing the link.
+    path = target.resolve()
+    staging = (backup.parent if backup.parent.stat().st_dev == path.parent.stat().st_dev
+               else path.parent)
+    stream = tempfile.NamedTemporaryFile(dir=staging, delete=False)
+    tmp = Path(stream.name)
+    try:
+        with stream:
+            stream.write(updated.encode('utf-8'))
+            stream.flush()
+            os.fsync(stream.fileno())
+        if path.exists():
+            shutil.copymode(path, tmp)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def install(template, target, backup, repair_only=False):
+    previous, repair = read_existing(target) if target.exists() else ('', False)
+    if repair_only:
+        if repair:
+            replace_config(target, previous, backup)
+            print('KlipperScreen.conf repaired before upgrade. Original:', backup)
+        return
     updated = merge(previous, template.read_text(encoding='utf-8'))
-    if previous == updated:
+    if not repair and previous == updated:
         print('[건너뜀] KlipperScreen 설정: 동일함 / 선택 언어 유지')
         return
-    backup.parent.mkdir(parents=True,exist_ok=True)
-    if target.exists() and not backup.exists():
-        shutil.copy2(target,backup)
-    target.write_text(updated,encoding='utf-8')
+    replace_config(target, updated, backup)
     print('[완료] 다국어 메뉴 설정 / 기존 언어·사용자 저장 설정 유지')
 
 
@@ -92,5 +159,6 @@ if __name__ == '__main__':
     parser.add_argument('template',type=Path)
     parser.add_argument('target',type=Path)
     parser.add_argument('backup',type=Path)
+    parser.add_argument('--repair-only', action='store_true')
     args=parser.parse_args()
-    install(args.template,args.target,args.backup)
+    install(args.template, args.target, args.backup, args.repair_only)

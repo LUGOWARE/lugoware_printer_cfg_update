@@ -10,20 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.28",
+    "version": "1.3.29",
     "date": "2026/12/17",
     "notes": {
       "ko": [
-        "재개 버튼을 누르면 일시정지 및 취소 상태를 다시 확인합니다.",
-        "보조 툴헤드에서 파킹 확인이 실패해도 복구 기록이 유효하면 모든 툴을 거치하고 화면에서 재개를 눌러 툴 교체와 출력을 이어갈 수 있습니다."
+        "설치 전 손상된 화면 메뉴와 예열 설정을 백업하고 복구합니다. 읽을 수 없는 프린터 연결 정보는 덮어쓰지 않습니다."
       ],
       "en": [
-        "Resume checks the current pause and cancellation status before continuing.",
-        "On auxiliary toolhead systems, if parking verification fails and the recovery record is valid, park all tools and tap Resume on the printer to finish the tool change and continue printing."
+        "Back up and recover damaged screen menus and preheat settings before installation. Unreadable printer connection settings are left intact."
       ],
       "zh_CN": [
-        "点击继续时会重新检查暂停和取消状态。",
-        "使用辅助工具头时，若停放确认失败且恢复记录有效，将所有工具头归位后，在打印机屏幕上点击继续即可完成换头并恢复打印。"
+        "安装前备份并修复损坏的屏幕菜单和预热设置。不会覆盖无法读取的打印机连接信息。"
       ]
     }
   }

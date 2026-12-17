@@ -49,6 +49,27 @@ class ChannelTests(unittest.TestCase):
         (repo / 'KlipperScreen.conf').write_text('[main]\nlanguage: en\n[menu __main test]\nname: Test\n')
         return home, repo, backup, target
 
+    def test_broken_screen_keeps_raw_backup_and_restarts_with_readable_config(self):
+        for fail in (False, True):
+            with self.subTest(fail=fail), tempfile.TemporaryDirectory() as d:
+                home, repo, backup, target = self.fixture(Path(d))
+                screen = target / 'KlipperScreen.conf'
+                raw = screen.read_bytes() + b'[preheat 60??\nname: \x88\n'
+                screen.write_bytes(raw)
+                with patch.object(worker, 'validate_config'), patch.object(worker, 'check_idle'), \
+                        patch.object(worker, 'activate_config', side_effect=[RuntimeError('offline'), None]
+                                     if fail else [None]):
+                    if fail:
+                        with self.assertRaisesRegex(RuntimeError, 'previous files restored'):
+                            worker.apply_config(repo, home, backup)
+                    else:
+                        worker.apply_config(repo, home, backup)
+                self.assertEqual((backup / screen.name).read_bytes(), raw)
+                text = screen.read_text(encoding='utf-8')
+                self.assertIn('language: ko', text)
+                self.assertEqual('name: Test' in text, not fail)
+                self.assertNotIn('60??', text)
+
     def test_config_only_changes_two_files_and_keeps_language(self):
         with tempfile.TemporaryDirectory() as d:
             home, repo, backup, target = self.fixture(Path(d))

@@ -107,6 +107,8 @@ if (( ! SYSTEM_ONLY )); then
     python3 "$COMMON_REPO/maintenance/usb_setup.py" "$BACKUP_DIR/usb-plan.json"
 fi
 cp -a "$CONFIG_DIR" "$BACKUP_DIR/config"
+python3 "$COMMON_REPO/maintenance/install_screen_config.py" --repair-only \
+    "$COMMON_REPO/templates/KlipperScreen.conf" "$CONFIG_DIR/KlipperScreen.conf" "$BACKUP_DIR/KlipperScreen.conf"
 python3 "$COMMON_REPO/maintenance/install_timelapse_quiet.py" "$CONFIG_DIR/timelapse.cfg"
 if (( SYSTEM_ONLY )); then
     echo '[시간 동기화] 최초 자동 시간 설정은 최신 SSH 설치 명령을 한 번 실행해야 적용됩니다.'

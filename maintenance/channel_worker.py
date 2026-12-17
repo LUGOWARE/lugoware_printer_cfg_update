@@ -11,7 +11,7 @@ import sys
 import time
 
 from check_idle import main as check_idle, request
-from install_screen_config import merge
+from install_screen_config import merge, read_existing, replace_config
 from patch_print_controls import macros, feature_macros
 from preserve_sensor_pins import preserve
 from install_toolhead_variant import plan as variant_plan, selected as selected_variant, commit as commit_variant
@@ -58,7 +58,7 @@ def apply_config(repo, home, backup):
     auxiliary_path = model_cfg_path(repo, variant, None, 'toolhead_auxiliary.cfg')
     auxiliary_config = auxiliary_path.read_text(encoding='utf-8-sig') if auxiliary_path else None
     template = screen_source.read_text(encoding='utf-8-sig')
-    previous_screen = (target / 'KlipperScreen.conf').read_text(encoding='utf-8')
+    previous_screen, repair_screen = read_existing(target / 'KlipperScreen.conf')
     if (home / 'klipper/klippy/extras/print_sensor.py').is_file() and '[menu __print lock]' not in template:
         template += '\n[menu __print lock]\nenable: False\n'
     screen = merge(previous_screen, template)
@@ -83,6 +83,9 @@ def apply_config(repo, home, backup):
     combined = {target / name: content for name, content in changes.items()}
     combined.update(variant_changes)
     from install_toolhead_variant import repair_rollback_source
+    # Keep the byte-exact original in backup, but never reactivate broken UTF-8.
+    if repair_screen:
+        replace_config(target / 'KlipperScreen.conf', previous_screen, backup / 'KlipperScreen.conf')
     repair_rollback_source(home, variant, backup / 'original-before-include-repair')
     variant_backup = backup / 'hardware-variant'
     commit_variant(combined, variant_backup)
