@@ -17,6 +17,7 @@ class Panel(ScreenPanel):
 
     def activate(self):
         paused=(self._printer.get_stat('print_stats','state')=='paused'
+                and self._printer.get_stat('fast_cancel','phase') != 'dock_sensor_hold'
                 and bool(self._printer.get_config_section('paused_tool_service')))
         self.service.set_visible(paused)
         if paused and self.service.get_child():self.service.get_child().show_all()

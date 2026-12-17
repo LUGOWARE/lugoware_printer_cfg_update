@@ -29,6 +29,21 @@ class Tests(unittest.TestCase):
   self.a.nozzle_heater=N(target_temp=0.,control=None)
   self.a.manual_controls=()  # Manual target linking is exercised separately.
   self.h.set_temp(200);self.h.last_pwm_value=.7
+ def test_repeat_contact_keeps_sealed_pause_and_disables_heaters(self):
+  saved={'id':9,'sealed':True,'continuation':['G1 X20']}
+  self.cancel.phase='dock_sensor_hold'
+  self.cancel.dock_recovery=N(available=lambda:True, record=saved)
+  self.pause.is_paused=True
+  self.pause.cmd_PAUSE=Mock()
+  nozzle=Mock()
+  self.objects['extruder']=N(get_heater=lambda:nozzle)
+  self.a.hold_dock(None,self.cancel,'contact',park_check=True)
+  self.assertIs(self.cancel.dock_recovery.record,saved)
+  self.pause.cmd_PAUSE.assert_not_called()
+  self.assertTrue(self.cancel.dock_abort)
+  nozzle.set_temp.assert_called_with(0.)
+  self.assertEqual(self.h.target_temp,0.)
+
  def test_soft_start_limits_duty_without_forcing_heat(self):
   self.h.max_power = .8
   self.h.min_pwm_change = .04

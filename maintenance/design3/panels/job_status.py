@@ -252,7 +252,9 @@ class Panel(ScreenPanel):
 
             self.buttons["heater"][dev].set_label(self.labels[dev].get_text())
             self.buttons["heater"][dev].connect(
-                "clicked", self.menu_item_clicked, {"panel": "temperature", "extra": dev}
+                "clicked", self.menu_item_clicked,
+                {"panel": "toolhead_temperature"} if dev == "heater_generic Toolhead"
+                else {"panel": "temperature", "extra": dev}
             )
             self.buttons["heater"][dev].set_halign(Gtk.Align.START)
             self.labels["temp_grid"].attach(self.buttons["heater"][dev], n, 0, 1, 1)
@@ -414,7 +416,15 @@ class Panel(ScreenPanel):
             self.animation_timeout = GLib.timeout_add(500, self.animate_label)
         self.show_buttons_for_state()
 
+    def _clear_resume(self):
+        self._resume_request = None
+        dialog = getattr(self, "_resume_dock_dialog", None)
+        self._resume_dock_dialog = None
+        if dialog is not None and dialog in self._screen.dialogs:
+            self._gtk.remove_dialog(dialog)
+
     def deactivate(self):
+        self._clear_resume()
         if self.remaining_scroll_timeout is not None:
             GLib.source_remove(self.remaining_scroll_timeout)
             self.remaining_scroll_timeout = None
@@ -625,68 +635,101 @@ class Panel(ScreenPanel):
             from ks_includes.print_controls import set_policy
             set_policy(self._screen, False, self.restart_print)
 
+    def _dock_hold(self):
+        return (self._printer.get_stat("fast_cancel") or {}).get("phase") == "dock_sensor_hold"
+
     def resume(self, widget):
         dialog = getattr(self, "_resume_dock_dialog", None)
         if dialog is not None and dialog in self._screen.dialogs:
             dialog.present()
             return
-        sent = self._screen._ws.send_method(
-            "printer.objects.query", {"objects": {"fast_cancel": None, "pause_resume": ["is_paused"],
-                                                "filament_switch_sensor toolhead_sensor": None}},
-            self._resume_status, widget)
-        if sent is False:
-            self._screen.show_popup_message(_("Unable to connect to Moonraker"))
+        self._query_resume(widget, None)
 
-    def _resume_status(self, response, _method, _params, widget):
-        status = response.get("result", {}).get("status", {})
-        if not isinstance(status.get("fast_cancel"), dict) or "is_paused" not in status.get("pause_resume", {}):
+    def _query_resume(self, widget, confirmed):
+        if self.state != "paused" or getattr(self._screen, "_lugo_cancel_pending", False):
+            return
+        socket, filename = self._screen._ws, self.filename
+        held = self._dock_hold()
+        token = self._resume_request = object()
+
+        def checked(response, *args):
+            if self._resume_request is not token:
+                return False
+            self._resume_request = None
+            if (self.state != "paused" or socket is not self._screen._ws or filename != self.filename
+                    or getattr(self._screen, "_lugo_cancel_pending", False)):
+                return False
+            result = response.get("result") if isinstance(response, dict) and "error" not in response else None
+            status = result.get("status") if isinstance(result, dict) else None
+            if not isinstance(status, dict):
+                self._screen.show_popup_message(_("Unable to confirm printer state"))
+                return False
+            self._resume_status(status, widget, confirmed, held)
+            return False
+
+        GLib.timeout_add_seconds(5, checked, None)
+        if not socket.send_method("printer.objects.query", {"objects": {
+                "fast_cancel": None, "pause_resume": ["is_paused"],
+                "filament_switch_sensor toolhead_sensor": None}}, checked):
+            checked(None)
+
+    def _resume_status(self, status, widget, confirmed, held):
+        cancel = status.get("fast_cancel")
+        pause = status.get("pause_resume")
+        if (not isinstance(cancel, dict) or not isinstance(pause, dict)
+                or pause.get("is_paused") is not True or cancel.get("requested") is not False
+                or cancel.get("cleaning") is not False or not isinstance(cancel.get("phase"), str)
+                or not cancel["phase"].strip()):
             self._screen.show_popup_message(_("Unable to confirm printer state"))
             return
-        if not status.get("pause_resume", {}).get("is_paused"):
-            return
-        cancel = status.get("fast_cancel") or {}
-        if cancel.get("requested") or cancel.get("cleaning"):
-            return
-        if cancel.get("phase") == "dock_sensor_hold":
-            dialog = getattr(self, "_resume_dock_dialog", None)
-            if dialog is not None and dialog in self._screen.dialogs:
-                dialog.present()
-                return
-            recovery_id = cancel.get("dock_recovery_id")
-            if not cancel.get("dock_recovery_ready") or type(recovery_id) is not int or recovery_id <= 0:
-                self._screen.show_popup_message(_("Dock recovery is unavailable. Inspect the tool and cancel the held print."))
-                return
-            sensor = status.get("filament_switch_sensor toolhead_sensor") or {}
-            if sensor.get("state") == "disconnected" and sensor.get("filament_detected") is False:
-                self._screen._send_action(widget, "printer.gcode.script", {
-                    "script": f"TOOLHEAD_RESUME_DOCK CONFIRMED={recovery_id:d}"})
-                return
-            if sensor and sensor.get("state") != "connected":
+        if cancel["phase"] != "dock_sensor_hold":
+            if held or confirmed is not None or self._dock_hold():
                 self._screen.show_popup_message(_("Unable to confirm printer state"))
                 return
-            slot = cancel.get("tool", -1) + 1
-            label = Gtk.Label(hexpand=True, vexpand=True, wrap=True)
-            label.set_text(_("Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.") % slot)
-            buttons = [
-                {"name": _("예"), "response": Gtk.ResponseType.YES, "style": "dialog-info"},
-                {"name": _("Park and Resume"), "response": Gtk.ResponseType.APPLY, "style": "dialog-info"},
-                {"name": _("아니요"), "response": Gtk.ResponseType.NO, "style": "dialog-error"},
-            ]
-            self._resume_dock_dialog = self._gtk.Dialog(
-                _("툴 거치 확인"), buttons, label, self.resume_dock_confirm, recovery_id)
+            self._screen._send_action(widget, "printer.print.resume", {})
+            self._screen.show_all()
             return
-        self._screen._send_action(widget, "printer.print.resume", {})
-        self._screen.show_all()
+        rid = cancel.get("dock_recovery_id")
+        if (type(rid) is not int or rid <= 0 or cancel.get("dock_recovery_ready") is not True
+                or (confirmed is not None and rid != confirmed)):
+            self._screen.show_popup_message(_("Dock recovery is unavailable. Inspect the tool and cancel the held print."))
+            return
+        sensor = status.get("filament_switch_sensor toolhead_sensor")
+        sensor = sensor if isinstance(sensor, dict) else {}
+        empty = sensor.get("state") == "disconnected" and sensor.get("filament_detected") is False
+        if confirmed == rid and empty:
+            self._screen._send_action(None, "printer.gcode.script",
+                                      {"script": f"TOOLHEAD_RESUME_DOCK CONFIRMED={rid:d}"})
+            return
+        if sensor.get("state") == "connected" or sensor.get("filament_detected") is True:
+            message = _("A toolhead is on the mount. Return it to its dock.")
+        elif not empty:
+            message = _("Sensor unstable. Check the mount and retry.")
+        else:
+            message = ""
+        question = _("Confirm all tools are in their docks and the mount is empty.")
+        label = Gtk.Label(hexpand=True, vexpand=True, wrap=True, justify=Gtk.Justification.CENTER)
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        label.set_width_chars(1)
+        label.set_text((message + "\n\n" if message else "") + question)
+        buttons = [
+            {"name": _("All docked"), "response": Gtk.ResponseType.YES, "style": "dialog-info"},
+            {"name": _("Go Back"), "response": Gtk.ResponseType.NO, "style": "dialog-error"},
+        ]
+        self._dock_identity = (self._screen._ws, self.filename, rid)
+        self._resume_dock_dialog = self._gtk.Dialog(
+            _("Check tool docks"), buttons, label, self.resume_dock_confirm, rid)
 
     def resume_dock_confirm(self, dialog, response_id, recovery_id):
-        self._gtk.remove_dialog(dialog)
+        if dialog is None or dialog is not getattr(self, "_resume_dock_dialog", None):
+            return
         self._resume_dock_dialog = None
+        self._gtk.remove_dialog(dialog)
+        if self._dock_identity != (self._screen._ws, self.filename, recovery_id):
+            self._screen.show_popup_message(_("Unable to confirm printer state"))
+            return
         if response_id == Gtk.ResponseType.YES:
-            self._screen._send_action(None, "printer.gcode.script",
-                                      {"script": f"RESUME DOCK_CONFIRMED={recovery_id:d}"})
-        elif response_id == Gtk.ResponseType.APPLY:
-            self._screen._send_action(None, "printer.gcode.script", {"script":
-                f"TOOLHEAD_RESUME_DOCK CONFIRMED={recovery_id:d} PARK_ATTACHED=1"})
+            self._query_resume(None, recovery_id)
 
     def pause(self, widget):
         self.disable_button("pause", "resume")
@@ -694,11 +737,12 @@ class Panel(ScreenPanel):
         self._screen.show_all()
 
     def cancel(self, widget):
+        self._clear_resume()
         buttons = [
             {"name": _("Cancel Print"), "response": Gtk.ResponseType.OK, "style": "dialog-error"},
             {"name": _("Go Back"), "response": Gtk.ResponseType.CANCEL, "style": "dialog-info"},
         ]
-        if len(self._printer.get_stat("exclude_object", "objects")) > 1:
+        if not self._dock_hold() and len(self._printer.get_stat("exclude_object", "objects") or []) > 1:
             buttons.insert(0, {"name": _("Exclude Object"), "response": Gtk.ResponseType.APPLY})
         label = Gtk.Label(hexpand=True, vexpand=True, wrap=True)
         label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -710,7 +754,7 @@ class Panel(ScreenPanel):
         if response_id == Gtk.ResponseType.APPLY:
             self.menu_item_clicked(None, {"panel": "exclude"})
             return
-        if response_id == Gtk.ResponseType.CANCEL:
+        if response_id != Gtk.ResponseType.OK:
             self.enable_button("pause", "cancel")
             return
         logging.debug("Canceling print")
@@ -1053,6 +1097,8 @@ class Panel(ScreenPanel):
         cancel = self._printer.get_stat('fast_cancel') or {}
         pending = bool(cancel.get('requested') or cancel.get('cleaning'))
         local_pending = getattr(self._screen, '_lugo_cancel_pending', False)
+        if cancel.get("phase") == "dock_sensor_hold" and state == "printing":
+            state = "paused"
         if pending or (local_pending and state in ('printing', 'paused')):
             state = 'cancelling'
         elif state in ('cancelled', 'complete', 'error', 'standby'):
@@ -1092,7 +1138,10 @@ class Panel(ScreenPanel):
                                    state, self.progress, translate_text)
         self.labels['lcdmessage'].set_label(text)
         self.labels['lcdmessage'].set_visible(bool(text))
-        if self.state != state:
+        hold = state == "paused" and self._dock_hold()
+        if self.state != state or hold != getattr(self, "_showing_hold", False):
+            self._clear_resume()
+            self._showing_hold = hold
             logging.debug(f"Changing job_status state from '{self.state}' to '{state}'")
             self.state = state
             if self.thumb_dialog:

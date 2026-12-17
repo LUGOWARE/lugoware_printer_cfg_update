@@ -227,7 +227,11 @@ def run(channel):
                     shutil.copytree(repo, snapshot, ignore=shutil.ignore_patterns('.git', '__pycache__'))
                 status('running', commit + '; backup: ' + str(backup))
                 if channel == 'config':
+                    os.environ['LUGOWARE_SENSOR_RUN'] = str(backup)
                     apply_config(snapshot, home, backup)
+                    if (backup/'sensor-runtime-deferred').exists():
+                        from sensor_pending import finalize
+                        finalize()
                 else:
                     branch = subprocess.check_output(['git', '-C', str(home / 'lugoware_config'),
                         'branch', '--show-current'], text=True).strip()
@@ -236,7 +240,10 @@ def run(channel):
                     # Runs outside Moonraker's cgroup; its restarts cannot kill this job.
                     subprocess.run(['bash', str(snapshot / 'install.sh'), '--system-update', branch],
                                    stdin=subprocess.DEVNULL, check=True)
-                status('complete', commit)
+                if (state_dir/'sensor-pending.json').is_file():
+                    status('complete', 'installed_sensor_pending: ' + commit)
+                else:
+                    status('complete', commit)
         except (Exception, SystemExit) as exc:
             status('failed', str(exc) + '; resolve the cause, then retry Update in Mainsail (or restart the update service)')
             raise

@@ -50,11 +50,11 @@ class Panel(ScreenPanel):
         temp.connect('clicked', self.menu_item_clicked, {'panel': 'nozzle_temperature'})
         top.attach(temp, 1, 0, 1, 1)
         self.head_temperature=None
-        if 'heater_generic Toolhead' in self._printer.get_temp_devices():
+        if self._printer.get_config_section('heater_generic Toolhead'):
             self.head_temperature=Gtk.Label(label='— / — °C')
             top.attach(self.head_temperature,0,1,1,1)
             head_button=self._gtk.Button('heat-up',_('Toolhead temperature'),scale=.5)
-            head_button.connect('clicked',self.menu_item_clicked,{'panel':'heater_temperature','extra':'heater_generic Toolhead'})
+            head_button.connect('clicked',self.menu_item_clicked,{'panel':'toolhead_temperature'})
             top.attach(head_button,1,1,1,1)
         extrusion_actions = Gtk.Grid(column_homogeneous=True, column_spacing=4,
                                      hexpand=True, vexpand=True)

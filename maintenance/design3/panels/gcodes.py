@@ -128,6 +128,7 @@ class Panel(ScreenPanel):
         self._screen.files.add_callback(self._callback)
 
     def deactivate(self):
+        self._delete_request = None
         self.recovery_files.deactivate()
         self._screen.files.remove_callback(self._callback)
 
@@ -312,12 +313,23 @@ class Panel(ScreenPanel):
         }
         return labels.get("jp" if lang == "ja" else lang, labels["en"])
 
-    def _can_delete(self, path, widget):
-        stats = self._printer.get_stat("print_stats") or {}
-        current = stats.get("filename") or ""
-        if stats.get("state") in ("printing", "paused", "cancelling") and (
-                not current or current in (path, path[7:])):
+    def _delete_status_ok(self, path, stats):
+        state = stats.get("state") if isinstance(stats, dict) else None
+        if state in ("standby", "complete", "cancelled", "error"):
+            return True
+        if state in ("printing", "paused", "cancelling"):
+            current = stats.get("filename")
+            if isinstance(current, str) and current.strip():
+                name = os.path.normpath(current).replace("\\", "/")
+                if not name.startswith(("/", "../")) and name.casefold() not in (".", "..", path.casefold(), path[7:].casefold()):
+                    return True
             self._screen.show_popup_message(self._delete_words()[3])
+        else:
+            self._screen.show_popup_message(_("Unable to confirm printer state"))
+        return False
+
+    def _can_delete(self, path, widget):
+        if not self._delete_status_ok(path, self._printer.get_stat("print_stats")):
             return False
         if (not path.startswith("gcodes/") or any(x in ("", ".", "..") for x in path.split("/"))
                 or os.path.splitext(path)[1] not in (".gcode", ".gco", ".g")
@@ -358,15 +370,53 @@ class Panel(ScreenPanel):
             if result != Gtk.ResponseType.OK or not self._can_delete(filepath, widget):
                 return
 
-            def finished(reply, *args):
+            if getattr(self, "_delete_request", None) is not None:
+                return
+            socket = self._screen._ws
+            token = object()
+
+            def finish(reply=None, *args):
+                nonlocal token
+                if token is None or self._delete_request is not token:
+                    return False
+                self._delete_request = token = None
                 if not isinstance(reply, dict) or "error" in reply or "result" not in reply:
                     self._screen.show_popup_message(failed)
                 elif os.path.dirname(filepath) == self.cur_directory and (widget is None or widget.is_ancestor(self.flowbox)):
                     self.delete_from_list(filepath[7:])
                     self.design3_files.refresh()
+                return False
 
-            if not self._screen._ws.send_method("server.files.delete_file", {"path": filepath}, finished):
-                self._screen.show_popup_message(failed)
+            def checked(reply, *args):
+                if self._delete_request is not query_token:
+                    return
+                self._delete_request = None
+                result = reply.get("result") if isinstance(reply, dict) and "error" not in reply else None
+                status = result.get("status") if isinstance(result, dict) else None
+                stats = status.get("print_stats") if isinstance(status, dict) else None
+                if not isinstance(stats, dict) or not isinstance(stats.get("filename"), str):
+                    self._screen.show_popup_message(_("Unable to confirm printer state"))
+                    return
+                if (socket is not self._screen._ws or not self._delete_status_ok(filepath, stats)
+                        or not self._can_delete(filepath, widget)):
+                    return
+                # Consume the query before issuing a single delete, even on synchronous callbacks.
+                self._delete_request = token
+                if not socket.send_method("server.files.delete_file", {"path": filepath}, finish):
+                    finish()
+
+            query_token = self._delete_request = object()
+            def timeout():
+                if self._delete_request is query_token:
+                    checked(None)
+                else:
+                    finish()
+                return False
+
+            GLib.timeout_add_seconds(8, timeout)
+            if not socket.send_method("printer.objects.query",
+                                      {"objects": {"print_stats": ["state", "filename"]}}, checked):
+                checked(None)
 
         self._gtk.Dialog(delete, buttons, box, response)
 

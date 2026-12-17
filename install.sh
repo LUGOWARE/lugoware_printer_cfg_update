@@ -85,6 +85,7 @@ if (( ! SYSTEM_ONLY )); then
 fi
 export BACKUP_DIR="$HOME/lugoware_backups/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -m 700 -p "$BACKUP_DIR"
+export LUGOWARE_SENSOR_RUN="$BACKUP_DIR"
 MOONRAKER_UPDATER="${MOONRAKER_DIR:-$HOME/moonraker}/moonraker/components/update_manager/update_manager.py"
 PANEL_DIR="${KLIPPERSCREEN_DIR:-$HOME/KlipperScreen}/panels"
 python3 "$COMMON_REPO/maintenance/install_panels.py" --target "$PANEL_DIR" --backup "$BACKUP_DIR/panels" --check
@@ -265,6 +266,8 @@ systemctl is-active --quiet KlipperScreen
 echo "패널 4개 설치 완료 / Installed: extrude.py, nozzle_temperature.py, tool_prepare.py, tool_temperature.py"
 echo "패널 백업 / Panel backup: $BACKUP_DIR/panels"
 
+# Re-check after final activation; pre-upgrade faults may have cleared.
+rm -f "$BACKUP_DIR/sensor-runtime-deferred"
 python3 "$COMMON_REPO/maintenance/wait_ready.py" --ready-only
 python3 "$COMMON_REPO/maintenance/verify_multi_pin.py" "$HOME/klipper"
 python3 "$COMMON_REPO/maintenance/verify_recovery_factory.py"
@@ -302,6 +305,13 @@ PY
 
 echo ""
 echo "============================================"
+if python3 "$COMMON_REPO/maintenance/sensor_pending.py"; then
+    :
+else
+    rc=$?
+    if [[ $rc == 20 ]]; then exit 0; fi
+    exit "$rc"
+fi
 echo "  설치 완료! 모델: $MODEL / 화면 언어: 기존 설정 유지"
 echo "============================================"
 echo ""

@@ -360,6 +360,9 @@ class BasePanel(ScreenPanel):
         return True
 
     def open_temp_panel(self, widget=None, event=None, device=None):
+        if device == 'heater_generic Toolhead':
+            self._screen.show_panel('toolhead_temperature',title=_('Hotend temperature'))
+            return True
         self._screen.show_panel("temperature", extra=device)
         return True
 

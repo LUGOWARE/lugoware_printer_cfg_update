@@ -148,7 +148,7 @@ class DockRecoveryTest(unittest.TestCase):
                     self.fast.phase = 'empty'
                 elif line.startswith('DOCK_TOOL_'):
                     self.fast.phase, self.fast.slot = 'docked', target
-                    self.tool.update(active_tool=target, changing=0)
+                    self.tool.update(active_tool=target, changing=0, is_parked=0)
                     self.sensor = 'connected'
                     if self.fail_again:
                         self.rec.begin_hold(target)
@@ -226,6 +226,34 @@ class DockRecoveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.rec.resume(self.command)
         self.assertFalse(self.trace)
+
+    def test_park_contact_returns_after_home_and_prefix(self):
+        for moment in ('home', 'prefix'):
+            with self.subTest(moment=moment):
+                self.setUp()
+                self.paused_park()
+                original = self.gcode.run_script_from_command
+                def run(script):
+                    original(script)
+                    if script.startswith('G28'):
+                        self.pose[:2] = [0., 0.]
+                        if moment == 'home':
+                            self.sensor = 'connected'
+                    if 'S_PARK_CUR' in script:
+                        self.tool.update(is_parked=1, changing=0)
+                        if moment == 'prefix':
+                            self.sensor = 'checking'
+                self.gcode.run_script_from_command = run
+                with self.assertRaises(ValueError):
+                    self.rec.resume(self.command)
+                self.assertTrue(self.rec.available())
+                self.assertNotIn('BASE_RESUME', self.trace)
+                self.sensor = 'disconnected'
+                self.gcode.run_script_from_command = original
+                self.command.get_int = lambda k,d: self.rec.sequence if k == 'CONFIRMED' else d
+                self.rec.resume(self.command)
+                self.assertEqual(self.trace.count('RESTORE_GCODE_STATE NAME=S_PARK_CUR'), 1)
+                self.assertEqual(self.trace.count('BASE_RESUME'), 1)
 
     def test_park_then_failed_dock_never_returns_to_print(self):
         self.paused_park()

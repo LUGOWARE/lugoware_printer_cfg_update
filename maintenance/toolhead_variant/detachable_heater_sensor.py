@@ -239,6 +239,12 @@ class DetachableHeaterSensor:
         self.reconnect = None
         self.heater.set_temp(0.)
         self.printer.lookup_object('extruder').get_heater().set_temp(0.)
+        if (fast.phase == 'dock_sensor_hold' and fast.dock_recovery.available()
+                and self.printer.lookup_object('pause_resume').is_paused):
+            # A repeated contact report must not replace the sealed SD continuation.
+            fast.dock_abort = True
+            self.show_tool_fault(fast.slot, message)
+            return
         if replay:
             fast.dock_recovery.begin_hold(fast.slot, returned=returned)
         elif not fast.dock_recovery.recovering_print():

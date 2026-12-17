@@ -87,6 +87,9 @@ class UpdateStatus:
     def failed_install(self, channel):
         try:
             data = json.loads((self.folder / (channel + '-status.json')).read_text())
+            if (channel == 'system' and data.get('state') == 'complete'
+                    and (self.folder/'sensor-pending.json').is_file()):
+                return dict(data, sensor_pending=True)
             return data if data.get('state') == 'failed' else None
         except (OSError, ValueError):
             return None
@@ -103,6 +106,7 @@ class UpdateStatus:
             if failed:
                 data['installation_pending'] = True
                 data['warnings'] = list(data.get('warnings', [])) + [
+                    '센서 점검 후 업데이트를 다시 눌러 검증하세요.' if failed.get('sensor_pending') else
                     '설치 실패: 원인을 해결한 뒤 업데이트를 다시 누르세요. 다운로드된 Git 버전은 최신일 수 있습니다.']
                 # Mainsail enables Git update buttons from this list. This is an
                 # explicitly labelled install task for the real downloaded commit,
@@ -111,7 +115,7 @@ class UpdateStatus:
                     data['commits_behind'] = [dict(
                         sha=data.get('current_hash', ''), author='LUGOWARE installer',
                         date=str(int(failed.get('time', time.time()))),
-                        subject='설치 재시도 — 다운로드 완료, 실제 설치 미완료',
+                        subject='센서 확인 후 동작 재검증' if failed.get('sensor_pending') else '설치 재시도 — 다운로드 완료, 실제 설치 미완료',
                         message=failed.get('detail', ''), tag=None)]
             return data
 
@@ -192,6 +196,10 @@ class UpdateStatus:
             pass
 
     def describe(self, channel, data):
+        if data['state'] == 'complete' and (
+                data.get('detail', '').startswith('installed_sensor_pending:')
+                or (self.folder/'sensor-pending.json').is_file()):
+            return '설치 반영 · 센서 확인 및 동작 검증 대기 / Sensor check pending. Do not heat or print.'
         labels = {'queued': '설치 대기 중', 'running': '설치 진행 중',
                   'complete': '업데이트 완료 — 실제 설치 및 검증 완료', 'failed': '설치 실패 — 업데이트 미완료'}
         return labels.get(data['state'], data['state']) + '\n' + self.stage(channel, data)

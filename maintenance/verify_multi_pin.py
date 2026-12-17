@@ -13,6 +13,9 @@ def verify(folder, source, query=request, profile=None):
     if target.read_bytes() != source.read_bytes():
         raise RuntimeError('multi_pin.py was replaced after installation: ' + str(target))
     info = query('/printer/info')
+    from sensor_pending import defer
+    if defer(info):
+        return
     if info.get('state') != 'ready':
         raise RuntimeError(info.get('state_message', 'Klipper not ready'))
     running_path = info.get('klipper_path')

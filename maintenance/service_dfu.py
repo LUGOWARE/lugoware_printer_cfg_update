@@ -99,6 +99,11 @@ def transfer(port,chip,binary):
             raise RuntimeError('DFU port changed before transfer')
         result = subprocess.run(cmd+['-R','-a','0','-s',offset+':leave','-D',str(binary)],**options)
         print(result.stdout,flush=True)
+        if result.returncode:
+            import os
+            from pathlib import Path as MarkerPath
+            if os.environ.get('BACKUP_DIR'):
+                (MarkerPath(os.environ['BACKUP_DIR'])/'require-live-mcu').touch()
         if result.returncode and not completed_with_reset_error(result.stdout):
             raise RuntimeError('DFU transfer failed. Do not retry a partial write automatically.')
         return

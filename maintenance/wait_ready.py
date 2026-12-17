@@ -12,6 +12,9 @@ reset_sent = False
 for attempt in range(30):
     try:
         info = request('/printer/info')
+        from sensor_pending import defer_runtime
+        if defer_runtime(info, request, 'stm32g0b1xx', expected):
+            break
         if info.get('state') == 'ready':
             status = request('/printer/objects/query?mcu')['status']['mcu']
             actual = status.get('mcu_version')

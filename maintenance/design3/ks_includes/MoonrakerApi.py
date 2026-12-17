@@ -46,6 +46,10 @@ class MoonrakerApi:
         )
 
     def object_subscription(self, updates):
+        objects = updates.get("objects", {})
+        if "heater_generic Toolhead" in objects:
+            # KlipperScreen otherwise requests only enabled/filament_detected.
+            objects["filament_switch_sensor toolhead_sensor"] = None
         logging.debug("Sending printer.objects.subscribe")
         return self._ws.send_method("printer.objects.subscribe", updates)
 

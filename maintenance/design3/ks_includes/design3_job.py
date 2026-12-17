@@ -305,6 +305,7 @@ def footer(p):
                 b.set_size_request(-1,64)
         return
     for child in grid.get_children():grid.remove(child)
+    hold = p._dock_hold()
     keys=('pause' if p.state=='printing' else 'resume','cancel','design3_adjust','design3_exclude')
     for col,key in enumerate(keys):
         b=p.buttons[key];detach(b)
@@ -314,7 +315,11 @@ def footer(p):
         grid.attach(b,col,0,1,1)
         b.show()
         if b.get_child(): b.get_child().show_all()
-    p.buttons['cancel'].set_label(_('Stop'))
+    if hold:
+        lang=p._config.get_main_config().get('language','en')[:2]
+        p.buttons['cancel'].set_label({'ko':'출력 취소','jp':'印刷中止','ja':'印刷中止','zh':'取消打印','es':'Detener'}.get(lang,'Cancel print'))
+    else:
+        p.buttons['cancel'].set_label(_('Stop'))
     bounded(p,p.buttons['cancel'])
     p.buttons['design3_exclude'].set_sensitive(bool(p._printer.get_stat('exclude_object','objects')))
     grid.show_all()

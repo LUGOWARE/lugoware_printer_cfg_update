@@ -93,6 +93,11 @@ def read_existing(target):
         managed = header.startswith(('[menu ', '[preheat '))
         block = ''.join(line for line in block.splitlines(keepends=True)
                         if not (line.lstrip().startswith(('#', ';')) and invalid.search(line)))
+        if re.fullmatch(r'\[main\]\s*(?:[#;].*)?', header, re.I):
+            # Never salvage or invent connection settings from damaged bytes.
+            block = ''.join(line for line in block.splitlines(keepends=True)
+                            if not (re.match(r'^language\s*[:=]', line, re.I)
+                                    and invalid.search(line)))
         if managed and (']' not in header or invalid.search(block)):
             # Never copy damaged menu commands into the rebuilt configuration.
             continue
@@ -143,7 +148,16 @@ def install(template, target, backup, repair_only=False):
     previous, repair = read_existing(target) if target.exists() else ('', False)
     if repair_only:
         if repair:
-            replace_config(target, previous, backup)
+            raw = target.read_bytes()
+            old = raw.decode('utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig',
+                             errors='replace')
+            headers = {m[1] for m in blocks(old.replace('\r\n', '\n'))}
+            body, marker, prefs = previous.partition(SAVED)
+            missing = headers - {m[1] for m in blocks(body)}
+            for match in blocks(template.read_text(encoding='utf-8').partition(SAVED)[0]):
+                if match[1] in missing and match[1].startswith(('menu ', 'preheat ')):
+                    body = body.rstrip() + '\n\n' + match[0].rstrip() + '\n'
+            replace_config(target, body + marker + prefs, backup)
             print('KlipperScreen.conf repaired before upgrade. Original:', backup)
         return
     updated = merge(previous, template.read_text(encoding='utf-8'))

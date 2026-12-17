@@ -158,7 +158,21 @@ class Panel(ScreenPanel):
         )
         self.tempdelta = tempdelta
 
+    def _target_available(self, heater):
+        if heater != "heater_generic Toolhead":
+            return True
+        from math import isfinite
+        sensor = self._printer.get_stat("filament_switch_sensor toolhead_sensor") or {}
+        actual = self._printer.get_stat(heater, "temperature")
+        if (sensor.get("state") == "connected" and sensor.get("filament_detected") is True
+                and type(actual) in (int, float) and isfinite(actual)):
+            return True
+        self._screen.show_popup_message(_("Not mounted"))
+        return False
+
     def change_target_temp_incremental(self, widget, direction):
+        if not all(self._target_available(h) for h in self.active_heaters):
+            return
         if len(self.active_heaters) == 0:
             self._screen.show_popup_message(_("Nothing selected"))
         else:
@@ -266,6 +280,8 @@ class Panel(ScreenPanel):
                 context.add_class('button_active')
 
     def set_temperature(self, widget, setting):
+        if not all(self._target_available(h) for h in self.active_heaters):
+            return
         if len(self.active_heaters) == 0:
             self._screen.show_popup_message(_("Nothing selected"))
         else:
@@ -466,6 +482,8 @@ class Panel(ScreenPanel):
             self.popover.show_all()
 
     def change_target_temp(self, temp):
+        if not self._target_available(self.active_heater):
+            return
         name = (
             self.active_heater.split()[1]
             if len(self.active_heater.split()) > 1

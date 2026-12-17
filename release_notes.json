@@ -10,17 +10,23 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.30",
+    "version": "1.3.31",
     "date": "2026/12/17",
     "notes": {
       "ko": [
-        "M5P 설치 시 표준형과 툴헤드 보조형(노즐 히터 2개)만 선택할 수 있습니다. 기존 표준형과 2개형 설정은 유지됩니다."
+        "온도 센서 오류가 남아도 설치를 마치고 동작 검증 대기로 표시합니다. 센서 조치 후 다시 검증하세요.",
+        "화면 언어 설정 복구와 출력 파일 삭제 보호를 개선했습니다.",
+        "툴 거치 실패 시 재개 전 거치 상태를 다시 확인하고 미장착 툴헤드 온도 화면을 개선했습니다."
       ],
       "en": [
-        "M5P installation now offers Standard and Auxiliary with two nozzle heaters. Existing settings for both are preserved."
+        "Installation can finish with a temperature sensor fault. Correct the fault and retry runtime verification before use.",
+        "Improved screen language recovery and print file deletion safeguards.",
+        "Resume now checks tool parking again. Fixed the temperature screen for a detached toolhead."
       ],
       "zh_CN": [
-        "M5P 安装时仅提供标准版和双喷嘴加热器的工具头辅助版。保留这两种机型的现有设置。"
+        "温度传感器异常时可完成安装，运行验证将暂缓。请修复后重新验证再使用。",
+        "改进了屏幕语言设置恢复和打印文件删除保护。",
+        "恢复打印前再次检查工具是否归位，修复了工具头未安装时的温度页面。"
       ]
     }
   }

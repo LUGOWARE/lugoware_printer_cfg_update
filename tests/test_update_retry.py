@@ -33,6 +33,10 @@ class RetryTests(unittest.TestCase):
             updater.restart_service.assert_awaited_once()
             git_update.assert_not_awaited()
             path.write_text(json.dumps(dict(state='complete')))
+            marker = obj.folder/'sensor-pending.json'
+            marker.write_text('{}')
+            self.assertTrue(updater.get_update_status()['installation_pending'])
+            marker.unlink()
             self.assertFalse(updater.get_update_status()['commits_behind'])
             asyncio.run(updater.update())
             git_update.assert_awaited_once()

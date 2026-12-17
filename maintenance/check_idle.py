@@ -50,7 +50,8 @@ def main(previous=None):
         if info['state'] in ('error', 'shutdown'):
             detail = str(info.get('state_message', '')).splitlines()
             cause = detail[0] if detail else ''
-            if ('not heating at expected rate' in cause or 'heater safety stop' in cause.lower()
+            if (any(token in cause.lower() for token in ('not heating at expected rate', 'heater safety stop',
+                                                        'thermal runaway', 'emergency stop'))
                     or ('Can not update MCU' in cause and 'shutdown' in cause)):
                 raise SystemExit('Update stopped before config replacement. ' + cause
                                  + ' | Inspect the fault, correct it and use FIRMWARE_RESTART before retrying.'

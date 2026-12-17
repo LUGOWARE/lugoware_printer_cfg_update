@@ -67,6 +67,9 @@ class DockRecovery:
                 self.record['recovery_z'] = recovery_z
                 self.record['id'] = self.sequence
                 self.record['returned'] = returned
+                if self.record.get('kind') == 'pause_ready':
+                    self.record['parked_clear'] = False
+                    self.record['unsafe_replay'] = True
             return
         dock = self.candidate
         self.record = None
@@ -147,7 +150,8 @@ class DockRecovery:
         states = self.printer.lookup_object('gcode_move').saved_states
         now = self.reactor.monotonic()
         if (not self.printer.lookup_object('pause_resume').sd_paused
-                or tool['active_tool'] != record['slot'] or tool['is_parked']
+                or tool['active_tool'] != record['slot']
+                or bool(tool['is_parked']) != (record['kind'] in ('park_ready', 'pause_ready'))
                 or tool['changing'] != int(record['kind'] == 'park')
                 or any(self.printer.lookup_object(k).get_status(now) != v
                        for k, v in record['pause_context'].items())
@@ -202,7 +206,7 @@ class DockRecovery:
         if not record:
             return False
         sd = self.fast.sd
-        return bool(record and record['sealed'] and not self.recovering
+        return bool(record and record['sealed'] and not record.get('unsafe_replay') and not self.recovering
                     and self.fast.phase == 'dock_sensor_hold'
                     and self.fast.slot == record['slot']
                     and sd.current_file is record['file']
@@ -290,6 +294,11 @@ class DockRecovery:
         source = self.printer.lookup_object('toolhead_auxiliary')
         now = self.reactor.monotonic()
         state = source.get_status(now)['state']
+        if self.recovering and self.record and self.record.get('kind') == 'pause_ready':
+            if state != 'disconnected':
+                raise gcmd.error('Park all tools before resuming.')
+            self.require_hold(gcmd, self.record)
+            self.record['home_started'] = True
         if state != 'disconnected':
             tool = self.printer.lookup_object('gcode_macro TOOL_STATE').get_status(now)
             fast = self.fast
@@ -387,7 +396,7 @@ class DockRecovery:
         service = self.printer.lookup_object('paused_tool_service', None)
         if service and service.get_status(self.reactor.monotonic())['blocks_resume']:
             raise gcmd.error('Park the service tool before resuming.')
-        if record.get('kind') in ('park', 'pause_park'):
+        if record.get('kind') in ('park', 'pause_park', 'park_ready', 'pause_ready'):
             self.check_park_state(gcmd, record)
             if gcmd.get_int('PARK_ATTACHED', 0):
                 raise gcmd.error('Park all tools manually before resuming this tool change.')
@@ -408,23 +417,34 @@ class DockRecovery:
         already_clear = self.require_safe(gcmd, record, at_dock=True)
         fast = self.fast
         run = self.gcode.run_script_from_command
-        if record.get('kind') == 'pause_park':
+        if record.get('kind') in ('pause_park', 'pause_ready'):
             # The original PAUSE_STATE points to the part, not the rack.
             # Let the normal RESUME macro perform its own XY home and reheat.
-            self.record = None
+            self.recovering = True
             try:
                 run('SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=is_parked VALUE=1\n'
                     'FAST_CANCEL_PHASE PHASE=empty TOOL=%d' % record['slot'])
+                record['kind'] = 'pause_ready'
                 self.require_hold(gcmd, record)
                 if fast.phase != 'empty' or fast.dock_abort:
                     raise gcmd.error('Parking did not complete.')
+                if self.printer.lookup_object('toolhead_auxiliary').get_status(
+                        self.reactor.monotonic())['state'] != 'disconnected':
+                    raise gcmd.error('Park all tools before resuming.')
                 run('RESUME')
+                if not self.printer.lookup_object('pause_resume').is_paused:
+                    self.record = None
             except Exception:
+                record['unsafe_replay'] = bool(record.get('unsafe_replay') or record.get('home_started'))
+                self.sequence += 1
+                record['id'] = self.sequence
                 if not (fast.requested or fast.cleaning or self.printer.is_shutdown()):
                     fast.phase, fast.critical = 'dock_sensor_hold', True
                     for heater in self.heaters():
                         heater.set_temp(0.)
                 raise
+            finally:
+                self.recovering = False
             return
         temps = self.printer.lookup_object('lugo_tool_temperature')
         self.recovering = True
@@ -440,22 +460,33 @@ class DockRecovery:
                 run(command + '\nM400')
             self.require_safe(gcmd, record, at_dock=False)
             self.home_xy()
+            # Only a completed home may replace the saved XY pose. Keep the
+            # original Z and SD checks even if the contact changes immediately.
+            if record.get('kind') in ('park', 'park_ready'):
+                self.require_hold(gcmd, record)
+                head = self.printer.lookup_object('toolhead').get_status(self.reactor.monotonic())
+                if set(head['homed_axes']) == set('xyz'):
+                    record['position'] = tuple(head['position'][:3])
             self.require_safe(gcmd, record, at_dock=False)
             run('RESTORE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY MOVE=0')
-            started_dock = True
             if record.get('kind') == 'park':
                 self.check_park_state(gcmd, record)
                 self.require_safe(gcmd, record, at_dock=False)
+                started_dock = True
                 run(record['prefix'])
                 if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                     return
                 if fast.phase != 'empty':
                     raise gcmd.error('Parking did not complete.')
+                record['kind'] = 'park_ready'
+                started_dock = False
+            if record.get('kind') == 'park_ready':
                 self.require_hold(gcmd, record)
                 if self.printer.lookup_object('toolhead_auxiliary').get_status(
                         self.reactor.monotonic())['state'] != 'disconnected':
                     raise gcmd.error('Check the empty carriage before docking.')
                 record.update(kind='park_dock', slot=record['target'], parked_clear=False)
+            started_dock = True
             run(record['dock'])
             if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                 return
@@ -477,7 +508,8 @@ class DockRecovery:
             run('SAVE_GCODE_STATE NAME=PAUSE_STATE\nBASE_RESUME')
         except Exception:
             if started_dock:
-                self.record = None
+                # Retain the evidence, but never blindly repeat a partial prime.
+                record['unsafe_replay'] = True
             if not self.printer.is_shutdown():
                 fast.phase = 'dock_sensor_hold'
                 fast.critical = True
@@ -496,7 +528,10 @@ class DockRecovery:
                         self.sequence += 1
                         record['id'] = self.sequence
                     except self.gcode.error:
-                        self.record = None
+                        # A temporary contact or heater veto may clear. Every
+                        # retry revalidates file, pose, sensor and both outputs.
+                        self.sequence += 1
+                        record['id'] = self.sequence
             logging.exception('Dock recovery did not finish')
             raise
         else:
@@ -647,7 +682,7 @@ class DockRecovery:
             run('PRINT_SENSOR_GATE ENABLE=1\nBASE_RESUME')
             self.record = None
         except Exception:
-            self.record = None
+            record['unsafe_replay'] = True
             if not self.printer.is_shutdown():
                 nozzle.set_temp(0.)
                 auxiliary.set_temp(0.)
@@ -664,6 +699,7 @@ class DockRecovery:
                     except self.gcode.error:
                         logging.exception('Recovery could not return to the wait position')
                     if self.save_print_retry_pose(gcmd, record, safe_z):
+                        record.pop('unsafe_replay', None)
                         self.record = record
             logging.exception('Toolhead print recovery stopped')
             raise

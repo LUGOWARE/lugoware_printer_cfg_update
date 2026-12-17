@@ -21,6 +21,11 @@ def main():
     result = subprocess.run(sys.argv[1:], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
     print(result.stdout, end='', flush=True)
+    if result.returncode:
+        import os
+        from pathlib import Path as MarkerPath
+        if os.environ.get('BACKUP_DIR'):
+            (MarkerPath(os.environ['BACKUP_DIR'])/'require-live-mcu').touch()
     if result.returncode and not completed_with_reset_error(result.stdout):
         raise SystemExit(result.returncode)
     if result.returncode:

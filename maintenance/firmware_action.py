@@ -9,8 +9,16 @@ from upgrade_klipper import release, output, BASELINE
 
 
 def decide(info, status, expected, baseline_host=False):
+    # A configuration fault is not evidence that the MCU needs rewriting.
+    # usb_identity.plan still converts factory IDs on the verified physical port.
+    if info.get('state') in ('shutdown', 'error'):
+        msg = str(info.get('state_message', '')).lower()
+        if 'mcu protocol error' not in msg and 'mcu firmware must be updated' not in msg:
+            return 'keep'
     if info.get('state') == 'ready':
         actual = status.get('mcu', {}).get('mcu_version')
+        if not actual:
+            return 'keep'
         if actual == expected:
             return 'skip'
         # READY does not imply current MCU capabilities (old MCU uses fallbacks).

@@ -84,11 +84,16 @@
     "Nozzle block": "Nozzle block",
     "Hotend temperature": "Hotend temperature",
     "Nozzle block temperature": "Nozzle block temperature",
-    "Park all tools before pressing Resume": "Park all tools before pressing Resume"
+    "Park all tools before pressing Resume": "Park all tools before pressing Resume",
+    "Unable to confirm printer state": "Unable to confirm printer state",
+    "A toolhead is on the mount. Return it to its dock.": "A toolhead is on the mount. Return it to its dock.",
+    "Sensor unstable. Check the mount and retry.": "Sensor unstable. Check the mount and retry.",
+    "Confirm all tools are in their docks and the mount is empty.": "Confirm all tools are in their docks and the mount is empty.",
+    "All docked": "All docked",
+    "Check tool docks": "Check tool docks",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Dock recovery is unavailable. Inspect the tool and cancel the held print."
   },
   "ko": {
-    "Park and Resume": "파킹 후 재개",
-    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "T%d가 거치대에 완전히 들어가 있고 헤드가 비어 있는지 확인하세요. 툴이 아직 달려 있으면 ‘파킹 후 재개’를 누르세요.",
     "Adjust": "조정",
     "Advanced Settings": "고급 설정",
     "Back": "뒤로",
@@ -290,11 +295,16 @@
     "Nozzle block": "노즐 블럭",
     "Hotend temperature": "핫엔드 온도",
     "Nozzle block temperature": "노즐 블럭 온도",
-    "Park all tools before pressing Resume": "모든 툴을 거치한 뒤 재개를 누르세요"
+    "Park all tools before pressing Resume": "모든 툴을 거치한 뒤 재개를 누르세요",
+    "Unable to confirm printer state": "프린터 상태를 확인할 수 없습니다. 다시 시도하세요.",
+    "A toolhead is on the mount. Return it to its dock.": "마운트에 툴헤드가 감지됩니다. 거치대에 거치해주세요.",
+    "Sensor unstable. Check the mount and retry.": "센서 상태가 불안정합니다. 마운트를 확인하고 다시 시도하세요.",
+    "Confirm all tools are in their docks and the mount is empty.": "모든 툴이 각 거치대에 있고 마운트가 비어 있는지 확인하세요.",
+    "All docked": "거치 확인",
+    "Check tool docks": "툴 거치 확인",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "복구할 수 없습니다. 툴을 확인한 후 출력을 취소하세요."
   },
   "jp": {
-    "Park and Resume": "格納して再開",
-    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "T%d が完全に格納され、キャリッジが空であることを確認してください。装着中の場合は「格納して再開」を選択してください。",
     "Adjust": "調整",
     "Advanced Settings": "詳細設定",
     "Back": "戻る",
@@ -487,11 +497,16 @@
     "Nozzle block": "ノズルブロック",
     "Hotend temperature": "ホットエンド温度",
     "Nozzle block temperature": "ノズルブロック温度",
-    "Park all tools before pressing Resume": "すべてのツールを格納してから再開してください"
+    "Park all tools before pressing Resume": "すべてのツールを格納してから再開してください",
+    "Unable to confirm printer state": "プリンターの状態を確認できません。再試行してください。",
+    "A toolhead is on the mount. Return it to its dock.": "マウントにツールヘッドが検出されました。ドックに戻してください。",
+    "Sensor unstable. Check the mount and retry.": "センサーが不安定です。マウントを確認して再試行してください。",
+    "Confirm all tools are in their docks and the mount is empty.": "すべてのツールが各ドックにあり、マウントが空であることを確認してください。",
+    "All docked": "格納確認",
+    "Check tool docks": "格納の確認",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "復旧できません。ツールを確認し、印刷を中止してください。"
   },
   "zh_CN": {
-    "Park and Resume": "归位并继续",
-    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "确认 T%d 已完全归位且滑架为空。若工具仍在滑架上，请选择“归位并继续”。",
     "Adjust": "调整",
     "Advanced Settings": "高级设置",
     "Back": "返回",
@@ -684,11 +699,16 @@
     "Nozzle block": "喷嘴加热块",
     "Hotend temperature": "热端温度",
     "Nozzle block temperature": "喷嘴加热块温度",
-    "Park all tools before pressing Resume": "请将所有工具头归位后再按继续"
+    "Park all tools before pressing Resume": "请将所有工具头归位后再按继续",
+    "Unable to confirm printer state": "无法确认打印机状态，请重试。",
+    "A toolhead is on the mount. Return it to its dock.": "检测到工具头仍在安装座上，请将其放回停靠位。",
+    "Sensor unstable. Check the mount and retry.": "传感器状态不稳定，请检查安装座后重试。",
+    "Confirm all tools are in their docks and the mount is empty.": "请确认所有工具头均已归位且安装座为空。",
+    "All docked": "确认归位",
+    "Check tool docks": "确认工具头归位",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "无法恢复，请检查工具头并取消打印。"
   },
   "zh_TW": {
-    "Park and Resume": "歸位並繼續",
-    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "確認 T%d 已完全歸位且滑架為空。若工具仍在滑架上，請選擇「歸位並繼續」。",
     "Adjust": "調整",
     "Advanced Settings": "進階設定",
     "Back": "返回",
@@ -837,8 +857,6 @@
     "Stop": "Arrêter"
   },
   "es": {
-    "Park and Resume": "Estacionar y reanudar",
-    "Confirm T%d is fully parked and the carriage is empty. If it is still mounted, select Park and Resume.": "Comprueba que T%d esté bien estacionada y que el carro esté vacío. Si sigue montada, selecciona «Estacionar y reanudar».",
     "Adjust": "Ajustar",
     "Advanced Settings": "Ajustes avanzados",
     "Back": "Volver",
@@ -1031,7 +1049,14 @@
     "Nozzle block": "Bloque de boquilla",
     "Hotend temperature": "Temperatura del hotend",
     "Nozzle block temperature": "Temperatura del bloque",
-    "Park all tools before pressing Resume": "Estaciona todas las herramientas antes de reanudar"
+    "Park all tools before pressing Resume": "Estaciona todas las herramientas antes de reanudar",
+    "Unable to confirm printer state": "No se pudo verificar el estado. Inténtalo de nuevo.",
+    "A toolhead is on the mount. Return it to its dock.": "Hay un cabezal en el carro. Devuélvelo a su base.",
+    "Sensor unstable. Check the mount and retry.": "Señal inestable. Revisa el carro y vuelve a intentarlo.",
+    "Confirm all tools are in their docks and the mount is empty.": "Comprueba que cada cabezal está en su base y que el carro está vacío.",
+    "All docked": "Confirmar",
+    "Check tool docks": "Verificar cabezales",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "No se puede reanudar. Revisa el cabezal y cancela la impresión."
   },
   "it": {
     "Adjust": "Regola",

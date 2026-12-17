@@ -75,10 +75,10 @@ class HeaterGraph(Gtk.DrawingArea):
             if self.store[device]["show"]:
                 temp = self.printer.get_temp_store(device, "temperatures", data_points)
                 if isinstance(temp, list):
-                    mnum.append(max([v for v in temp if v is not None]))
+                    mnum.append(max((v for v in temp if v is not None), default=0))
                 target = self.printer.get_temp_store(device, "targets", data_points)
                 if isinstance(target, list):
-                    mnum.append(max([v for v in target if v is not None]))
+                    mnum.append(max((v for v in target if v is not None), default=0))
         return max(mnum)
 
     def draw_graph(self, da: Gtk.DrawingArea, ctx: cairoContext):
