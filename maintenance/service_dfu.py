@@ -12,6 +12,14 @@ from run_flash import completed_with_reset_error
 OFFSETS = {'stm32g0b1xx':'0x08002000', 'stm32h723xx':'0x08020000'}
 
 
+EXTRA = Path('/etc/udev/rules.d/69-lugoware-stm32-dfu.rules')
+
+
+def rules():
+    return [Path(base)/'udev/rules.d/60-dfu-util.rules'
+            for base in ('/etc','/run','/usr/local/lib','/usr/lib','/lib')]
+
+
 def permitted(paths, member):
     # Recognize only the CB2 rule, respecting higher priority masks.
     for path in paths:
@@ -20,8 +28,10 @@ def permitted(paths, member):
                 return False
             for line in path.read_text().splitlines():
                 fields = {re.sub(r'\s+', '', s) for s in line.split('#')[0].split(',')}
-                if fields == {'ACTION=="add"', 'SUBSYSTEM=="usb"', 'ATTRS{idVendor}=="0483"',
-                              'ATTRS{idProduct}=="df11"', 'GROUP="plugdev"', 'MODE="664"'}:
+                if len(fields) != 6 or not fields.intersection({'MODE="664"', 'MODE="0664"', 'MODE="660"', 'MODE="0660"'}):
+                    continue
+                if {s for s in fields if not s.startswith('MODE=')} == {'ACTION=="add"', 'SUBSYSTEM=="usb"', 'ATTRS{idVendor}=="0483"',
+                              'ATTRS{idProduct}=="df11"', 'GROUP="plugdev"'}:
                     return True
             return False
     return False
@@ -29,8 +39,6 @@ def permitted(paths, member):
 
 def preflight(board):
     import grp
-    paths = [Path(base)/'udev/rules.d/60-dfu-util.rules'
-             for base in ('/etc','/run','/usr/local/lib','/usr/lib','/lib')]
     try:
         member = grp.getgrnam('plugdev').gr_gid in os.getgroups()+[os.getegid()]
     except KeyError:
@@ -39,7 +47,7 @@ def preflight(board):
     node = Path('/sys/bus/usb/devices')/port
     if (board['serial'] != '12345' or not re.fullmatch(r'\d+-\d+(?:\.\d+)*',port)
             or not os.access(board['device'],os.R_OK|os.W_OK)
-            or not permitted(paths,member) or not shutil.which('dfu-util')
+            or not (permitted(rules(),member) or permitted([EXTRA],member)) or not shutil.which('dfu-util')
             or not Path('/run/udev/control').is_socket()
             or (node/'idVendor').read_text().strip() != '1d50'
             or (node/'idProduct').read_text().strip() != '614e'):

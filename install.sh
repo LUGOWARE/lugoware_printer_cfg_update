@@ -103,6 +103,9 @@ python3 "$COMMON_REPO/maintenance/check_idle.py"
 # Check the physical controller before upgrading services or replacing configuration.
 python3 "$COMMON_REPO/maintenance/verify_firmware.py" "$COMMON_REPO/firmware"
 python3 "$COMMON_REPO/maintenance/firmware_action.py" "$COMMON_REPO/firmware/firmware.bin" "$BACKUP_DIR/usb-plan.json"
+if (( ! SYSTEM_ONLY )); then
+    python3 "$COMMON_REPO/maintenance/usb_setup.py" "$BACKUP_DIR/usb-plan.json"
+fi
 cp -a "$CONFIG_DIR" "$BACKUP_DIR/config"
 python3 "$COMMON_REPO/maintenance/install_timelapse_quiet.py" "$CONFIG_DIR/timelapse.cfg"
 if (( SYSTEM_ONLY )); then

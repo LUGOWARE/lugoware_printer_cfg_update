@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.26",
+    "version": "1.3.27",
     "date": "2026/12/17",
     "notes": {
       "ko": [
-        "시스템 업데이트에서 출고 USB 식별자 12345를 LUGOLABS로 자동 변경합니다. 기존 LUGOLABS 보드는 유지합니다."
+        "SSH 설치 시 USB 접근 권한과 펌웨어 기록 도구를 확인하고 누락된 항목을 복구합니다."
       ],
       "en": [
-        "System updates convert factory USB ID 12345 to LUGOLABS and preserve existing LUGOLABS boards."
+        "SSH installation checks USB permissions and restores missing firmware flashing tools and access rules."
       ],
       "zh_CN": [
-        "系统更新会自动将出厂 USB 标识 12345 改为 LUGOLABS，保留已有的 LUGOLABS 标识。"
+        "SSH 安装时检查 USB 权限，补齐缺失的固件刷写工具和访问规则。"
       ]
     }
   }
