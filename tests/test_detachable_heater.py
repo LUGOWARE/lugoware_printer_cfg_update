@@ -62,6 +62,8 @@ class Tests(unittest.TestCase):
    self.assertEqual(self.h.min_pwm_change, .04)
   self.detach()
   self.reconnect()
+  self.assertEqual(self.h.target_temp,0)
+  self.h.set_temp(200)
   self.h.set_pwm(self.now, .8)
   self.assertEqual(self.h.last_pwm_value, 0.)
   self.h.set_pwm(self.now + 2., .8)
@@ -108,10 +110,113 @@ class Tests(unittest.TestCase):
   self.now+=elapsed;self.state='connected'
   for i in range(9):self.a.sample(self.now,'connected',25.)
   self.a.watchdog(self.now)
+ def linked(self,target):
+  self.a.manual_controls=(None,None)
+  nozzle=self.a.nozzle_heater
+  nozzle.min_temp=0.;nozzle.max_temp=300.;nozzle.target_temp=target
+  nozzle.set_temp=lambda v:setattr(nozzle,'target_temp',v)
+  self.a.manual_targets=(target,200.,True)
+
+ def test_reinsert_follows_live_nozzle_only(self):
+  self.linked(215.)
+  self.detach();self.a.watchdog(self.now)
+  self.a.nozzle_heater.target_temp=225.
+  self.reconnect(12.)
+  self.assertEqual(self.h.target_temp,225.)
+  self.h.set_pwm(self.now,1.);self.assertEqual(self.h.last_pwm_value,0.)
+  self.h.set_pwm(self.now+2.,1.);self.assertAlmostEqual(self.h.last_pwm_value,.5)
+
+ def test_disabled_link_never_restores(self):
+  self.linked(210.);self.a.source.sync_manual_preheat=False
+  self.detach();self.reconnect()
+  self.assertEqual(self.h.target_temp,0.)
+  self.h.set_temp(190);self.assertEqual(self.h.target_temp,190)
+
+ def test_nozzle_off_during_detach(self):
+  self.linked(210.);self.detach();self.a.nozzle_heater.target_temp=0.
+  self.reconnect();self.assertEqual(self.h.target_temp,0.)
+
+ def test_heating_anomalies(self):
+  for values in ([110.6,96.,69.4,112.9],[60.,94.],[205.-1.3*i for i in range(8)],[65.]*11):
+   with self.subTest(values=values):
+    self.setUp();self.print_state='printing';self.h.set_temp(210.)
+    self.h.last_pwm_value=1.
+    for v in values:
+     self.now+=1.;self.a.sample(self.now,'connected',v)
+    self.assertTrue(self.shutdown)
+    self.assertEqual((self.h.target_temp,self.h.last_pwm_value),(0.,0.))
+
+ def test_normal_heat_and_hold(self):
+  self.h.last_pwm_value=1.
+  for v in list(range(25,200,9))+[199.,201.]*8:
+   self.now+=1.;self.a.sample(self.now,'connected',v)
+  self.assertFalse(self.shutdown)
+
+ def test_manual_drop_then_open(self):
+  self.linked(210.)
+  self.a.sample(self.now,'connected',150.)
+  self.now+=.1;self.a.sample(self.now,'connected',65.)
+  self.assertEqual(self.h.last_pwm_value,0.)
+  self.now+=.1;self.detach();self.assertFalse(self.shutdown)
+
+ def test_batched_transient_not_sent_to_pid(self):
+  self.print_state='printing'
+  self.a.callback=Mock()
+  self.a.sample(10.,'connected',110.)
+  self.a.inspect_intermediate(10.1,95.)
+  self.assertTrue(self.shutdown)
+  self.assertEqual(self.a.callback.call_count,1)
+
+ def test_unconfirmed_drop_does_not_restore(self):
+  self.linked(210.)
+  self.a.sample(10.,'connected',110.)
+  self.now+=.1;self.a.sample(self.now,'connected',80.)
+  self.now+=.6;self.a.watchdog(self.now)
+  self.assertTrue(self.shutdown)
+  self.assertEqual(self.h.target_temp,0.)
+
+ def test_transient_open_is_not_verified_manual_reinsertion(self):
+  self.linked(215.)
+  self.detach();self.reconnect()
+  self.assertEqual(self.h.target_temp,0.)
+
+ def test_cancel_reinsert_and_no_pre_ready_dependency(self):
+  del self.a.nozzle_heater
+  self.h.set_temp(0.)
+  self.detach()
+  self.assertEqual(self.h.target_temp,0.)
+
+ def test_cancel_during_linked_preheat(self):
+  self.linked(215.)
+  self.detach();self.a.watchdog(self.now)
+  self.cancel.requested=True
+  self.reconnect();self.cancel.requested=False;self.a.watchdog(self.now)
+  self.assertEqual(self.h.target_temp,0.)
+
+ def test_live_nozzle_after_short_confirmed_detach(self):
+  self.linked(215.)
+  self.detach();self.a.watchdog(self.now)
+  self.reconnect(1.1)
+  self.assertEqual(self.h.target_temp,215.)
+  self.assertFalse(self.shutdown)
+
+ def test_watch_at_adc_rate_and_reset(self):
+  watch=m.AuxiliaryHeatWatch()
+  for j in range(80):
+   self.assertIsNone(watch.observe(j/10.,60.,210.,.75,.8))
+  self.assertIsNone(watch.observe(8.,60.,210.,0.,.8))
+  for j in range(80):
+   self.assertIsNone(watch.observe(9.+j/10.,60.,210.,.75,.8))
+  self.assertIn('gain',watch.observe(17.,60.,210.,.75,.8))
+  watch.reset()
+  for j in range(11):
+   self.assertIsNone(watch.observe(20.+j/10.,200.-j,210.,.3,1.))
+  self.assertIn('drop',watch.observe(21.1,186.,210.,.3,1.))
+
  def test_first_sample_off(self):
   self.detach();self.assertEqual((self.h.target_temp,self.h.last_pwm_value),(0,0));self.assertFalse(self.shutdown)
- def test_reconnect(self):
-  self.detach();self.reconnect();self.assertEqual(self.h.target_temp,200)
+ def test_reconnect_discards_old_target(self):
+  self.detach();self.reconnect();self.assertEqual(self.h.target_temp,0)
  def test_expired(self):
   self.detach();self.reconnect(5.);self.assertEqual(self.h.target_temp,0)
  def test_not_reset_by_open_samples(self):
@@ -170,14 +275,14 @@ class Tests(unittest.TestCase):
   self.manual_detach_candidate()
   self.assertEqual((self.h.target_temp, self.h.last_pwm_value), (0, 0))
   self.assertEqual(self.h.get_status(self.now)['sensor_state'], 'checking')
-  self.assertIsNone(self.a.reconnect)
+  self.assertFalse(self.h.get_status(self.now)["reconnect_pending"])
   self.now += .2
   self.detach()
   self.assertFalse(self.shutdown)
   self.assertEqual(self.h.get_status(self.now)['sensor_state'], 'disconnected')
   self.a.source.sync_manual_preheat = False
   self.reconnect()
-  self.assertEqual(self.h.target_temp, 200)
+  self.assertEqual(self.h.target_temp, 0)
 
  def test_unconfirmed_detachment_stays_off_and_faults(self):
   self.manual_detach_candidate()

@@ -66,10 +66,13 @@ class ToolheadAuxiliary:
             state = 'connected' if -20. <= temperature <= 350. else 'invalid'
         # Inspect intermediate samples for faults without scheduling PID
         # updates at historical timestamps or counting a burst as stable.
-        if not latest and (self.heater_adapter is None or
-                           (state == 'connected' and
-                            self.heater_adapter.minimum <= temperature <= self.heater_adapter.maximum)):
-            return
+        if not latest:
+            if self.heater_adapter is None:
+                return
+            if (state == 'connected' and
+                    self.heater_adapter.minimum <= temperature <= self.heater_adapter.maximum):
+                self.heater_adapter.inspect_intermediate(read_time, temperature)
+                return
         if self.heater_adapter is not None:
             self.heater_adapter.sample(read_time, state, temperature)
         # Immediately invalidate a suspect measurement; debounce presence only.

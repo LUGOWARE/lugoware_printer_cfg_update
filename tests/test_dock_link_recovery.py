@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'maintenance/toolhead_variant'))
-from detachable_heater_sensor import DetachableHeaterSensor
+from detachable_heater_sensor import DetachableHeaterSensor, AuxiliaryHeatWatch
 from lugo_dock_recovery import DockRecovery
 
 
@@ -28,6 +28,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         a.dock_open_until = 15.
         a.dock_stage = 'preheat'
         a.manual_detach = None
+        a.heat_watch = AuxiliaryHeatWatch()
         a.heat_off_sequence = 0
         a.context = Mock(return_value=(1, 'printing', 'file.gcode', False))
         a.valid_samples = 0  # Attachment sampling is mocked in retry flow tests.

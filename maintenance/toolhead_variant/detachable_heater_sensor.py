@@ -28,6 +28,58 @@ def stalled_preheat(samples, now, temp, target, pwm):
     return max(values) - min(values) < 2.
 
 
+class AuxiliaryHeatWatch:
+    """Use MCU sample timestamps and commanded PWM, not estimated contact power."""
+    def __init__(self):
+        self.recent = deque(maxlen=24)
+        self.high = deque(maxlen=128)
+        self.cold_since = None
+
+    def reset(self):
+        self.recent.clear()
+        self.high.clear()
+        self.cold_since = None
+
+    def observe(self, t, temp, target, pwm, maximum):
+        if target <= 0.:
+            self.reset()
+            return
+        if self.recent:
+            gap = t - self.recent[-1][0]
+            if gap <= 0.:
+                return
+            if gap > 1.5:
+                self.reset()
+        while self.recent and t - self.recent[0][0] > 1.1:
+            self.recent.popleft()
+        for _, prior in self.recent:
+            if prior - temp >= 12.:
+                return 'rapid temperature drop'
+            if temp - prior >= 22.:
+                return 'rapid temperature rise'
+        self.recent.append((t, temp))
+
+        if maximum <= 0. or pwm < .90 * maximum or temp >= target:
+            self.high.clear()
+            self.cold_since = None
+            return
+        self.high.append((t, temp))
+        while len(self.high) > 1 and t - self.high[1][0] >= 8.:
+            self.high.popleft()
+        if target - temp < 20.:
+            self.cold_since = None
+        elif self.cold_since is None:
+            self.cold_since = t
+        elif t - self.cold_since >= 8. and temp - self.high[0][1] < 2.:
+            return 'insufficient temperature gain at high PWM'
+        if target - temp >= 5.:
+            for stamp, prior in reversed(self.high):
+                if t - stamp > 4.1:
+                    break
+                if t - stamp >= 2.5 and prior - temp >= 4.:
+                    return 'temperature falling at high PWM'
+
+
 class DetachableHeaterSensor:
     def __init__(self, source, config):
         self.source = source
@@ -35,17 +87,18 @@ class DetachableHeaterSensor:
         self.heater = None
         self.callback = None
         self.failed = False
+        self.heat_watch = AuxiliaryHeatWatch()
         self.start_time = None
         self.valid_samples = 0
         self.heat_start = None
         self.last_active = None
         self.dock_pending = False
-        self.reconnect = None
         self.manual_detach = None
         self.dock_checked_slot = None
         self.heat_off_sequence = 0
         self.manual_controls = None
         self.manual_targets = None
+        self.require_open = False
         self.manual_parked = False
         self.dock_stage = None
         self.dock_open_until = None
@@ -118,7 +171,6 @@ class DetachableHeaterSensor:
             return original_pwm(read_time, value)
 
         def guarded_set_temp(degrees):
-            self.reconnect = None
             if not degrees and self.manual_detach is not None:
                 deadline, _, context = self.manual_detach
                 self.manual_detach = (deadline, 0., context)
@@ -134,8 +186,8 @@ class DetachableHeaterSensor:
             original_set_temp(degrees)
             if not degrees:
                 self.heat_start = None
+                self.heat_watch.reset()
         def guarded_alter_target(degrees):
-            self.reconnect = None
             if not degrees:
                 self.heat_off_sequence += 1
             if not degrees and self.manual_detach is not None:
@@ -150,6 +202,7 @@ class DetachableHeaterSensor:
             original_alter_target(degrees)
             if not degrees:
                 self.heat_start = None
+                self.heat_watch.reset()
         def status(eventtime):
             result = original_status(eventtime)
             sensor = self.source.get_status(eventtime)
@@ -157,7 +210,7 @@ class DetachableHeaterSensor:
             if state != 'connected':
                 result['temperature'] = None
             result['sensor_state'] = state
-            result['reconnect_pending'] = self.reconnect is not None
+            result['reconnect_pending'] = False  # Compatibility with older screens.
             return result
         heater.set_temp = guarded_set_temp
         heater.set_pwm = guarded_pwm
@@ -192,7 +245,6 @@ class DetachableHeaterSensor:
             raise gcmd.error('Dock sensor check requires an active dock slot')
         self.dock_checked_slot = None
         self.dock_pending = False
-        self.reconnect = None
         if self.heater.target_temp or self.heater.last_pwm_value:
             logging.warning('Auxiliary heater active before dock validation; switching it off')
             self.wait_aux_output_off()
@@ -236,7 +288,6 @@ class DetachableHeaterSensor:
         self.dock_stage = None
         self.dock_pending = False
         self.dock_exit = None
-        self.reconnect = None
         self.heater.set_temp(0.)
         self.printer.lookup_object('extruder').get_heater().set_temp(0.)
         if (fast.phase == 'dock_sensor_hold' and fast.dock_recovery.available()
@@ -478,7 +529,6 @@ class DetachableHeaterSensor:
 
     def dock_heat(self, gcmd):
         self.dock_exit = None
-        self.reconnect = None
         target = gcmd.get_float('TEMP', minval=0., maxval=self.maximum)
         if self.failed:
             raise self.printer.command_error('Toolhead heater safety stop is active')
@@ -1157,6 +1207,7 @@ class DetachableHeaterSensor:
     def stop_aux_output(self, now):
         self.heat_start = None
         self.heat_off_sequence += 1
+        self.heat_watch.reset()
         self.original_set_temp(0.)
         # Queue zero using current MCU time rather than an old ADC sample time.
         print_time = self.heater.mcu_pwm.get_mcu().estimated_print_time(now)
@@ -1171,14 +1222,14 @@ class DetachableHeaterSensor:
                   and not blocked and self.dock_stage is not None)
         if staged and self.dock_open_until is None:
             self.dock_open_until = now + 5.
-        if not staged and target > 0 and self.reconnect is None and not blocked and tool in (0, 1, 2, 3):
-            self.reconnect = (now + 5., target, tool, state, filename)
         self.dock_pending = False
+        self.require_open = True
+        self.manual_targets = None
         self.stop_aux_output(now)
         if self.dock_exit is not None:
             self.watch_dock_exit(now)
         if target > 0:
-            self.source.gcode.respond_info('Toolhead detached: auxiliary heater off; reconnect window 5 seconds')
+            self.source.gcode.respond_info('Toolhead detached: auxiliary heater off')
             if state == 'printing' and not staged:
                 self.queue_print_fault(tool, filename, 'Toolhead sensor disconnected',
                                        (self.nozzle_heater.target_temp, target))
@@ -1186,7 +1237,6 @@ class DetachableHeaterSensor:
     def queue_print_fault(self, tool, filename, reason, targets=None, dock_exit=False):
         pending = self.pending_print_fault
         if pending is None or dock_exit:
-            self.reconnect = None
             self.pending_print_fault = (tool, filename, reason, targets, dock_exit)
         if pending is None:
             self.source.reactor.register_callback(self.pause_fault_callback)
@@ -1264,20 +1314,36 @@ class DetachableHeaterSensor:
             self.queue_print_fault(tool, filename,
                                    'Toolhead overheating' if overheated else 'Toolhead temperature dropped')
 
-    def check_reconnect(self, now):
-        if self.reconnect is None:
-            return
-        deadline, target, tool, previous_state, filename = self.reconnect
-        current_tool, state, current_filename, blocked = self.context(now)
-        allowed_states = ('printing', 'paused') if previous_state == 'printing' else (previous_state,)
-        if (now >= deadline or blocked or current_tool != tool or state not in allowed_states
-                or current_filename != filename):
-            self.reconnect = None
-            return
-        if self.valid_samples >= 9 and self.source.get_status(now)['state'] == 'connected':
-            self.reconnect = None
-            self.heater.set_temp(target)
-            self.source.gcode.respond_info('Toolhead reconnected: auxiliary preheat restored; print is not automatically resumed')
+    def manual_removal_allowed(self, context):
+        diagnostics = self.printer.lookup_object('lugo_diagnostics', None)
+        return (context[1] in ('standby', 'complete', 'cancelled')
+                and not context[3] and not self.dock_pending and self.dock_stage is None
+                and not (diagnostics and diagnostics.active)
+                and self.manual_controls is not None
+                and (self.nozzle_heater.control, self.heater.control) == self.manual_controls)
+
+    def inspect_intermediate(self, read_time, temperature):
+        # Safety only: never run the PID or advance presence debounce for a burst.
+        if self.heater is not None and not self.failed and self.manual_detach is None:
+            self.check_heat_response(self.source.reactor.monotonic(), read_time, temperature)
+
+    def check_heat_response(self, now, read_time, temperature):
+        reason = self.heat_watch.observe(read_time, temperature, self.heater.target_temp,
+                                         self.heater.last_pwm_value, self.heater.max_power)
+        if reason:
+            context = self.context(now)
+            target, pwm = self.heater.target_temp, self.heater.last_pwm_value
+            self.valid_samples = 0
+            self.stop_aux_output(now)
+            # A separating manual contact may traverse valid cold temperatures.
+            # Stop first. Only a confirmed open within 0.5s counts as removal.
+            if reason == 'rapid temperature drop' and self.manual_removal_allowed(context):
+                self.manual_detach = (now + .5, target, context)
+                return True
+            self.fault('Auxiliary %s (%.1f/%.1f C, PWM %.3f)' %
+                       (reason, temperature, target, pwm))
+            return True
+        return False
 
     def sample(self, read_time, state, temperature):
         if self.heater is None or self.failed:
@@ -1309,17 +1375,10 @@ class DetachableHeaterSensor:
         if (state != 'connected' or temperature is None
                 or not math.isfinite(temperature) or temperature < self.minimum):
             self.valid_samples = 0
-            self.reconnect = None
             if protected:
                 context = self.context(now)
-                diagnostics = self.printer.lookup_object('lugo_diagnostics', None)
                 if (state == 'connected' and temperature is not None
-                        and context[1] in ('standby', 'complete', 'cancelled')
-                        and not context[3] and not self.dock_pending
-                        and self.dock_stage is None
-                        and not (diagnostics and diagnostics.active)
-                        and self.manual_controls is not None
-                        and (self.nozzle_heater.control, self.heater.control) == self.manual_controls):
+                        and math.isfinite(temperature) and self.manual_removal_allowed(context)):
                     # A separating contact can pass through a cold reading before
                     # it reaches the raw open-circuit range. No heat during that check.
                     self.manual_detach = (now + .5, self.heater.target_temp, context)
@@ -1327,6 +1386,8 @@ class DetachableHeaterSensor:
                     return
                 self.fault('Sensor %s, temperature %s during heating/cooldown guard' % (state, temperature))
             # Idle detachment/contact transitions must not feed the heater PID.
+            return
+        if self.check_heat_response(now, read_time, temperature):
             return
         self.valid_samples = min(9, self.valid_samples + 1)
         self.callback(read_time, temperature)
@@ -1355,7 +1416,7 @@ class DetachableHeaterSensor:
         if (target == self.heater.target_temp or blocked or changing or self.preheat_dock_unchecked()
                 or tool_status.get('is_parked', 0)
                 or state != 'printing' or tool not in (0, 1, 2, 3)
-                or self.dock_pending or self.reconnect is not None
+                or self.dock_pending
                 or self.heater.target_temp <= 0 or self.valid_samples < 9
                 or self.source.get_status(now)['state'] != 'connected'):
             return
@@ -1379,9 +1440,19 @@ class DetachableHeaterSensor:
         diagnostics = self.printer.lookup_object('lugo_diagnostics', None)
         if sensor_state == 'disconnected':
             self.manual_parked = False
+            self.require_open = False
+        elif getattr(self, 'require_open', False):
+            # Do not re-energize after a transient open or a bouncing contact.
+            # Stable removal or a new manual command is required.
+            before = self.manual_targets
+            if not connected or blocked or (not aux.target_temp and
+                    (before is None or before[0] == nozzle.target_temp)):
+                self.manual_targets = (*observed, connected)
+                return
+            self.require_open = False
         previous = self.manual_targets
         self.manual_targets = (*observed, connected)
-        if (blocked or self.manual_parked or self.dock_pending or self.reconnect is not None
+        if (blocked or self.manual_parked or self.dock_pending
                 or self.preheat_dock_unchecked()
                 or state not in ('standby', 'complete', 'cancelled')
                 or (tools and tools.get_status(now).get('changing', 0))
@@ -1417,7 +1488,6 @@ class DetachableHeaterSensor:
             self.fault('Toolhead low temperature without confirmed detachment')
         if not self.failed:
             self.watch_dock_exit(eventtime)
-            self.check_reconnect(eventtime)
             self.sync_print_target(eventtime)
             self.watch_print_temperature(eventtime)
             if self.source.sync_manual_preheat:
