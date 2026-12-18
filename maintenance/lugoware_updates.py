@@ -6,6 +6,10 @@ import re
 import time
 
 
+def _run_key(runs):
+    return '|'.join('%s=%s' % item for item in sorted(runs.items()))
+
+
 class UpdateStatus:
     def __init__(self, config):
         self.server = config.get_server()
@@ -19,9 +23,13 @@ class UpdateStatus:
     def client_identified(self, connection):
         # Moonraker may finish while the browser is still reconnecting.
         if connection.client_data.get('type') == 'web':
-            self.server.get_event_loop().delay_callback(1., self.replay_completion, connection)
+            self.server.get_event_loop().delay_callback(
+                1., self.replay_completion, connection, getattr(self, '_completion_epoch', 0))
 
-    def replay_completion(self, connection):
+    def replay_completion(self, connection, epoch=None):
+        # Live completion during the reconnect delay takes precedence.
+        if epoch is not None and epoch != getattr(self, '_completion_epoch', 0):
+            return
         if connection.is_closed:
             return
         try:
@@ -31,6 +39,7 @@ class UpdateStatus:
             manager = self.server.lookup_component('update_manager', None)
             if manager is not None and manager.cmd_helper.is_update_busy():
                 return
+            runs = {}
             for channel, started in ui['channels'].items():
                 if channel not in ('config', 'system'):
                     return
@@ -42,8 +51,15 @@ class UpdateStatus:
                 # Do not reopen dialogs for historical installations on a later visit.
                 if not 0 <= time.time() - state['time'] <= 900:
                     return
+                runs[channel] = state['run_id']
+            # Mainsail reloads the page on Close for 'full'. Keep that behavior
+            # live, but use an ordinary component dialog for missed results.
+            app = ui['application']
+            if app == 'full':
+                app = 'lugoware_system' if 'system' in runs else 'lugoware_config'
             connection.call_method('notify_update_response', [dict(
-                message=ui['message'], application=ui['application'],
+                message=ui['message'], application=app,
+                lugoware_replay=True, lugoware_run=_run_key(runs),
                 proc_id=ui['proc_id'], complete=True)])
         except (OSError, ValueError, KeyError, TypeError):
             pass
@@ -188,9 +204,13 @@ class UpdateStatus:
             message = '\n'.join('lugoware_' + c + ': ' + self.describe(c, d) for c, d in current)
             if message == ui.get('message') and done == ui.get('done'):
                 return
-            self.server.send_event('update_manager:update_response', dict(
-                message=message, application=ui['application'], proc_id=ui['proc_id'], complete=done))
-            ui.update(message=message, done=done, runs={c: d['run_id'] for c, d in current})
+            runs = {c: d['run_id'] for c, d in current}
+            event = dict(message=message, application=ui['application'], proc_id=ui['proc_id'], complete=done)
+            if done:
+                event['lugoware_run'] = _run_key(runs)
+                self._completion_epoch = getattr(self, '_completion_epoch', 0) + 1
+            self.server.send_event('update_manager:update_response', event)
+            ui.update(message=message, done=done, runs=runs)
             path.write_text(json.dumps(ui))
         except (OSError, ValueError, KeyError):
             pass
