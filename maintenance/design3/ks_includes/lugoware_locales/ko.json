@@ -241,5 +241,9 @@
   "These are snapshots before and after the test, not continuous monitoring.": "점검 전후 조회 시점의 상태이며 연속 감시 결과가 아닙니다.",
   "Displayed current is configured current, not measured current.": "표시 전류는 설정값이며 실제 측정 전류가 아닙니다.",
   "Check for noise during movement and whether it occurs at a particular position.": "이동 중 소음이 발생하는지, 특정 위치에서 발생하는지 확인해 주세요.",
-  "Motor test - circular": "모터 점검 원형"
+  "Motor test - circular": "모터 점검 원형",
+  "Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.": "노즐·툴 예열을 끄고 마운트가 비어 있는지, 모든 툴이 거치됐는지 확인하세요. 초기화해도 기기는 움직이지 않습니다.",
+  "Reset tool state": "툴 상태 초기화",
+  "Confirm empty mount": "빈 마운트 확인",
+  "Tool state reset. Select an action again.": "툴 상태를 초기화했습니다. 동작을 다시 선택하세요."
 }

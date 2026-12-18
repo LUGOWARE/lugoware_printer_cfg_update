@@ -231,5 +231,9 @@
   "These are snapshots before and after the test, not continuous monitoring.": "Se trata de instantáneas antes y después de la prueba, no de un seguimiento continuo.",
   "Displayed current is configured current, not measured current.": "La corriente mostrada es la corriente configurada, no la corriente medida.",
   "Check for noise during movement and whether it occurs at a particular position.": "Verifique si hay ruido durante el movimiento y si ocurre en una posición particular.",
-  "Motor test - circular": "Prueba de motor - circular"
+  "Motor test - circular": "Prueba de motor - circular",
+  "Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.": "Apaga el calentamiento de la boquilla y la herramienta. Comprueba que el soporte esté vacío y las herramientas estén guardadas. El restablecimiento no mueve la máquina.",
+  "Reset tool state": "Restablecer herramientas",
+  "Confirm empty mount": "Confirmar soporte vacío",
+  "Tool state reset. Select an action again.": "Estado restablecido. Selecciona otra vez la acción."
 }

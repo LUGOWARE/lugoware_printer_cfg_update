@@ -241,5 +241,9 @@
   "These are snapshots before and after the test, not continuous monitoring.": "These are snapshots before and after the test, not continuous monitoring.",
   "Displayed current is configured current, not measured current.": "Displayed current is configured current, not measured current.",
   "Check for noise during movement and whether it occurs at a particular position.": "Check for noise during movement and whether it occurs at a particular position.",
-  "Motor test - circular": "Motor test - circular"
+  "Motor test - circular": "Motor test - circular",
+  "Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.": "Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.",
+  "Reset tool state": "Reset tool state",
+  "Confirm empty mount": "Confirm empty mount",
+  "Tool state reset. Select an action again.": "Tool state reset. Select an action again."
 }

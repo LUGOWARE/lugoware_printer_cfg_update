@@ -231,5 +231,9 @@
   "These are snapshots before and after the test, not continuous monitoring.": "这些是测试前后的快照，而不是连续监控。",
   "Displayed current is configured current, not measured current.": "显示电流为配置电流，而非测量电流。",
   "Check for noise during movement and whether it occurs at a particular position.": "检查运动过程中是否有噪音以及是否出现在特定位置。",
-  "Motor test - circular": "电机测试-圆形"
+  "Motor test - circular": "电机测试-圆形",
+  "Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.": "请关闭喷嘴和工具加热，确认安装座为空且所有工具已归位。重置不会移动机器。",
+  "Reset tool state": "重置工具状态",
+  "Confirm empty mount": "确认安装座为空",
+  "Tool state reset. Select an action again.": "工具状态已重置。请重新选择操作。"
 }

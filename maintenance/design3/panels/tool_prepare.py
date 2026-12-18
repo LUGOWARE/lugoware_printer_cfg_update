@@ -214,6 +214,46 @@ class Panel(ScreenPanel):
         tool = prep.get("last_tool") if prep.get("busy") else active
         self._indicate_tool(int(tool) if type(tool) in (int, float) and tool in range(4) else None)
 
+    @staticmethod
+    def _reset_candidate(status):
+        tool = status.get('gcode_macro TOOL_STATE', {})
+        return (status.get('webhooks', {}).get('state') == 'ready'
+                and status.get('print_stats', {}).get('state') in ('standby', 'cancelled', 'complete')
+                and status.get('idle_timeout', {}).get('state') in ('Ready', 'Idle')
+                and bool(tool.get('changing') or status.get('gcode_macro PREPARE_STATE', {}).get('busy')
+                         or (tool.get('active_tool') in range(4) and
+                             status.get('filament_switch_sensor toolhead_sensor', {}).get('filament_detected') is False)))
+
+    def _offer_reset(self):
+        if self._confirm_dialog is not None:
+            return
+        label = Gtk.Label(label=_('Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.'))
+        wrap_label(label, 32, lines=-1)
+        label.set_justify(Gtk.Justification.CENTER)
+        self._confirm_dialog = self._gtk.Dialog(
+            _('Reset tool state'),
+            [{'name': _('Confirm empty mount'), 'response': Gtk.ResponseType.YES},
+             {'name': _('Cancel'), 'response': Gtk.ResponseType.NO}], label,
+            self._reset_response, self._generation, self._screen._ws)
+
+    def _reset_response(self, dialog, response, generation, socket):
+        self._gtk.remove_dialog(dialog)
+        self._confirm_dialog = None
+        if (response != Gtk.ResponseType.YES or not self._active or generation != self._generation
+                or self._action_pending or self._action_query is not None
+                or socket is not self._screen._ws or not socket.connected):
+            return
+        self._action_pending = True
+        self._sent_action = ('reset', None)
+        try:
+            if socket.send_method('printer.gcode.script', {'script': 'LUGO_RESET_TOOL_STATE CONFIRM_EMPTY=1'},
+                                  self._action_done) is False:
+                raise RuntimeError('Reset request not sent')
+        except Exception:
+            self._action_pending = False
+            self._sent_action = None
+            self._notify(_('Failed to send command.'))
+
     def _confirm_transfer(self, action, tool, diameter, source):
         if self._confirm_dialog is not None:
             return
@@ -321,6 +361,9 @@ class Panel(ScreenPanel):
         cross = action in ('park', 'prime') and mounted in range(4) and tool in range(4) and mounted != tool
         warning = self.action_warning(self._status, action, tool, allow_cross=cross)
         if warning:
+            if action != 'motor_off' and self._reset_candidate(self._status):
+                self._offer_reset()
+                return
             self._notify(warning)
             return
         if not self._printer.get_config_section("gcode_macro PREPARE_ACTION"):
@@ -362,6 +405,9 @@ class Panel(ScreenPanel):
             error = response["error"]
             text = error.get("message", str(error)) if isinstance(error, dict) else str(error)
             self._notify(text)
+        elif completed and completed[0] == 'reset':
+            self._display_pending_tool = None
+            self._notify(_('Tool state reset. Select an action again.'))
         elif completed and completed[0] in ("dock", "prime"):
             self._indicate_tool(completed[1])
         if self._active:

@@ -30,6 +30,7 @@ class FastCancel:
         self.gcode.register_command('FAST_CANCEL_WAIT', self.dwell)
         self.gcode.register_command('FAST_CANCEL_WAIT_DETACH', self.wait_for_detachment)
         self.gcode.register_command('FAST_CANCEL', self.cmd_cancel)
+        self.gcode.register_command('LUGO_RESET_TOOL_STATE', self.reset_tool_state)
         self.gcode.register_command('FAST_CANCEL_HOME', self.home_checkpoint)
         self.gcode.register_command('FAST_CANCEL_PRIME', self.inline_prime)
         self.gcode.register_command('FAST_CANCEL_DOCK_FAILURE', self.dock_failure)
@@ -379,6 +380,64 @@ class FastCancel:
         self.gcode.run_script_from_command('Z_OFFSET_APPLY_PROBE')
         self.gcode.run_script_from_command('SAVE_CONFIG LUGO_FIRMWARE_RESTART=1')
 
+    @staticmethod
+    def _empty_sensor(sensor):
+        return (sensor.get('filament_detected') is False
+                and not sensor.get('sensor_connected', False)
+                and not sensor.get('diagnostic_only', False)
+                and sensor.get('state', None if sensor.get('source') == 'PA2 thermistor'
+                               else 'disconnected') == 'disconnected')
+
+    def reset_tool_state(self, cmd):
+        # Never infer a successful park from loss of contact. An operator must
+        # physically check the rack and mount. No travel, heater or motor commands.
+        if cmd.get_int('CONFIRM_EMPTY', 0) != 1:
+            raise cmd.error('Confirm empty mount and parked tools first.')
+        for sample in range(7):
+            now = self.reactor.monotonic()
+            def status(name):
+                obj = self.printer.lookup_object(name, None)
+                return obj.get_status(now) if obj is not None else {}
+            if (self.printer.is_shutdown() or self.requested or self.cleaning or self.critical
+                    or self.mesh_active or self.homing_active or getattr(self, 'dock_abort', False)
+                    or self.sd.work_timer is not None or self.sd.current_file is not None
+                    or status('webhooks').get('state') != 'ready'
+                    or status('print_stats').get('state') not in ('cancelled', 'standby', 'complete')
+                    or status('pause_resume').get('is_paused') is not False
+                    or status('idle_timeout').get('state') not in ('Ready', 'Idle')):
+                raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
+            if (status('extruder').get('target') != 0
+                    or status('heater_generic Toolhead').get('target', 0) != 0):
+                raise cmd.error('Turn off nozzle and tool heating first.')
+            if not self._empty_sensor(status('filament_switch_sensor toolhead_sensor')):
+                raise cmd.error('Empty mount not confirmed. Check the tool and sensor.')
+            tool = status('gcode_macro TOOL_STATE')
+            prep = status('gcode_macro PREPARE_STATE')
+            if ('changing' not in tool or 'active_tool' not in tool or 'busy' not in prep
+                    or not (tool['changing'] or prep['busy'] or tool['active_tool'] in range(4))):
+                raise cmd.error('Tool state changed or reset unnecessary.')
+            if sample < 6:
+                self.reactor.pause(now + .05)
+        lines = []
+        for macro, values, fields in (
+                ('TOOL_STATE', tool, [('active_tool', -1), ('is_parked', 0), ('parked_tool', -1)]),
+                ('PREPARE_STATE', prep, [('prime_tool', -1), ('last_tool', -1), ('busy', 0)]),
+                ('TOOL_STATE', tool, [('changing', 0)])):
+            for field, value in fields:
+                if field in values:
+                    lines.append('SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE=%d' % (macro, field, value))
+        self.gcode.run_script_from_command('\n'.join(lines))
+        logging.info('Operator confirmed empty mount. Tool state reset without motion.')
+
+    def _clear_finished_change(self):
+        now = self.reactor.monotonic()
+        tool = self.printer.lookup_object('gcode_macro TOOL_STATE').get_status(now)
+        if not tool.get('changing') or tool.get('active_tool') != -1 or self.printer.is_shutdown():
+            return
+        sensor = self.printer.lookup_object('filament_switch_sensor toolhead_sensor').get_status(now)
+        if self._empty_sensor(sensor):
+            self.gcode.run_script_from_command('SET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=changing VALUE=0')
+
     def finish(self, eventtime):
         # Wait for the executing macro stack to unwind before recovery moves.
         with self.gcode.get_mutex():
@@ -390,6 +449,7 @@ class FastCancel:
                 self.reactor.pause(self.reactor.monotonic() + .01)
             self.cleaning = True
             cleanup_complete = False
+            verified_return = False
             try:
                 if self.printer.is_shutdown():
                     return
@@ -441,6 +501,8 @@ class FastCancel:
                     if not returned:
                         raise
                     self.gcode.respond_info('Cancelled at X0 Y125. Check that the tool is parked.')
+                else:
+                    verified_return = True
                 self.message = 'Print cancelled'
                 cleanup_complete = True
             except Exception as exc:
@@ -464,6 +526,11 @@ class FastCancel:
                     self.printer.lookup_object('pause_resume').cmd_CANCEL_PRINT(
                         self.gcode.create_gcode_command('CANCEL_PRINT', '', {}))
                     self.sd.do_cancel()
+                    if cleanup_complete and verified_return:
+                        try:
+                            self._clear_finished_change()
+                        except Exception:
+                            logging.exception('Keeping tool interlock after cancel')
                 finally:
                     self.requested = self.cleaning = self.critical = False
                     self.phase, self.slot = 'normal', -1
