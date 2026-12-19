@@ -15,6 +15,7 @@ class ScreenMesh:
         self.path = os.path.expanduser(config.get('path'))
         self.pending = True
         self.last_action = ''
+        self.stored = os.path.isfile(self.path)
         self.gcode.register_command('SCREEN_MESH_SELECT', self.select)
         self.gcode.register_command('SCREEN_MESH_PREPARE', self.prepare)
         self.gcode.register_command('SCREEN_MESH_STORE', self.store_command)
@@ -22,7 +23,7 @@ class ScreenMesh:
 
     def get_status(self, eventtime):
         return {'enabled': self.pending, 'last_action': self.last_action,
-                'stored': os.path.isfile(self.path)}
+                'stored': self.stored}
 
     def select(self, gcmd):
         self.pending = bool(gcmd.get_int('ENABLE', 1, minval=0, maxval=1))
@@ -50,6 +51,7 @@ class ScreenMesh:
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, self.path)
+            self.stored = True
             directory = os.open(folder, os.O_RDONLY)
             try:
                 os.fsync(directory)
@@ -60,6 +62,7 @@ class ScreenMesh:
                 os.unlink(temporary)
 
     def restore(self):
+        self.stored = os.path.isfile(self.path)
         with open(self.path, encoding='utf-8') as stream:
             data = json.load(stream)
         # Normalize tuples from runtime settings to JSON lists.

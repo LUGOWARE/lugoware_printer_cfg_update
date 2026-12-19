@@ -137,3 +137,53 @@ class XYRelease(unittest.TestCase):
         self.assertNotIn(self.base,self.plan())
         self.base.write_text('')
         with self.assertRaises(ValueError):self.plan()
+
+    def test_reload_after_update(self):
+        import json
+        from unittest.mock import Mock
+        from types import SimpleNamespace as NS
+        import importlib.util
+        import install_xy
+        spec=importlib.util.spec_from_file_location('xy_monitor',M/'toolhead_variant/xy/extras/flex_xy_guard.py')
+        guard=importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules,flex_pause17=Mock(),flex_slip_verify=Mock(),load_protection=Mock()):
+            spec.loader.exec_module(guard)
+        guard.ROOT=self.root
+        settings={k:{} for k in guard.NAMES}
+        data=dict(schema=1,policy=2,scope='T1-T4',source_tool='T1',
+                  complex_observations={str(n):{} for n in range(8)},
+                  fingerprint=guard.digest(['XY_SHARED',2,settings]),sgt={'X':3,'Y':5},
+                  limits={'XY/%s/%+d'%(a,v*s):dict(floor=10,median=100,validation=8,train=24)
+                          for a in 'XY' for v in guard.DENSE for s in (-1,1)},speed_grid=guard.DENSE)
+        data['checksum']=guard.digest(data)
+        raw=json.dumps(data).encode()
+        self.record.write_bytes(raw)
+        for model in 'MLW':
+            for aux in [False,True]:
+                variant.commit(self.plan(model,aux),self.h/('first'+model+str(aux)))
+                before=self.base.read_bytes()
+                backup=self.h/('again'+model+str(aux))
+                (backup/'profile-original').mkdir(parents=True)
+                (backup/'profile-original/files.json').write_text('[]')
+                install_xy.company_snapshot(self.h,backup)
+                variant.commit(self.plan(model,aux),backup/'apply')
+                install_xy.company_currents(self.h,backup)
+                self.assertEqual(self.base.read_bytes(),before)
+                self.assertEqual(self.record.read_bytes(),raw)
+                live={'X':2,'Y':2}
+                def command(s):
+                    live[s.split('stepper_')[1][0].upper()]=int(s.split('VALUE=')[1])
+                state=dict(print_stats=dict(state='printing'),configfile=dict(settings=settings),
+                           pause_resume=dict(is_paused=False),idle_timeout=dict(state='Ready'))
+                drivers={a:NS(fields=NS(get_field=lambda k,a=a:live[a] if k=='sgt' else 0)) for a in live}
+                g=Mock(version=None,info={},drivers=drivers,status=lambda k,t:state[k])
+                g.p.lookup_object.return_value.run_script.side_effect=command
+                guard.Guard.refresh(g,1.)
+                self.assertEqual(live,{'X':2,'Y':2})
+                state['print_stats']['state']='standby'
+                guard.Guard.refresh(g,2.)
+                self.assertEqual(live,data['sgt'])
+                self.assertEqual(g.info['groups'],48)
+        settings['stepper_x']['microsteps']=32
+        with self.assertRaisesRegex(ValueError,'configuration mismatch'):
+            guard.validate(data,settings)

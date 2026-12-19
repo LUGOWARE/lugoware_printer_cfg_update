@@ -189,6 +189,13 @@ def permit(d):
     if (ROOT/'fault.json').exists() or DIRTY.exists() or d.sensor_changed:
         raise ValueError('잠금 또는 툴 센서 변경')
 
+def service_move(d, command):
+    # state() requires a 100% starting factor. Set an absolute override only for
+    # this move, finish it, then restore before any subsequent state check.
+    # The enclosing SAVE/RESTORE also handles script errors and cancellation.
+    d.gc('M220 S80\n'+command+'\nM400\nM220 S100')
+
+
 def pickup(d,tool,progress=None):
     guard_ready(d)
     y=route(d,tool)
@@ -206,7 +213,7 @@ def pickup(d,tool,progress=None):
         d.gc('G90\nCHECK_TOOL_STATE STATE=DETACHED')
         d.state(False,-1)
         permit(d)
-        d.gc(f'_TOOL_RETRY_DOCK_XY_{tool} SERVICE=1 APPROACH_F=30000\nM400')
+        service_move(d,f'_TOOL_RETRY_DOCK_XY_{tool} SERVICE=1 APPROACH_F=30000')
         if progress:progress('baseline',tool+' 도킹 완료 · 결합 확인 중',paths.DOCK)
         for _ in range(3):
             cancel()
@@ -220,12 +227,12 @@ def pickup(d,tool,progress=None):
             cancel()
             d.state(True,slot,True)
             permit(d)
-            d.gc('G1 X%g F%d\nM400'%(x,f))
+            service_move(d,'G1 X%g F%d'%(x,f))
             d.at(d.state(True,slot,True),(x,y))
         cancel()
         d.state(True,slot,True)
         permit(d)
-        d.gc(policy.CENTER_CMD+' F6000\nM400')
+        service_move(d,policy.CENTER_CMD+' F6000')
         d.at(d.state(True,slot),paths.CENTER)
     finally:
         d.gc('RESTORE_GCODE_STATE NAME=XY151_PICK MOVE=0')
@@ -252,7 +259,7 @@ def park(d,tool):
         guard_ready(d)
         d.at(d.state(True,slot),paths.CENTER)
         permit(d)
-        d.gc(f'G90\nCHECK_TOOL_STATE STATE=ATTACHED\n_TOOL_RETRY_PARK_XY_{tool} SERVICE=1 APPROACH_F=6000\nM400')
+        service_move(d,f'G90\nCHECK_TOOL_STATE STATE=ATTACHED\n_TOOL_RETRY_PARK_XY_{tool} SERVICE=1 APPROACH_F=6000')
         for _ in range(3):
             cancel()
             time.sleep(.2)
@@ -263,7 +270,7 @@ def park(d,tool):
         d.monitor(False)
         d.at(d.state(False,-1,True),(policy.PARK,y))
         permit(d)
-        d.gc(policy.CENTER_CMD+' F6000\nM400')
+        service_move(d,policy.CENTER_CMD+' F6000')
         d.at(d.state(False,-1),paths.CENTER)
         permit(d)
     finally:

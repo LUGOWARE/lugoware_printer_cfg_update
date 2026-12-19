@@ -10,6 +10,77 @@ def _run_key(runs):
     return '|'.join('%s=%s' % item for item in sorted(runs.items()))
 
 
+
+def clean_uploads(folder):
+    """Clean only our abandoned files, once at server startup."""
+    if folder.is_symlink() or not folder.is_dir():
+        return
+    cutoff = time.time() - 86400
+    for item in folder.iterdir():
+        if re.fullmatch(r'moonraker\.upload-[a-f0-9]{32}\.mru', item.name):
+            try:
+                if not item.is_symlink() and item.is_file() and item.stat().st_mtime < cutoff:
+                    item.unlink()
+            except OSError:
+                logging.warning('Could not remove stale upload %s', item.name)
+
+
+def _needs_staging(source, folder, gcodes, reserve):
+    import shutil
+    device = gcodes.stat().st_dev
+    return (source.parent.stat().st_dev != device
+            and folder.stat().st_dev == device
+            and shutil.disk_usage(folder).free >= reserve)
+
+
+def stage_uploads(manager, home, max_size=1024**3):
+    """Stream into private storage on the G-code volume, not /tmp (RAM).
+    Moonraker still owns validation, destination, metadata and print admission.
+    """
+    import uuid
+    original = getattr(manager, 'gen_temp_upload_path', None)
+    if not callable(original) or getattr(original, '_lugo_staged', False) is True:
+        return
+    folder = home / 'upload-staging'
+
+    def temporary(*args, **kwargs):
+        default = original(*args, **kwargs)
+        try:
+            root = manager.get_directory('gcodes')
+            if not root or not isinstance(default, str):
+                return default
+            gcodes = Path(root).resolve()
+            if (folder.is_symlink() or gcodes in folder.resolve().parents
+                    or gcodes == folder.resolve()):
+                return default
+            folder.mkdir(mode=0o700, exist_ok=True)
+            if _needs_staging(Path(default), folder, gcodes, max_size + 256*1024**2):
+                return str(folder / ('moonraker.upload-' + uuid.uuid4().hex + '.mru'))
+        except (OSError, TypeError, ValueError, AttributeError, RuntimeError):
+            logging.warning('Using default upload storage', exc_info=True)
+        return default
+
+    temporary._lugo_staged = True
+    manager.gen_temp_upload_path = temporary
+
+
+def delay_evidence(lines):
+    evidence = []
+    remaining = 0
+    for line in lines:
+        if re.match(r'^Reactor [\d.]+ busy for [\d.]+ with:', line):
+            evidence.append(line[:120])
+            remaining = 8
+        elif remaining and re.match(r"^- '[\w.<>]+ \([\w.]+:\d+\)'", line):
+            evidence.append(line[:160])
+            remaining -= 1
+        else:
+            remaining = 0
+            if re.match(r"^MCU '[\w -]+' shutdown: Timer too close", line):
+                evidence.append(line[:120])
+    return evidence[-32:]
+
+
 class UpdateStatus:
     def __init__(self, config):
         self.server = config.get_server()
@@ -83,6 +154,17 @@ class UpdateStatus:
             pass
 
     async def component_init(self):
+        try:
+            import asyncio
+            fm = self.server.lookup_component('file_manager', None)
+            app = self.server.lookup_component('application', None)
+            limit = getattr(app, 'max_upload_size', None)
+            stage_uploads(fm, self.folder, limit if isinstance(limit, int) and limit > 0 else 1024**3)
+            if fm is not None:
+                await asyncio.get_running_loop().run_in_executor(
+                    None, clean_uploads, self.folder / 'upload-staging')
+        except Exception:
+            logging.exception('Upload staging unavailable')
         manager = self.server.lookup_component('update_manager', None)
         if manager is not None:
             helper = manager.cmd_helper
@@ -335,7 +417,9 @@ def record_incident(home, event):
     report['memory'] = [s for s in _tail(Path('/proc/meminfo'), 8192).splitlines()
                         if s.startswith(('MemTotal:', 'MemAvailable:', 'SwapFree:'))]
     report['load'] = _tail(Path('/proc/loadavg'), 256).strip()
-    report['klipper'] = [s[:1300] for s in _tail(logs/'klippy.log', 65536).splitlines()
+    recent = _tail(logs/'klippy.log', 196608).splitlines()
+    report['timing'] = delay_evidence(recent)
+    report['klipper'] = [s[:1300] for s in recent
                          if s.startswith(('Stats ', 'Transition to shutdown state:',
                                           'Lost communication with MCU', 'MCU error during connect',
                                           'Traceback (most recent call last)', 'Starting Klippy'))][-8:]

@@ -10,19 +10,22 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.37",
+    "version": "1.3.38",
     "date": "2026/12/19",
     "notes": {
       "ko": [
-        "Klipper 보호 정지·연결 끊김 시 별도 프로세스가 최근 12건의 진단 기록을 보관합니다. 오류와 연결 끊김 중에는 화면보호기를 일시 해제합니다.",
+        "대용량 파일 업로드 완료 시 일괄 복사와 상태 조회 중 디스크 접근을 줄이고 Klipper 지연 기록을 추가했습니다.",
+        "XY 모터 보정 중 도킹·파킹 이동에 80% 속도를 적용하고 측정 전에 원래 배율로 복원합니다.",
         "M5P는 최초 전환 시 XY 구동 전류 2.5A, 유지 전류 1.5A를 적용하고 이후 설정값을 유지합니다. 1504 모터 사용자는 업데이트 전에 별도 안내를 확인하고 최초 구동 전 전류를 조정하세요."
       ],
       "en": [
-        "A separate process keeps the last 12 diagnostic reports for Klipper shutdowns and disconnects. Screen blanking is suspended during errors and disconnections.",
+        "Reduced bulk copying at upload completion and disk access during status queries. Added Klipper delay diagnostics.",
+        "XY calibration now docks and parks at 80% speed and restores the original factor before measuring.",
         "On the first M5P upgrade, XY run and hold currents are set to 2.5 A and 1.5 A. Later updates preserve your settings. For 1504 motors, review the separate instructions before updating and adjust currents before any motion."
       ],
       "zh_CN": [
-        "Klipper 保护停机或断开连接时，由独立进程保留最近 12 条诊断记录。出现错误或断开连接期间暂停屏幕保护。",
+        "减少大文件上传完成时的集中复制及状态查询期间的磁盘访问，增加 Klipper 延迟记录。",
+        "XY 电机校准时对接和停放采用 80% 速度，测量前恢复原速度倍率。",
         "M5P 首次升级时，XY 运行电流设为 2.5 A，保持电流设为 1.5 A。后续更新保留现有设置。使用 1504 电机的用户请先阅读专项说明，再更新，并在首次运动前调整电流。"
       ]
     }

@@ -377,5 +377,6 @@ def analyze_file(path, cache_dir=None):
 if __name__ == '__main__':
     if len(sys.argv) != 3 or sys.argv[1] != '--analyze':
         raise SystemExit('Expected --analyze PATH')
-    os.nice(10)
+    if hasattr(os, "nice"):
+        os.nice(10)
     print(json.dumps(analyze_file(sys.argv[2])))
