@@ -174,10 +174,22 @@ class ScreenSaver:
     def is_showing(self):
         return self.blackbox is not None
 
+    def fault_active(self):
+        printer = getattr(self.screen, 'printer', None)
+        if getattr(printer, 'state', None) in ('error', 'shutdown', 'disconnected'):
+            return True
+        data = getattr(printer, 'data', None)
+        if not isinstance(data, dict):
+            return False
+        return ((data.get('print_stats') or {}).get('state') == 'error'
+                or (data.get('fast_cancel') or {}).get('phase') == 'dock_sensor_hold')
+
     def reset_timeout(self, *args):
         if self.screensaver_timeout is not None:
             GLib.source_remove(self.screensaver_timeout)
             self.screensaver_timeout = None
+        if self.fault_active():
+            return
         if self.printer and self.printer.state in ("printing", "paused"):
             use_screensaver = self.config.get_main_config().get("screen_blanking_printing") != "off"
         else:
@@ -188,6 +200,9 @@ class ScreenSaver:
             )
 
     def show(self):
+        if self.fault_active():
+            self.reset_timeout()
+            return False
         self.screen.uninhibit_idle()
         if self.is_showing:
             logging.debug("Screensaver active")

@@ -20,6 +20,24 @@ class UpdateStatus:
         self.timer = self.server.get_event_loop().register_timer(self.poll)
         self.server.register_event_handler('websockets:client_identified', self.client_identified)
 
+        self._incident_times = {}
+        self._incident_tasks = set()
+        for event in ('shutdown', 'disconnect'):
+            self.server.register_event_handler(
+                'server:klippy_' + event, lambda *args, kind=event: self._incident(kind))
+
+    def _incident(self, kind):
+        try:
+            now = time.monotonic()
+            if now - self._incident_times.get(kind, -60.) < 15.:
+                return
+            self._incident_times[kind] = now
+            task = start_recorder(kind)
+            self._incident_tasks.add(task)
+            task.add_done_callback(self._incident_tasks.discard)
+        except Exception:
+            logging.exception('Unable to schedule incident capture')
+
     def client_identified(self, connection):
         # Moonraker may finish while the browser is still reconnecting.
         if connection.client_data.get('type') == 'web':
@@ -275,3 +293,111 @@ class UpdateStatus:
 
 def load_component(config):
     return UpdateStatus(config)
+
+
+# Fault-only recorder. It runs outside Klipper and never queries the printer.
+def _command(*args):
+    import subprocess
+    try:
+        proc = subprocess.run(args, timeout=1.2, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        if not proc.returncode and proc.stdout.strip():
+            return proc.stdout[-12288:].decode('utf-8', 'replace')
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return 'unavailable'
+
+
+def _tail(path, limit):
+    try:
+        with path.open('rb') as src:
+            if str(path).startswith(('/sys/', '/proc/')):
+                return src.read(limit).decode('utf8', 'replace')
+            src.seek(max(0, src.seek(0, 2) - limit))
+            return src.read(limit).decode('utf8', 'replace')
+    except OSError:
+        return ''
+
+
+def record_incident(home, event):
+    import os
+    import datetime
+    import fcntl
+    logs = home / 'printer_data/logs'
+    dest = logs / 'lugoware_incidents'
+    dest.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if dest.is_symlink():
+        return
+    now = datetime.datetime.now(datetime.timezone.utc)
+    report = dict(event=event, utc=now.isoformat(), monotonic=time.monotonic())
+    report['service'] = _command('systemctl', 'show', 'klipper.service', '--no-pager',
+        '--property=Result,ActiveState,SubState,ExecMainCode,ExecMainStatus,ExecMainPID,NRestarts')
+    report['memory'] = [s for s in _tail(Path('/proc/meminfo'), 8192).splitlines()
+                        if s.startswith(('MemTotal:', 'MemAvailable:', 'SwapFree:'))]
+    report['load'] = _tail(Path('/proc/loadavg'), 256).strip()
+    report['klipper'] = [s[:1300] for s in _tail(logs/'klippy.log', 65536).splitlines()
+                         if s.startswith(('Stats ', 'Transition to shutdown state:',
+                                          'Lost communication with MCU', 'MCU error during connect',
+                                          'Traceback (most recent call last)', 'Starting Klippy'))][-8:]
+    report['usb'] = {}
+    for path in sorted(Path('/sys/bus/usb/devices').glob('*/idVendor'))[:32]:
+        report['usb'][path.parent.name] = [_tail(path.parent/k, 128).strip()
+                                           for k in ('idVendor', 'idProduct', 'product')]
+    for name, selector in [('kernel', ['-k']), ('journal', ['-u', 'klipper.service'])]:
+        lines = _command('journalctl', *selector, '--since=-90s', '-n', '80',
+                         '--no-pager', '-o', 'short-iso')
+        report[name] = [s[:380] for s in lines.splitlines() if re.search(
+            r'unavailable|usb|oom|killed process|out of memory|segfault|exited|signal|failed|'
+            r'watchdog|panic|voltage|mmcblk|I/O error|restart|core.dump|ext4-fs', s, re.I)][-18:]
+    # Serialize only the atomic file replacement and rotation. Never touch other logs.
+    with (dest/'.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        final = dest / ('event-' + now.strftime('%Y%m%dT%H%M%S%f') + '-' + event + '.json')
+        tmp = dest/'.event.pending'
+        tmp.unlink(missing_ok=True)
+        try:
+            with tmp.open('x', encoding='utf8') as out:
+                json.dump(report, out, ensure_ascii=False)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(tmp, final)
+            owned = sorted(p for p in dest.glob('event-*.json') if re.fullmatch(
+                r'event-\d{8}T\d{12}-(shutdown|disconnect)\.json', p.name))
+            for old in owned[:-12]:
+                old.unlink(missing_ok=True)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+async def _capture(event):
+    import asyncio
+    import sys
+    import subprocess
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, '-I', '-B', __file__, '--incident', event,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            rc = await asyncio.wait_for(proc.wait(), 6.)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+            return
+        if rc:
+            logging.warning('Incident capture unavailable (%s)', rc)
+    except Exception:
+        logging.exception('Incident capture failed')
+
+
+def start_recorder(event):
+    import asyncio
+    return asyncio.get_running_loop().create_task(_capture(event))
+
+
+if __name__ == '__main__':
+    import os
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == '--incident' and sys.argv[2] in ('shutdown', 'disconnect'):
+        os.umask(0o077)
+        os.nice(15)
+        record_incident(Path.home(), sys.argv[2])

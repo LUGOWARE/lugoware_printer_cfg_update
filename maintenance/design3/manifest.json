@@ -218,7 +218,7 @@
     "ks_includes/widgets/lockscreen.py": "e9eee8b5567b0f11457a7b990e3268fcf4377118c036c21f4f21e22afa3e7973",
     "ks_includes/widgets/objectmap.py": "e0034420e06fb083846ff9d4f128b7b5ed1cf193878cad3ddc9355d89ebcc4d6",
     "ks_includes/widgets/prompts.py": "2ad07c76da0bb741d5eb4fcbcc69223a78ca2d0b97e74943a57f82920d46f65e",
-    "ks_includes/widgets/screensaver.py": "9dd0948858d7ff82259969f9f4ae4d45ff8dd33342fd45dfa2a3bd583a76aa0a",
+    "ks_includes/widgets/screensaver.py": "e65a98fc06c0584f4e71a8e3f451611143a49c57304abf03d909c97e47acf521",
     "ks_includes/widgets/scroll.py": "e64c21e0bfb3efaab158846ae0de0fba2b8155b1faaca35299c0611fb88cf9dc",
     "ks_includes/locales/stats/ar.json": "25738b3b9d72905cec4c67d3cc35185b2da89ded95b92b520d52ebb9b1ae9243",
     "ks_includes/locales/stats/bg.json": "d8729914ea0c2e12e941708c709e3fe8ac4419374969dcb2dd47a17d9fbf4c41",
