@@ -91,20 +91,53 @@ def preparation_feeds(text, action, slot, commands):
             for index, match in enumerate((0, 1, 1, 2, 3, 3, 4, 5, 6)) if index}, None
 
 
-def add_dock_retry(text, assets):
-    text = strip_dock_routes(text)
-    release = json.loads((assets / 'dock_retry_paths.json').read_text(encoding='utf-8'))
+def dock_motion_signature(text):
     moves = []
     for slot in range(4):
         for action in ('DOCK', 'PARK'):
             match = section(text, 'gcode_macro %s_TOOL_%d' % (action, slot))
             if not match:
-                return text
-            block = match[0]
-            moves.extend(' '.join(line.split()) for line in block.splitlines()
+                return None
+            moves.extend(' '.join(line.split()) for line in match[0].splitlines()
                          if re.match(r'^\s*G[01]\s', line))
-    signature = hashlib.sha256('\n'.join(moves).encode()).hexdigest()
+    return hashlib.sha256('\n'.join(moves).encode()).hexdigest()
+
+
+def dock_motion_update(text, auxiliary):
+    # Limit edits to the two seating cycles and the park release, never the approach.
+    def edit(match):
+        block, name, slot = match[0], match[1], match[2]
+        if name == 'CHANGE_TOOL':
+            block = re.sub(r'(?m)^([ \t]*)M220 S(?:50|100)\b.*$', r'\1M220 S80', block)
+        elif name == 'PREPARE_ACTION':
+            return re.sub(r'(?m)^([ \t]*)M220 S100[ \t]*$',
+                          r"""\1M220 S{80 if action in ['DOCK', 'PARK'] or (action == 'PRIME' and not sensed) else 100}""", block)
+        else:
+            y = (238 if auxiliary else 236) - 70 * int(slot)
+            if name.startswith('Prime_Calibrate_'):
+                # The short prime pickup has two strokes. Keep the longer push at F2000.
+                start, end = (6000, 2000) if auxiliary else (2000, 6000)
+                block = re.sub(rf'(?m)^([ \t]*G1 +)Y{y} +F{start}\b',
+                               rf'\g<1>Y{y-2 if auxiliary else y+2} F{end}', block)
+            else:
+                feed = 2000 if name.startswith('DOCK') else 3000
+                block = re.sub(rf'(?m)^([ \t]*G1 +)Y{y}( +F{feed}\b)',
+                           rf'\g<1>Y{y-2 if auxiliary else y+2}\2', block)
+        return re.sub(r'(?m)^([ \t]*G1 [^#;\n]*?)\bF45000\b', r'\1F30000', block)
+    return re.sub(r'(?ms)^\[gcode_macro (CHANGE_TOOL|PREPARE_ACTION|(?:(?:DOCK|PARK)_(?:TOOL_)?|Prime_Calibrate_)([0-3]))\]'
+                  r'[^\n]*\n.*?(?=^\[|^#\*#|\Z)', edit, text)
+
+
+def add_dock_retry(text, assets, auxiliary=False):
+    text = strip_dock_routes(text)
+    release = json.loads((assets / 'dock_retry_paths.json').read_text(encoding='utf-8'))
+    signature = dock_motion_signature(text)
     delta = release['geometries'].get(signature)
+    if delta is not None:
+        text = dock_motion_update(text, auxiliary)
+        expected = release['auxiliary' if auxiliary else 'standard'][str(delta)]
+        if dock_motion_signature(text) != expected:
+            raise ValueError('Dock motion update failed verification')
     if delta is None:
         # Keep the sensor check and stationary hold for unrecognized motion paths.
         return text
@@ -113,6 +146,14 @@ def add_dock_retry(text, assets):
         for action in ('park', 'dock'):
             commands = [re.sub(r'\bX(-?\d+(?:\.\d+)?)', lambda m: 'X%g' % (float(m[1]) + delta), line)
                         for line in path[action]]
+            if auxiliary:
+                # Only the eight return strokes and the single park release move deeper.
+                y = 238 - 70 * (slot - 1)
+                feed = 2000 if action == 'dock' else 2400
+                old = f'G1 Y{y} F{feed}'
+                if commands.count(old) != (8 if action == 'dock' else 1):
+                    raise ValueError('Unexpected auxiliary retry path')
+                commands = [f'G1 Y{y-2} F{feed}' if line == old else line for line in commands]
             # Klipper ends the command token at the first digit followed by letters.
             block = '[gcode_macro _TOOL_RETRY_%s_XY_T%d]\n' % (action.upper(), slot)
             feeds, exit_feed = preparation_feeds(text, action, slot, commands)
@@ -718,7 +759,7 @@ def toolchange_profile(base, variant, assets):
     if count != 1:
         raise ValueError('Unsupported RESUME macro for auxiliary dock safety')
     base = base[:resume.start()] + guarded + base[resume.end():]
-    return add_dock_retry(guarded_home_profile(base, True), assets)
+    return add_dock_retry(guarded_home_profile(base, True), assets, auxiliary=True)
 
 
 PRIME_EXIT_CHECK = """[gcode_macro _DOCK_CHECK_BEFORE_EXIT]

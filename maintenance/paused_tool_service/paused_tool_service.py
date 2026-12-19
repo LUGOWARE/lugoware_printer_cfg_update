@@ -239,7 +239,7 @@ class PausedToolService:
             exit_feed = route.get('service_exit_feed')
             feeds = ((exit_feed,) * len(route['retry_exit']) if exit_feed is not None else (700, 700, 1800))
             if recovery:
-                feeds = route.get('retry_exit_feeds', (3000, 700, 45000))
+                feeds = route.get('retry_exit_feeds', (3000, 700, 30000))
             # Queue the verified rack exit together so lookahead can blend the X moves.
             retreat = '\n'.join('G1 X%g F%d' % point for point in zip(route['retry_exit'], feeds))
             self.run_motion(gcmd, retreat)

@@ -10,7 +10,7 @@ FILE_COMMANDS = {'START_PRINT', 'CHANGE_TOOL'}
 
 def rack_exit_steps(route):
     # The defaults match the original print macros on already installed routes.
-    return tuple(zip(route['retry_exit'], route.get('retry_exit_feeds', (3000, 700, 45000))))
+    return tuple(zip(route['retry_exit'], route.get('retry_exit_feeds', (3000, 700, 30000))))
 
 
 class DockRecovery:

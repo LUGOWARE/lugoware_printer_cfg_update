@@ -86,6 +86,9 @@ fi
 export BACKUP_DIR="$HOME/lugoware_backups/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -m 700 -p "$BACKUP_DIR"
 export LUGOWARE_SENSOR_RUN="$BACKUP_DIR"
+if [[ -n "${LUGOWARE_COMPANY_BACKUP:-}" ]]; then
+    python3 "$COMMON_REPO/maintenance/install_xy.py" snapshot
+fi
 MOONRAKER_UPDATER="${MOONRAKER_DIR:-$HOME/moonraker}/moonraker/components/update_manager/update_manager.py"
 PANEL_DIR="${KLIPPERSCREEN_DIR:-$HOME/KlipperScreen}/panels"
 python3 "$COMMON_REPO/maintenance/install_panels.py" --target "$PANEL_DIR" --backup "$BACKUP_DIR/panels" --check
@@ -251,6 +254,9 @@ if (( SYSTEM_ONLY )); then
 fi
 
 python3 "$COMMON_REPO/maintenance/install_toolhead_variant.py" --backup "$BACKUP_DIR/hardware-variant"
+if [[ -n "${LUGOWARE_COMPANY_BACKUP:-}" ]]; then
+    python3 "$COMMON_REPO/maintenance/install_xy.py" currents
+fi
 python3 "$COMMON_REPO/maintenance/install_design3.py"
 python3 "$COMMON_REPO/maintenance/install_loom_link.py"
 

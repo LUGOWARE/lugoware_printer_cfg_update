@@ -127,7 +127,7 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.trace.count('G1 X0 Y125 F30000'), 2)
         exit_start = self.trace.index('G1 X366 F3000')
         self.assertEqual(self.trace[exit_start:exit_start + 5], [
-            'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F45000', 'M400', 'G1 X0 Y125 F30000'])
+            'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F30000', 'M400', 'G1 X0 Y125 F30000'])
 
     def test_no_start_when_unpaused_unhomed_or_heating(self):
         self.pause.is_paused = False

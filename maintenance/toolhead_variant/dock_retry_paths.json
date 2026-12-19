@@ -1,7 +1,11 @@
 {
   "geometries": {
     "92a3b9c994cb9fcb7c47a7433a5c51e5f0094415c99afffa262cac7f4b9fd0fe": -104,
-    "09f562510f7a6a344b82137b95d6e3c09336ca66ff408f0d8f37c240cbd29bb9": 0
+    "09f562510f7a6a344b82137b95d6e3c09336ca66ff408f0d8f37c240cbd29bb9": 0,
+    "60e6c456037ffe94adae382cdd2a301706973da4c2ffe281ee5f6b3f00d78315": -104,
+    "6344b03db55d86c582fdec57ba2f7777f0b1437092b566976ffa69bdb3ac824d": -104,
+    "568bed2b6b6e1474d3cec4da4668ab5f0fc37f41405537d1aee35a88bba874e7": 0,
+    "fdf00ba6aeb7ed0a8f9603b7df4785f8c5e647d5c0666c1850ddbf4648eebd35": 0
   },
   "paths": [
     {
@@ -304,5 +308,13 @@
         "G1 X367.5 F2400"
       ]
     }
-  ]
+  ],
+  "standard": {
+    "-104": "60e6c456037ffe94adae382cdd2a301706973da4c2ffe281ee5f6b3f00d78315",
+    "0": "568bed2b6b6e1474d3cec4da4668ab5f0fc37f41405537d1aee35a88bba874e7"
+  },
+  "auxiliary": {
+    "-104": "6344b03db55d86c582fdec57ba2f7777f0b1437092b566976ffa69bdb3ac824d",
+    "0": "fdf00ba6aeb7ed0a8f9603b7df4785f8c5e647d5c0666c1850ddbf4648eebd35"
+  }
 }

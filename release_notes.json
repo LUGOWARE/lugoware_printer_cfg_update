@@ -10,20 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.35",
+    "version": "1.3.36",
     "date": "2026/12/19",
     "notes": {
       "ko": [
-        "M5P는 최초 전환 시 XY 구동 전류 2.5A, 유지 전류 1.5A를 적용하고 이후 설정값을 유지합니다. 1504 모터 사용자는 업데이트 전에 별도 안내를 확인하고 최초 구동 전 전류를 조정하세요.",
-        "XY 모터 보정, 출력 중 탈조 의심 감시와 5일간의 일별 기록을 추가했습니다. 이전 보정 기록은 유지하며 조건이 변경되면 재보정이 필요합니다."
+        "툴헤드 보조형만 T1~T4 도킹 정렬을 6mm로 늘리고 파킹 시 2mm 더 이동합니다. 표준형은 기존 4mm를 유지합니다. 두 형식 모두 툴 교환과 준비 메뉴 도킹·파킹에 80% 배율을 적용하고 고속 구간을 F30000으로 조정했습니다. 통합프로그램의 XY 백업 및 최초 전류 적용을 보완했습니다.",
+        "M5P는 최초 전환 시 XY 구동 전류 2.5A, 유지 전류 1.5A를 적용하고 이후 설정값을 유지합니다. 1504 모터 사용자는 업데이트 전에 별도 안내를 확인하고 최초 구동 전 전류를 조정하세요."
       ],
       "en": [
-        "On the first M5P upgrade, XY run and hold currents are set to 2.5 A and 1.5 A. Later updates preserve your settings. For 1504 motors, review the separate instructions before updating and adjust currents before any motion.",
-        "Added XY motor calibration, monitoring for suspected missed steps during printing and five days of daily logs. Previous records are retained. Recalibrate if conditions change."
+        "Only auxiliary toolheads use 6 mm docking strokes and 2 mm extra parking travel. Standard retains 4 mm. Both use 80% speed for tool changes and manual dock/park with F30000 fast moves. Fixed XY backups and first current migration in company updates.",
+        "On the first M5P upgrade, XY run and hold currents are set to 2.5 A and 1.5 A. Later updates preserve your settings. For 1504 motors, review the separate instructions before updating and adjust currents before any motion."
       ],
       "zh_CN": [
-        "M5P 首次升级时，XY 运行电流设为 2.5 A，保持电流设为 1.5 A。后续更新保留现有设置。使用 1504 电机的用户请先阅读专项说明，再更新，并在首次运动前调整电流。",
-        "新增 XY 电机校准、打印时疑似丢步监测及按日保存的五天日志。保留原有校准记录，条件变化后需重新校准。"
+        "仅辅助工具头对接行程调整为 6 毫米，停放时多移动 2 毫米。标准版保持 4 毫米。两种版本换刀和准备菜单对接、停放均使用 80% 速率，高速段改为 F30000。修复管理程序更新时的 XY 备份及首次电流设置。",
+        "M5P 首次升级时，XY 运行电流设为 2.5 A，保持电流设为 1.5 A。后续更新保留现有设置。使用 1504 电机的用户请先阅读专项说明，再更新，并在首次运动前调整电流。"
       ]
     }
   }

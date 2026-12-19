@@ -544,7 +544,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
                     pos[1] = float(args[2][1:])
         a.source.gcode.run_script_from_command = move
         self.assertTrue(a.fault_wait_position(self.fast))
-        steps = ['G90', 'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F45000']
+        steps = ['G90', 'G1 X366 F3000', 'G1 X361 F700', 'G1 X334.5 F30000']
         to_wait = ['M204 S8500', 'G1 X0 Y178.5 F30000\nM400', 'M204 S2000']
         self.assertEqual(self.trace, [step + '\nM400' for step in steps] + to_wait)
         self.trace.clear()

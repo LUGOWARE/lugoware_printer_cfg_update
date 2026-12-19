@@ -171,3 +171,60 @@ def integrate(home, changes, model, auxiliary):
     for path in staged:
         changes.pop(path,None)
     changes.update(staged)
+
+
+def company_snapshot(home, backup):
+    """Extend the v1 adapter's rollback inventory before the first write."""
+    import json
+    import shutil
+    directory = backup/'profile-original'
+    manifest = directory/'files.json'
+    entries = json.loads(manifest.read_bytes())
+    recorded = {home/name for name, _ in entries}
+    paths = {home/MARK, home/'flex_xy151/xy_unit.py'}
+    for folder in ('wide', 'compact', 'common', 'extras'):
+        dest = home/('klipper/klippy/extras' if folder == 'extras' else 'flex_xy151')
+        paths.update(dest/p.name for p in (ASSETS/folder).glob('*.py'))
+    for path in sorted(paths - recorded):
+        rel = path.relative_to(home)
+        target = directory/rel
+        if (path.resolve() != path or target.resolve() != target or target.exists()
+                or (path.exists() and not path.is_file())):
+            raise ValueError('Invalid XY backup path: '+str(rel))
+        if path.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+        entries.append([rel.as_posix(), path.exists()])
+    temporary = directory/'files-xy.tmp'
+    with temporary.open('x', encoding='utf8') as stream:
+        json.dump(entries, stream)
+    os.replace(temporary, manifest)
+
+
+def company_currents(home, backup):
+    """The v1 adapter restores all old currents at finish, even on first migration."""
+    import json
+    from install_toolhead_variant import commit
+    entries = dict(json.loads((backup/'profile-original/files.json').read_bytes()))
+    if entries[MARK] or not (home/MARK).exists():
+        return
+    if (home/MARK).read_bytes() != b'1\n':
+        raise ValueError('Unknown XY installation version')
+    base = home/'printer_data/config/printer_base.cfg'
+    text = base.read_text(encoding='utf8')
+    updated = convert(text, True)
+    if updated is None:
+        raise ValueError('Company XY migration mismatch')
+    if updated != text:
+        commit({base: updated.encode()}, backup/'xy-current-final')
+
+
+if __name__ == '__main__':
+    import sys
+    action = {'snapshot': company_snapshot, 'currents': company_currents}[sys.argv[1]]
+    home = Path.home().resolve()
+    backup = Path(os.environ['LUGOWARE_COMPANY_BACKUP'])
+    if (backup.resolve() != backup or backup.parent != home/'lugoware_backups'
+            or not backup.name.startswith('company-')):
+        raise ValueError('Unexpected company backup directory')
+    action(home, backup)

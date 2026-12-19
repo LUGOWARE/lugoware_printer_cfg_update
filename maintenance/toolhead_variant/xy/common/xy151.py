@@ -1,7 +1,7 @@
 import hashlib,json,os,sys,subprocess,time,math
 from pathlib import Path
 from recovery import trip
-from route_pins import PINS,SERVICE_PINS
+from route_pins import PINS,AUX_PINS
 import xy_paths as paths
 import xy_complex,xy_focus
 import xy_policy as policy
@@ -42,7 +42,7 @@ def route(d,tool):
         body=cfg[name]['gcode'].strip()
         canonical='\n'.join(line.strip() for line in body.splitlines())
         route_id=name.split('_RETRY_')[1]
-        if not isinstance(st[name],dict) or hashlib.sha256(canonical.encode()).hexdigest() not in (PINS[route_id],SERVICE_PINS[route_id]):
+        if not isinstance(st[name],dict) or hashlib.sha256(canonical.encode()).hexdigest() != (AUX_PINS if policy.AUXILIARY else PINS)[route_id]:
             raise ValueError(tool+' 서비스 경로 불일치')
     r=st[names[0]]
     if (r['retry_x'],r['retry_y'],r['retry_exit'])!=(policy.DOCK,y,list(policy.EXIT)):
@@ -206,7 +206,7 @@ def pickup(d,tool,progress=None):
         d.gc('G90\nCHECK_TOOL_STATE STATE=DETACHED')
         d.state(False,-1)
         permit(d)
-        d.gc(f'_TOOL_RETRY_DOCK_XY_{tool} SERVICE=1 APPROACH_F=45000\nM400')
+        d.gc(f'_TOOL_RETRY_DOCK_XY_{tool} SERVICE=1 APPROACH_F=30000\nM400')
         if progress:progress('baseline',tool+' 도킹 완료 · 결합 확인 중',paths.DOCK)
         for _ in range(3):
             cancel()
@@ -245,7 +245,7 @@ def guard_ready(d,wait=False):
 def park(d,tool):
     guard_ready(d,wait=True)
     slot=TOOLS.index(tool)
-    y=route(d,tool)-10.5
+    y=route(d,tool)-(12.5 if policy.AUXILIARY else 10.5)
     d.s.settimeout(45)
     d.gc('SAVE_GCODE_STATE NAME=XY151_PARK')
     try:

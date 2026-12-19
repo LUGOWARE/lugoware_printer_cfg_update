@@ -455,7 +455,7 @@ class DockRecoveryTest(unittest.TestCase):
                     self.process([line], need_ack)
         self.fast.process = process
         self.fast.process_commands(['YES'])
-        self.assertLess(self.trace.index('G1 X334.5 F45000'), self.trace.index('G28 X Y'))
+        self.assertLess(self.trace.index('G1 X334.5 F30000'), self.trace.index('G28 X Y'))
         self.assertLess(self.trace.index('G28 X Y'), self.trace.index('HEAT'))
         self.assertLess(self.trace.index('PRIME'), self.trace.index('RESTORE_SPEED'))
         self.assertLess(self.trace.index('ENABLE_SENSOR'), self.trace.index('MESH_AUDIT'))
@@ -469,7 +469,7 @@ class DockRecoveryTest(unittest.TestCase):
         self.hold()
         self.rec.resume(self.command)
         self.assertIn('G1 X257 F700', self.trace)
-        self.assertIn('G1 X230.5 F45000', self.trace)
+        self.assertIn('G1 X230.5 F30000', self.trace)
         self.assertNotIn('G1 X361 F700', self.trace)
         self.assertIn('BASE_RESUME', self.trace)
 
