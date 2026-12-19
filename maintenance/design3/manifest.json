@@ -54,7 +54,7 @@
     "panels/camera.py": "6e6484906315e877600c81375fd2a665cbf5e8946a5651bc66b9b556fccbeea2",
     "panels/console.py": "25540338e3ea2984bfc4345bc30906029c2a529bbc234e1199d93a83ea8aa27f",
     "panels/design3_advanced.py": "54be2fed9f0d14e54314da7b42e8e76cb77942a478508cd52efb83834310266c",
-    "panels/design3_calibration.py": "5c2cf2c8029310b843047637aff1517b7194e04c287ba47d92397b4df27ea3f5",
+    "panels/design3_calibration.py": "c80eec52e724d2ede5dbac3c6322b5a19ad05312daa629b81bdddeb041e4b245",
     "panels/design3_flow.py": "867e7b2eb814ac40473092c5ec97ef2fc6cd0ef422913d2ff8d24c615c936a30",
     "panels/design3_hub.py": "3e7d0eaa7eb163c654d1fb2ff541290e22986ca3cfe5fea5cd026627d2b13462",
     "panels/design3_print_menu.py": "88e7284890749efac600fab00cc4f0291f545acce7fbc9ecf53709d18b78933b",
@@ -881,6 +881,8 @@
     "styles/z-bolt/images/z-tilt.svg": "7b80537924d6539b920ce80961b25339a15d02167d051a4407cf8061a89ba3ee",
     "ks_includes/lugo_errors.py": "ff7cde6b9208bf5f182246056c315961954033c0c238cb286d08f8d1615ec8b8",
     "ks_includes/lugo_errors.json": "7a7d5477f0996d4e4d7f8ed38c04f46e729822a97483f48a493ea7fb63bc5813",
-    "panels/toolhead_temperature.py": "907b432b2b8efa18e3b359ad7a95beca562abdd6a6f50471cb1122af23b9aec2"
+    "panels/toolhead_temperature.py": "907b432b2b8efa18e3b359ad7a95beca562abdd6a6f50471cb1122af23b9aec2",
+    "panels/xy151_panel.py": "564288739486468e27857cdbb02e33af6dfa98a288dbb338c7bd8f210dbb987f",
+    "panels/xy_model.py": "2f097e2a71aaa831d6a491a5b4f46357eda9640a0f036409f2100bf866983939"
   }
 }

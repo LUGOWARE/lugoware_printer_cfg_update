@@ -205,6 +205,8 @@ def run(channel):
                 wait_system(state_dir)
             with (state_dir / 'update.lock').open('a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
+                from install_xy import check_idle as check_xy_idle
+                check_xy_idle(home)
                 check_idle(previous=previous)
                 if channel == 'config':
                     system_status = state_dir / 'system-status.json'

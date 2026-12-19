@@ -915,6 +915,8 @@ def plan_paused_tools(home, assets, base, variant, screen_override, changes):
     if available:
         base = paused_tools.configure(base, variant == 'toolhead')
         runtime = assets.parent.parent / 'panels' / 'runtime'
+        if (assets.parent/'panels/runtime').is_dir():
+            runtime = assets.parent/'panels/runtime'
         for rel in TOOL_CARD_RUNTIME:
             changes[home / 'KlipperScreen' / rel] = runtime_payload(runtime / rel)
         for rel, name in paused_tools.FILES.items():
@@ -1139,6 +1141,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         if new != base:
             changes[base_path] = new.encode()
         changes.update(install_design3.plan(home / 'KlipperScreen'))
+        from install_xy import integrate
+        integrate(home, changes, model, False)
         return changes
     auxiliary = config / 'toolhead_auxiliary.cfg'
     if variant == 'toolhead':
@@ -1217,6 +1221,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     # them in standard mode. The Mainsail script is likewise not included.
     changes.update(install_design3.plan(home / 'KlipperScreen'))
     changes[marker] = json.dumps({'variant': profile}).encode()
+    from install_xy import integrate
+    integrate(home, changes, model, is_auxiliary(profile))
     return changes
 
 
@@ -1379,6 +1385,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     home = Path.home()
     if args.preflight:
+        from install_xy import preflight as xy_preflight
+        xy_preflight(home)
         preflight(home, args.variant or selected(home), Path(__file__).with_name('toolhead_variant'))
         print('M5P variant preflight passed')
         raise SystemExit(0)

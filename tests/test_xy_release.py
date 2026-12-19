@@ -1,0 +1,139 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import os
+
+M = Path(__file__).resolve().parents[1]/'maintenance'
+sys.path.insert(0,str(M))
+import install_toolhead_variant as variant
+
+def drivers():
+    return ''.join(f'[tmc5160 stepper_{a}]\ncs_pin: {p}\nspi_software_sclk_pin: PB13\nspi_software_mosi_pin: PB15\nspi_software_miso_pin: PB14\nrun_current: 2\nhold_current: 1\nsense_resistor: 0.033\nstealthchop_threshold: 99999\ndriver_PWM_OFS: 30\n'
+                   for a,p in zip('xy',('PC2','PB2'))) + '[tmc2209 extruder]\nrun_current: 0.7\n'
+
+class XYRelease(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.h=Path(tmp.name)
+        self.cfg=self.h/'printer_data/config'
+        self.cfg.mkdir(parents=True)
+        self.base=self.cfg/'printer_base.cfg'
+        self.header=self.cfg/'printer.cfg'
+        self.header.write_text('[include printer_base.cfg]\n[include printer_custom.cfg]\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# x\n')
+        self.custom=self.cfg/'printer_custom.cfg'
+        self.custom.write_text('')
+        self.base.write_text(drivers())
+        self.root=self.h/'flex_xy151'
+        self.root.mkdir()
+        self.record=self.root/'xy_motor_calibration_shared.json'
+        self.record.write_bytes(b'{"unchanged":true}')
+    def plan(self,model='W',aux=True):
+        from install_xy import integrate
+        changes={}
+        integrate(self.h,changes,model,aux)
+        return changes
+    def test_first_and_repeat(self):
+        changes=self.plan()
+        self.assertNotIn(self.record,changes)
+        variant.commit(changes,self.h/'backup')
+        b=self.base.read_text()
+        for line in ('run_current: 2.5','hold_current: 1.5','driver_SGT: 2'):
+            self.assertEqual(b.count(line),2)
+        self.assertIn('cs_pin: PC2',b)
+        self.assertIn('run_current: 0.7',b)
+        self.assertNotIn('driver_PWM',b)
+        self.assertNotIn('stealthchop_threshold',b)
+        self.assertEqual(self.header.read_text().count('[flex_xy_guard]'),1)
+        self.assertTrue(self.header.read_text().endswith('#*# x\n'))
+        changed=b.replace('run_current: 2.5','run_current: 1.5').replace('hold_current: 1.5','hold_current: 0.75')
+        self.base.write_text(changed)
+        variant.commit(self.plan(),self.h/'again')
+        self.assertEqual(changed,self.base.read_text())
+        self.assertEqual(self.record.read_bytes(),b'{"unchanged":true}')
+        variant.restore(self.h/'backup')
+        self.assertEqual(self.base.read_text(),drivers())
+        self.assertIn(self.base,self.plan())
+    def test_both_or_neither(self):
+        for b in (drivers().replace('tmc5160','tmc2209',1), drivers().replace('0.033','0.051'),drivers().replace('stepper_x','stepper_y')):
+            self.base.write_text(b)
+            self.assertFalse(self.plan())
+    def test_rollback(self):
+        changes=self.plan()
+        def interrupt(src,dest):
+            if dest==self.header:raise OSError('interrupted')
+            replace(src,dest)
+        replace=os.replace
+        with patch.object(os,'replace',side_effect=interrupt),self.assertRaises(OSError):
+            variant.commit(changes,self.h/'backup')
+        self.assertEqual(self.base.read_text(),drivers())
+        self.assertIn(self.base,self.plan())
+    def test_models(self):
+        for model in 'MLW':
+            for aux in (True,False):
+                c=self.plan(model,aux)
+                for p in ('flex_xy_guard','flex_pause17','flex_slip_verify','flex_load_protection','lugo_motor_monitor'):
+                    self.assertIn(self.h/f'klipper/klippy/extras/{p}.py',c)
+                self.assertNotIn(b'192.168.',c[self.root/'xy_policy.py'])
+                self.assertIn(model.encode(),c[self.root/'xy_unit.py'])
+                for p,data in c.items():
+                    if p.suffix=='.py':compile(data,str(p),'exec')
+    def test_active_calibration(self):
+        (self.root/'restore_required.json').write_text('{}')
+        with self.assertRaises(ValueError):self.plan()
+
+    def test_nested_custom_override(self):
+        self.custom.write_text('[include nested.cfg]\n')
+        (self.cfg/'nested.cfg').write_text('[tmc5160 stepper_y]\nrun_current: 1.5\n')
+        with self.assertRaises(ValueError): self.plan()
+    def test_bootstrap_assets(self):
+        from install_xy import bootstrap_files
+        sources=dict(bootstrap_files(M))
+        for f in ('toolhead_variant/xy/common/xy151.py','toolhead_variant/xy/compact/device.py',
+                  'toolhead_variant/xy/wide/xy_paths.py','design3/manifest.json','design3/panels/xy151_panel.py',
+                  'paused_tool_service/paused_tool_service.py','panels/runtime/ks_includes/lugo_tool_cards.py'):
+            self.assertTrue(sources[f].is_file())
+    def test_monitor_thresholds(self):
+        import importlib
+        with patch.object(sys,'path',[str(M/'toolhead_variant/xy'),*sys.path]):
+            guard=importlib.import_module('extras.flex_xy_guard')
+        e=guard.Evidence()
+        self.assertEqual(e.feed('X',1,0,0x10080,50),'normal')
+        self.assertEqual(e.feed('X',1,0,0x1010000,None),'excluded')
+        self.assertEqual([e.feed('Y',1,i*.02,0x1010000,50) for i in range(3)],['warning','warning','trip'])
+        self.assertEqual(e.feed('Y',2,.06,0x1010000,50),'warning')
+    def test_retention(self):
+        from datetime import datetime,timedelta
+        with patch.object(sys,'path',[str(M/'toolhead_variant/xy'),*sys.path]):
+            from extras.lugo_motor_monitor import DailyLog
+        log=DailyLog(self.h)
+        for day in range(10):
+            log.write(datetime(2026,12,27)+timedelta(days=day),{'sample':day})
+        self.assertEqual(len(list(self.h.glob('*.log'))),5)
+        self.assertTrue((self.h/'lugoware_motor_monitor_2027-01-01.log').exists())
+    def test_marker_and_legacy_sensor(self):
+        from install_xy import MARK
+        changes=self.plan()
+        self.assertEqual(list(changes)[-1],self.h/MARK)
+        self.assertLess(list(changes).index(self.h/'klipper/klippy/extras/flex_xy_guard.py'),list(changes).index(self.header))
+        self.assertNotIn(self.root/'fault.json',changes)
+    def test_invalid_context(self):
+        self.assertFalse(self.plan('unknown'))
+        self.base.write_text(drivers().replace('run_current: 2','run_current: inf'))
+        self.assertFalse(self.plan())
+    def test_partial_packages(self):
+        import install_xy
+        with patch.object(install_xy,'ASSETS',self.h/'empty'),self.assertRaises((OSError,ValueError)):
+            self.plan()
+        self.assertEqual(self.base.read_text(),drivers())
+    def test_sgt_already_tuned(self):
+        self.base.write_text(drivers().replace('driver_PWM_OFS: 30','driver_SGT: 4').replace('stealthchop_threshold: 99999','driver_TBL: 1'))
+        self.assertEqual(self.plan()[self.base].count(b'driver_SGT: 4'),2)
+    def test_nested_override_after_marker(self):
+        variant.commit(self.plan(),self.h/'backup')
+        self.custom.write_text('[tmc5160 stepper_y]\nrun_current: 1.5\n')
+        self.assertNotIn(self.base,self.plan())
+        self.base.write_text('')
+        with self.assertRaises(ValueError):self.plan()

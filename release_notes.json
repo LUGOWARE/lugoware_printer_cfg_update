@@ -10,17 +10,20 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.34",
-    "date": "2026/12/18",
+    "version": "1.3.35",
+    "date": "2026/12/19",
     "notes": {
       "ko": [
-        "툴 교환 중 출력 취소 후 파킹과 복귀가 확인되면 교환 표시를 해제합니다. 잠금이 남아 있으면 메인 화면에서 마운트가 빈 것을 확인한 후 툴 상태를 초기화할 수 있습니다."
+        "M5P는 최초 전환 시 XY 구동 전류 2.5A, 유지 전류 1.5A를 적용하고 이후 설정값을 유지합니다. 1504 모터 사용자는 업데이트 전에 별도 안내를 확인하고 최초 구동 전 전류를 조정하세요.",
+        "XY 모터 보정, 출력 중 탈조 의심 감시와 5일간의 일별 기록을 추가했습니다. 이전 보정 기록은 유지하며 조건이 변경되면 재보정이 필요합니다."
       ],
       "en": [
-        "Clear the tool change flag after verified parking and return on cancellation. If controls remain locked, confirm the mount is empty and reset tool state from the home screen."
+        "On the first M5P upgrade, XY run and hold currents are set to 2.5 A and 1.5 A. Later updates preserve your settings. For 1504 motors, review the separate instructions before updating and adjust currents before any motion.",
+        "Added XY motor calibration, monitoring for suspected missed steps during printing and five days of daily logs. Previous records are retained. Recalibrate if conditions change."
       ],
       "zh_CN": [
-        "换工具期间取消打印，确认工具已停放并返回后清除换工具标志。若操作仍被锁定，可在主屏幕确认安装座为空后重置工具状态。"
+        "M5P 首次升级时，XY 运行电流设为 2.5 A，保持电流设为 1.5 A。后续更新保留现有设置。使用 1504 电机的用户请先阅读专项说明，再更新，并在首次运动前调整电流。",
+        "新增 XY 电机校准、打印时疑似丢步监测及按日保存的五天日志。保留原有校准记录，条件变化后需重新校准。"
       ]
     }
   }
