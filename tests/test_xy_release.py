@@ -29,7 +29,7 @@ class XYRelease(unittest.TestCase):
         self.root=self.h/'flex_xy151'
         self.root.mkdir()
         self.record=self.root/'xy_motor_calibration_shared.json'
-        self.record.write_bytes(b'{"unchanged":true}')
+
     def plan(self,model='W',aux=True):
         from install_xy import integrate
         changes={}
@@ -48,6 +48,7 @@ class XYRelease(unittest.TestCase):
         self.assertNotIn('stealthchop_threshold',b)
         self.assertEqual(self.header.read_text().count('[flex_xy_guard]'),1)
         self.assertTrue(self.header.read_text().endswith('#*# x\n'))
+        self.record.write_bytes(b'{"unchanged":true}')
         changed=b.replace('run_current: 2.5','run_current: 1.5').replace('hold_current: 1.5','hold_current: 0.75')
         self.base.write_text(changed)
         variant.commit(self.plan(),self.h/'again')
@@ -59,7 +60,7 @@ class XYRelease(unittest.TestCase):
     def test_both_or_neither(self):
         for b in (drivers().replace('tmc5160','tmc2209',1), drivers().replace('0.033','0.051'),drivers().replace('stepper_x','stepper_y')):
             self.base.write_text(b)
-            self.assertFalse(self.plan())
+            with self.assertRaisesRegex(ValueError,"XY"):self.plan()
     def test_rollback(self):
         changes=self.plan()
         def interrupt(src,dest):
@@ -70,6 +71,93 @@ class XYRelease(unittest.TestCase):
             variant.commit(changes,self.h/'backup')
         self.assertEqual(self.base.read_text(),drivers())
         self.assertIn(self.base,self.plan())
+    def test_marker_loss_keeps_axis_currents_and_rebuilds_files(self):
+        import install_xy as xy
+        variant.commit(self.plan(),self.h/'initial')
+        (self.h/xy.MARK).unlink()
+        (self.root/'xy151.py').unlink()
+        (self.h/'klipper/klippy/extras/flex_xy_guard.py').unlink()
+        self.record.write_bytes(b'untouched')
+        tuned=self.base.read_text().replace('run_current: 2.5','run_current: 1.5',1).replace('hold_current: 1.5','hold_current: 1.0',1)
+        self.base.write_text(tuned)
+        variant.commit(self.plan(),self.h/'repair')
+        self.assertEqual(self.base.read_text(),tuned)
+        self.assertEqual(self.record.read_bytes(),b'untouched')
+        for f in (self.h/xy.MARK,self.root/'xy151.py',self.h/'klipper/klippy/extras/flex_xy_guard.py'):
+            self.assertTrue(f.is_file())
+        self.assertEqual(self.header.read_text().count('[flex_xy_guard]'),1)
+
+    def test_record_only_preserves_currents_through_company_finish(self):
+        import install_xy as xy
+        import json
+        self.record.write_bytes(b'old-profile')
+        self.base.write_text(drivers().replace('run_current: 2','run_current: 1.5'))
+        bk=self.h/'company'
+        folder=bk/'profile-original'
+        folder.mkdir(parents=True)
+        (folder/'files.json').write_text('[]')
+        xy.company_snapshot(self.h,bk)
+        variant.commit(self.plan(),self.h/'apply')
+        xy.company_currents(self.h,bk)
+        self.assertEqual(self.base.read_text().count('run_current: 1.5'),2)
+        self.assertEqual(self.base.read_text().count('hold_current: 1\n'),2)
+        self.assertEqual(self.record.read_bytes(),b'old-profile')
+        self.assertNotIn('stealthchop_threshold',self.base.read_text())
+
+    def test_existing_marker_repairs_legacy_and_missing_options(self):
+        import install_xy as xy
+        marker=self.h/xy.MARK
+        marker.parent.mkdir(parents=True)
+        marker.write_bytes(b'1\n')
+        self.base.write_text(drivers().replace('hold_current: 1\n','').replace('driver_PWM_OFS: 30','driver_SGT: 6'))
+        variant.commit(self.plan(),self.h/'repair')
+        t=self.base.read_text()
+        self.assertEqual(t.count('driver_TBL: 1'),2)
+        self.assertEqual(t.count('driver_SGT: 6'),2)
+        self.assertNotIn('stealthchop_threshold',t)
+        self.assertNotIn('hold_current:',t)
+        self.assertEqual(t.count('run_current: 2\n'),2)
+        self.assertNotIn(self.base,self.plan())
+
+    def test_old_managed_options_are_replaceable(self):
+        self.base.write_text(drivers().replace('driver_PWM_OFS: 30','driver_PWM_OFS: 30\ndriver_PWM_OFS: 31'))
+        self.assertIn(self.base,self.plan())
+        self.assertNotIn(b'driver_PWM_OFS',self.plan()[self.base])
+
+    def test_model_from_released_header(self):
+        template=''.join('['+k+']\n' for k in variant.HEADER_ORDER)+'model: W\n'
+        self.assertEqual(variant.header_layout('# old header','toolhead',template)[1],'W')
+
+    def test_duplicate_cs_blocked_before_install(self):
+        import install_xy as xy
+        self.base.write_text(drivers().replace('cs_pin: PC2','cs_pin: PB2'))
+        with self.assertRaisesRegex(ValueError,'XY'):
+            xy.preflight(self.h)
+        with self.assertRaisesRegex(ValueError,'XY'):
+            self.plan()
+
+    def test_no_driver_omission_on_legacy_header(self):
+        with self.assertRaisesRegex(ValueError,'model'):
+            self.plan(None)
+
+    def test_new_install_with_missing_current_but_known_hardware(self):
+        self.base.write_text(drivers().replace('run_current: 2\n',''))
+        self.assertEqual(self.plan()[self.base].count(b'run_current: 2.5'),2)
+        self.record.touch()
+        with self.assertRaisesRegex(ValueError,'XY'):
+            self.plan()
+
+    def test_preflight_retains_guard_history_before_header_replacement(self):
+        import install_xy as xy
+        backup=self.h/'backup'
+        backup.mkdir()
+        previous=self.header.read_text()
+        self.header.write_text('[flex_xy_guard]\n'+previous)
+        with patch.dict(os.environ,BACKUP_DIR=str(backup)):
+            xy.preflight(self.h)
+            self.header.write_text(previous)
+            self.assertEqual(self.plan()[self.base].count(b'run_current: 2\n'),2)
+
     def test_models(self):
         for model in 'MLW':
             for aux in (True,False):
@@ -120,9 +208,9 @@ class XYRelease(unittest.TestCase):
         self.assertLess(list(changes).index(self.h/'klipper/klippy/extras/flex_xy_guard.py'),list(changes).index(self.header))
         self.assertNotIn(self.root/'fault.json',changes)
     def test_invalid_context(self):
-        self.assertFalse(self.plan('unknown'))
+        with self.assertRaisesRegex(ValueError,'model'):self.plan('unknown')
         self.base.write_text(drivers().replace('run_current: 2','run_current: inf'))
-        self.assertFalse(self.plan())
+        with self.assertRaisesRegex(ValueError,"XY"):self.plan()
     def test_partial_packages(self):
         import install_xy
         with patch.object(install_xy,'ASSETS',self.h/'empty'),self.assertRaises((OSError,ValueError)):

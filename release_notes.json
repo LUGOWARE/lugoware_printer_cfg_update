@@ -10,20 +10,23 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.44",
+    "version": "1.3.45",
     "date": "2026/12/21",
     "notes": {
       "ko": [
+        "M5P XY 보정 메뉴와 감시 모듈 누락을 복구합니다. 기존 보정 설치 이력이 있으면 전류 설정과 보정 기록을 유지합니다. 호환되지 않는 드라이버 설정은 설치 전에 확인하세요.",
         "도킹 복구 파일 누락을 수정했습니다. 시스템 업데이트로 모델 설정이 정상 적용되면 이전 설정 설치 실패 경고를 해제합니다.",
         "M5P의 구버전 메인보드 MCU를 확인해 화면 업데이트에서도 배포 펌웨어로 갱신합니다. 업데이트 중 전원과 USB를 유지하세요. USB 권한 오류 시 SSH 설치로 권한을 점검하세요.",
         "M5P는 최초 전환 시 XY 구동 전류 2.5A, 유지 전류 1.5A를 적용하고 이후 설정값을 유지합니다. 1504 모터 사용자는 업데이트 전에 별도 안내를 확인하고 최초 구동 전 전류를 조정하세요."
       ],
       "en": [
+        "Repair missing M5P XY calibration and monitoring components. Preserve currents and calibration records on previously equipped machines. Check incompatible driver settings before installation.",
         "Include missing dock recovery files and clear a previous configuration failure after verifying model settings during a system update.",
         "Screen updates now upgrade verified older M5P controller firmware. Keep power and USB connected throughout. Use the SSH installer to repair missing USB permissions.",
         "On the first M5P upgrade, XY run and hold currents are set to 2.5 A and 1.5 A. Later updates preserve your settings. For 1504 motors, review the separate instructions before updating and adjust currents before any motion."
       ],
       "zh_CN": [
+        "修复 M5P XY 校准菜单和监控模块缺失的问题。已安装过校准功能的设备保留电流设置和校准记录。请在安装前检查不兼容的驱动器配置。",
         "补齐对接恢复文件。系统更新并验证机型配置成功后，清除之前的配置安装失败提示。",
         "屏幕更新时会检查并升级旧版 M5P 主板固件。更新期间请保持供电和 USB 连接。若 USB 权限不足，请通过 SSH 安装程序检查并修复。",
         "M5P 首次升级时，XY 运行电流设为 2.5 A，保持电流设为 1.5 A。后续更新保留现有设置。使用 1504 电机的用户请先阅读专项说明，再更新，并在首次运动前调整电流。"

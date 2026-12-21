@@ -32,9 +32,35 @@ def check_idle(home):
                 raise ValueError('XY calibration in progress')
 
 
+def installed_before(home):
+    # The UI marker alone is not a migration history. These are device files,
+    # never the panel assets bundled on every screen.
+    root = home/'flex_xy151'
+    if any(p.is_file() for p in (
+            home/MARK, root/'xy_motor_calibration_shared.json', root/'xy_motor_calibration.json',
+            root/'xy_unit.py', root/'xy151.py', home/'klipper/klippy/extras/flex_xy_guard.py')):
+        return True
+    cfg = home/'printer_data/config'
+    header = cfg/'printer.cfg'
+    if header.is_file() and any(m[1].strip().lower() == HEADER for m in
+            SECTION.finditer(header.read_text(encoding='utf-8-sig').partition('#*#')[0])):
+        return True
+    base = cfg/'printer_base.cfg'
+    if base.is_file():
+        # Preserve tuned installations even if their runtime directory was lost.
+        text = base.read_text(encoding='utf-8-sig')
+        for part in re.split(r'(?m)^\[', text):
+            if re.match(r'tmc5160\s+stepper_[xy]\]', part, re.I):
+                keys = {m[1].lower() for line in part.splitlines() if (m := KEY.match(line))}
+                if {'driver_tbl','driver_toff','driver_hend','driver_hstrt','driver_tpfd'} <= keys:
+                    return True
+    return False
+
+
 def convert(text, first):
     headers = list(SECTION.finditer(text))
     axes = set()
+    pins = set()
     for i in reversed(range(len(headers))):
         section = headers[i]
         name = section[1].strip().lower()
@@ -45,30 +71,44 @@ def convert(text, first):
         axes.add(name)
         end = headers[i+1].start() if i+1 < len(headers) else len(text)
         options, keep = {}, []
+        repair = first
         for line in text[section.end():end].splitlines(keepends=True):
             key = KEY.match(line)
             if key:
                 k = key[1].lower()
-                if k in options or not key[2].strip():
+                val = key[2].strip()
+                if k in MANAGED and k not in ('run_current','hold_current'):
+                    if k in options or not val or k.startswith(('stealthchop_', 'driver_pwm_')):
+                        repair = True
+                    options[k] = val
+                    continue
+                if k in options or not val:
                     return None
-                options[k] = key[2].strip()
-                if k in MANAGED:
+                options[k] = val
+                if first and k in ('run_current','hold_current'):
                     continue
             keep.append(line)
         try:
             if not options.get('cs_pin') or float(options['sense_resistor']) != .033:
                 return None
+            pin = options['cs_pin'].lstrip('!^~').upper()
+            if not pin or pin in pins:
+                return None
+            pins.add(pin)
             amps = [float(options[k]) for k in ('run_current','hold_current') if k in options]
-            if not amps or 'run_current' not in options or not all(math.isfinite(i) and i>0 for i in amps):
+            if (not first and 'run_current' not in options) or not all(math.isfinite(i) and i>0 for i in amps):
                 return None
         except (KeyError,ValueError):
             return None
-        if first:
+        defaults = DEFAULTS.copy()
+        if not first:
+            # Omitted hold_current means the driver's implicit setting.
+            del defaults['run_current'], defaults['hold_current']
+        if options.get('driver_sgt') in set('1234567'):
+            defaults['driver_SGT'] = options['driver_sgt']
+        if repair or any(options.get(k.lower(), '').lower() != v.lower() for k,v in defaults.items()):
             nl = '\r\n' if '\r\n' in text else '\n'
             block = ''.join(keep).rstrip() + nl
-            defaults = DEFAULTS.copy()
-            if options.get('driver_sgt') in set('1234567'):
-                defaults['driver_SGT'] = options['driver_sgt']
             block += ''.join(f'{key}: {value}{nl}' for key,value in defaults.items()) + nl
             text = text[:section.end()] + block + text[end:]
     return text if len(axes)==2 else None
@@ -110,36 +150,52 @@ def preflight(home):
         for path in paths:
             compile(path.read_bytes(),str(path),'exec')
     cfg=home/'printer_data/config'
+    previous = installed_before(home)
+    base = cfg/'printer_base.cfg'
+    if base.is_file():
+        text = base.read_text(encoding='utf-8-sig')
+        if any(DRIVER.fullmatch(m[1].strip()) for m in SECTION.finditer(text)):
+            checked_drivers(text, not previous)
+    if previous and os.environ.get('BACKUP_DIR'):
+        (Path(os.environ['BACKUP_DIR'])/'xy-preserve-currents').touch()
     if not (home/MARK).exists() and (cfg/'printer.cfg').is_file():
         body=(cfg/'printer.cfg').read_text(encoding='utf-8-sig').partition('#*#')[0]
         check_overrides(body,cfg,(cfg/'printer_base.cfg').resolve(),set())
 
 
+def checked_drivers(text, first):
+    converted = convert(text, first)
+    if converted is None:
+        raise ValueError('M5P XY installation blocked: verify both TMC5160 sections, unique CS pins, '
+                         '0.033 ohm sense resistors and valid current settings')
+    return converted
+
+
 def integrate(home, changes, model, auxiliary):
-    if model not in ('M','L','W'):
-        return
     cfg = home/'printer_data/config'
     base, header = cfg/'printer_base.cfg', cfg/'printer.cfg'
     def read(path):
         return changes[path].decode('utf-8-sig') if path in changes else path.read_text(encoding='utf-8-sig')
     marker = home/MARK
     old = read(base)
+    if model not in ('M','L','W'):
+        if any(DRIVER.fullmatch(m[1].strip()) for m in SECTION.finditer(old)):
+            raise ValueError('Missing or unsupported M5P XY model')
+        return
     head = read(header)
     body, sep, saved = head.partition('#*#')
     guard = [m for m in SECTION.finditer(body) if m[1].strip().lower()==HEADER]
     if len(guard)>1:
         raise ValueError('Duplicate XY guard')
-    first = not marker.exists()
-    if not first and marker.read_bytes()!=b'1\n':
+    backup = os.environ.get('BACKUP_DIR')
+    first = not (installed_before(home) or
+                 (backup and (Path(backup)/'xy-preserve-currents').is_file()))
+    if marker.is_symlink() or (marker.exists() and marker.read_bytes() not in (b'',b'1\n',b'1',b'1\r\n')):
         raise ValueError('Unknown XY installation version')
-    converted = convert(old,first)
-    if converted is None:
-        if guard or not first:
-            raise ValueError('XY driver configuration needs review')
-        return
+    converted = checked_drivers(old,first)
     check_idle(home)
     # Keep local driver overrides and wiring. Never flatten a second XY section.
-    if first:
+    if not marker.exists():
         check_overrides(body,cfg,base.resolve(),set())
     dest = home/'flex_xy151'
     extras = home/'klipper/klippy/extras'
@@ -166,7 +222,7 @@ def integrate(home, changes, model, auxiliary):
     if not guard:
         head = body.rstrip()+'\n\n[flex_xy_guard]\n\n'+sep+saved
     staged[header]=head.encode()
-    if first:
+    if not marker.exists() or marker.read_bytes()!=b'1\n':
         staged[marker]=b'1\n'
     for path in staged:
         changes.pop(path,None)
@@ -177,6 +233,8 @@ def company_snapshot(home, backup):
     """Extend the v1 adapter's rollback inventory before the first write."""
     import json
     import shutil
+    if installed_before(home):
+        (backup/'xy-preserve-currents').touch()
     directory = backup/'profile-original'
     manifest = directory/'files.json'
     entries = json.loads(manifest.read_bytes())
@@ -206,7 +264,7 @@ def company_currents(home, backup):
     import json
     from install_toolhead_variant import commit
     entries = dict(json.loads((backup/'profile-original/files.json').read_bytes()))
-    if entries[MARK] or not (home/MARK).exists():
+    if entries[MARK] or (backup/'xy-preserve-currents').is_file() or not (home/MARK).exists():
         return
     if (home/MARK).read_bytes() != b'1\n':
         raise ValueError('Unknown XY installation version')

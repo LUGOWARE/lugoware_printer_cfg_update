@@ -146,6 +146,8 @@ class VariantTests(unittest.TestCase):
         base = '[gcode_macro TOOL_STATE]\nvariable_active_tool: 0\ngcode: M400\n'
         base += ('\n[gcode_macro PARK_TOOL_0]\ngcode:\n'
                  '    {% set preheat_temp = [next_temp + 25, 298]|min %}\n')
+        for axis,pin in (('x','PA6'),('y','PB2')):
+            base += f'[tmc5160 stepper_{axis}]\ncs_pin: {pin}\nsense_resistor: 0.033\nrun_current: 2\n'
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             config = home/'printer_data/config'

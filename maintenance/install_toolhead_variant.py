@@ -654,7 +654,7 @@ def header_layout(base, variant, template):
             or tuple(name for name in actual if name in HEADER_GROUP) != tuple(name for name in expected if name in HEADER_GROUP)
             or model is not None and (selected_model is None or selected_model[1] != model)):
         raise ValueError('Released printer.cfg layout does not match the selected model and variant')
-    return actual, model
+    return actual, model or (selected_model[1] if selected_model else None)
 
 
 def organize_printer_header(text, order=HEADER_ORDER, model=None):
