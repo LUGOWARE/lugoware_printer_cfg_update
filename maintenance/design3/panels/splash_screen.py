@@ -126,7 +126,7 @@ class Panel(ScreenPanel):
         item = identify(str(raw))
         lang = {"zh_CN":"zh","jp":"jp","es":"es","ko":"ko"}.get(self.lang,"en")
         words = {
-            "ko": ("오류코드","원인","이렇게 조치하세요","공통 점검 순서","원인을 특정하기 어렵습니다.","이전 화면을 촬영하고 발생 시각과 직전 작업을 고객지원에 알려주세요."),
+            "ko": ("오류코드","원인","조치방법","공통 점검 순서","원인을 특정하기 어렵습니다.","이전 화면을 촬영하고 발생 시각과 직전 작업을 고객지원에 알려주세요."),
             "en": ("Error code","Cause","What to do","General checks","The cause is unclear.","Take a photo of the previous screen and send it to support with the time and last action."),
             "jp": ("エラーコード","原因","対処手順","共通の点検手順","原因を特定できません。","前の画面を撮影し、発生時刻と直前の操作をサポートにお知らせください。"),
             "zh": ("错误代码","原因","处理步骤","通用检查步骤","暂时无法确定原因。","请拍下上一页，并将照片、发生时间和之前的操作告知客服。"),
@@ -186,7 +186,7 @@ class Panel(ScreenPanel):
         line(cause,words[1],16,"#c3c3c3",True)
         line(cause,desc,18)
         actions=block()
-        line(actions,words[3 if item and not item["specific"] else 2],17,"#eeeeee",True)
+        line(actions,words[2],17,"#eeeeee",True)
         for n,step in enumerate(steps,1):
             divider = Gtk.Separator()
             style(divider,"margin:5px 0;min-height:1px;background-color:#424242;")

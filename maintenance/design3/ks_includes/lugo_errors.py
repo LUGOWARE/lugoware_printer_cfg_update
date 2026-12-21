@@ -8,7 +8,7 @@ def catalog():
 
 def identify(message):
     items = catalog()['items']
-    codes = set(re.findall(r'\b[A-Z]+-\d{3}-\d{3}\b', message.upper()))
+    codes = set(re.findall(r'\b[A-Z]+-\d{3,4}-\d{3}\b', message.upper()))
     if codes:
         return next((i for i in items if i['code'] in codes), None) if len(codes)==1 else None
     lines = [' '.join(t.split()).casefold() for t in message[:4096].splitlines() if t.strip()][:6]
