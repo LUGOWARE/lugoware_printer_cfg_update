@@ -104,7 +104,7 @@ def dock_motion_signature(text):
 
 
 def dock_motion_update(text, auxiliary):
-    # Limit edits to the two seating cycles and the park release, never the approach.
+    # Preserve diagonal dock approaches while clearing the adjacent rack bolts.
     def edit(match):
         block, name, slot = match[0], match[1], match[2]
         if name == 'CHANGE_TOOL':
@@ -113,6 +113,12 @@ def dock_motion_update(text, auxiliary):
             return re.sub(r'(?m)^([ \t]*)M220 S100[ \t]*$',
                           r"""\1M220 S{80 if action in ['DOCK', 'PARK'] or (action == 'PRIME' and not sensed) else 100}""", block)
         else:
+            edge = 248 - 70 * int(slot)
+            prefix = r'(?m)^([ \t]*G1 +'
+            if name.startswith('PARK_'):
+                prefix += r'(?:X(?:367\.5|350|263\.5|246) +)?'
+            block = re.sub(prefix + rf')Y{edge}\.5(?= +F)', rf'\g<1>Y{edge-1}', block)
+            block = re.sub(rf'(?m)^([ \t]*G1 +)Y{edge}\.7(?= +F)', rf'\g<1>Y{edge-1}.5', block)
             y = (238 if auxiliary else 236) - 70 * int(slot)
             if name.startswith('Prime_Calibrate_'):
                 # The short prime pickup has two strokes. Keep the longer push at F2000.
@@ -131,10 +137,12 @@ def dock_motion_update(text, auxiliary):
 def add_dock_retry(text, assets, auxiliary=False):
     text = strip_dock_routes(text)
     release = json.loads((assets / 'dock_retry_paths.json').read_text(encoding='utf-8'))
-    signature = dock_motion_signature(text)
+    # The field review copy has inline annotations on the changed moves.
+    clean = re.sub(r'(?m)^([ \t]*G1 [^#;\n]+?)[ \t]+# Y축 수정 부분[ \t]*$', r'\1', text)
+    signature = dock_motion_signature(clean)
     delta = release['geometries'].get(signature)
     if delta is not None:
-        text = dock_motion_update(text, auxiliary)
+        text = dock_motion_update(clean, auxiliary)
         expected = release['auxiliary' if auxiliary else 'standard'][str(delta)]
         if dock_motion_signature(text) != expected:
             raise ValueError('Dock motion update failed verification')

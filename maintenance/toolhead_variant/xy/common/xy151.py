@@ -30,7 +30,7 @@ def profile_for(tool):
 def route(d,tool):
     if tool not in TOOLS: raise ValueError('툴 선택 필요')
     slot=TOOLS.index(tool)
-    y=248.5-70*slot
+    y=247.0-70*slot
     names=['gcode_macro _TOOL_RETRY_'+a+'_XY_'+tool for a in ('DOCK','PARK')]
     st=d.query('toolhead',*names)
     t=st['toolhead']
@@ -252,7 +252,7 @@ def guard_ready(d,wait=False):
 def park(d,tool):
     guard_ready(d,wait=True)
     slot=TOOLS.index(tool)
-    y=route(d,tool)-(12.5 if policy.AUXILIARY else 10.5)
+    y=route(d,tool)-(11 if policy.AUXILIARY else 9)
     d.s.settimeout(45)
     d.gc('SAVE_GCODE_STATE NAME=XY151_PARK')
     try:

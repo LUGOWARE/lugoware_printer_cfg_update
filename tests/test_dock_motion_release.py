@@ -12,6 +12,25 @@ import install_toolhead_variant as variant
 
 
 class DockRelease(unittest.TestCase):
+    def test_rack_clearance_all_slots_and_retry(self):
+        data = json.loads((M/'toolhead_variant/dock_retry_paths.json').read_bytes())
+        for slot, y in enumerate((247, 177, 107, 37)):
+            for x in (367.5, 263.5):
+                source = (f'[gcode_macro PARK_{slot}]\ngcode:\n    G1 X{x} Y{y+1}.5 F10000\n'
+                          f'[gcode_macro DOCK_TOOL_{slot}]\ngcode:\n    G1 Y{y+1}.5 F6000\n'
+                          f'    G1 Y{y+1}.7 F1000\n    G1 X{x} Y{y+1}.7 F6000\n')
+                for aux in (True, False):
+                    out = variant.dock_motion_update(source, aux)
+                    self.assertIn(f'G1 X{x} Y{y} F10000', out)
+                    self.assertIn(f'G1 Y{y} F6000', out)
+                    self.assertIn(f'G1 Y{y}.5 F1000', out)
+                    self.assertIn(f'G1 X{x} Y{y+1}.7 F6000', out)
+                    self.assertEqual(out, variant.dock_motion_update(out, aux))
+            routes = data['paths'][slot]
+            self.assertIn(f'G1 Y{y} F2400', routes['park'])
+            self.assertIn(f'G1 Y{y}.5 F1000', routes['dock'])
+            self.assertEqual(routes['dock'][-2], f'G1 Y{y} F2400')
+
     def test_strokes_preserve_approach_and_non_tool_speeds(self):
         for slot, bottom in enumerate((236,166,96,26)):
             source = ('[gcode_macro CHANGE_TOOL]\ngcode:\n    M220 S50\n    M220 S{(sf * 100)|round(1)}\n'
@@ -59,7 +78,7 @@ class DockRelease(unittest.TestCase):
                     x.policy.AUXILIARY = True
                     dev = MagicMock()
                     with patch.object(x,'guard_ready'), patch.object(x,'permit'), patch.object(x,'cancel'), \
-                         patch.object(x.time,'sleep'), patch.object(x,'route',return_value=248.5-70*i):
+                         patch.object(x.time,'sleep'), patch.object(x,'route',return_value=247.0-70*i):
                         x.park(dev,x.TOOLS[i])
                     self.assertEqual([call.args[1] for call in dev.at.call_args_list][1:-1],[(x.policy.PARK,y)]*4)
 
