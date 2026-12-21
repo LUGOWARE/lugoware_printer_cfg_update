@@ -1,26 +1,17 @@
 {
   "schema": 1,
   "lugoware_config": {
-    "version": "2.4.16",
-    "date": "2026/11/09",
+    "version": "2.6.3",
+    "date": "2026/12/21",
     "notes": {
       "ko": [
-        "UI 개선",
-        "점검 기능 추가",
-        "중단된 출력 재개 기능 추가",
-        "업데이트 목록 추가"
+        "표준형 V2.6.3 · 툴헤드 보조형 V3.6.3으로 설정 버전 표기를 갱신했습니다."
       ],
       "en": [
-        "Improved the user interface",
-        "Added printer diagnostics",
-        "Added recovery for interrupted prints",
-        "Added the update list"
+        "Profile versions updated to V2.6.3 (standard) and V3.6.3 (auxiliary)."
       ],
       "zh_CN": [
-        "优化用户界面",
-        "新增打印机诊断功能",
-        "新增中断打印恢复功能",
-        "新增更新列表"
+        "标准型配置版本更新为 V2.6.3，辅助工具头配置版本更新为 V3.6.3。"
       ]
     }
   },
