@@ -66,6 +66,14 @@ class I18nTests(unittest.TestCase):
             for key, value in catalog.items():
                 self.assertTrue(value.strip(), (locale, key))
                 self.assertEqual(fields(key), fields(value), (locale, key))
+        # Move and tool panels also use the shipped KlipperScreen and service catalogs.
+        panel_keys = set(base) | set(tool_service_strings()['keys'])
+        includes = ROOT/'maintenance/design3/ks_includes'
+        for catalog in (includes/'screen_locales').glob('*.json'):
+            panel_keys.update(json.loads(catalog.read_bytes()))
+        for catalog in (includes/'locales').glob('*/LC_MESSAGES/KlipperScreen.mo'):
+            with catalog.open('rb') as stream:
+                panel_keys.update(gettext.GNUTranslations(stream)._catalog)
         for path in (ROOT/'panels/common').glob('*.py'):
             tree = ast.parse(path.read_text(encoding='utf-8'))
             for node in ast.walk(tree):
@@ -74,8 +82,16 @@ class I18nTests(unittest.TestCase):
                         self.assertIsInstance(node.args[0].func, ast.Attribute)
                         self.assertEqual(node.args[0].func.attr, 'prettify')
                         continue  # Dynamic Moonraker system-information field names.
+                    if path.name == 'move_advanced.py' and isinstance(node.args[0], ast.JoinedStr):
+                        # Dynamic axis messages must preserve the axis even on gettext fallback.
+                        expected = ast.parse('f"{axis} axis not homed"', mode='eval').body
+                        self.assertEqual(ast.dump(node.args[0]), ast.dump(expected))
+                        for axis in 'XYZ':
+                            message = f'{axis} axis not homed'
+                            self.assertIn(axis, Translations(gettext.NullTranslations(), 'en').gettext(message))
+                        continue
                     self.assertIsInstance(node.args[0], ast.Constant)
-                    self.assertIn(node.args[0].value, set(base) | {'Console', 'System', 'Failed to initialize', 'Settings', 'No network devices have been found', 'Auto-scroll', 'Disconnect', 'Interface', 'Remove network', 'Save', 'User', 'Disk', 'Do you want to forget or disconnect %s?', 'Fan', 'Channel', 'Forget', 'Clear', 'Password', 'No network devices available', 'Memory', 'Send', 'Printer Connections', 'No info available', 'Hostname', 'Connecting to %s', 'Connected', 'Language'}, str(path))
+                    self.assertIn(node.args[0].value, panel_keys | {'Console', 'System', 'Failed to initialize', 'Settings', 'No network devices have been found', 'Auto-scroll', 'Disconnect', 'Interface', 'Remove network', 'Save', 'User', 'Disk', 'Do you want to forget or disconnect %s?', 'Fan', 'Channel', 'Forget', 'Clear', 'Password', 'No network devices available', 'Memory', 'Send', 'Printer Connections', 'No info available', 'Hostname', 'Connecting to %s', 'Connected', 'Language'}, str(path))
 
     def test_language_switch_and_command_integrity(self):
         old = getattr(builtins, '_', None)

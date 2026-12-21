@@ -1,6 +1,7 @@
 """Detached, serialized Mainsail jobs. Git download completion is not install completion."""
 import configparser
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -101,6 +102,8 @@ def apply_config(repo, home, backup):
         raise RuntimeError('Config activation failed (%s); previous files restored and services ready. Backup: %s'
                            % (exc, variant_backup)) from exc
 
+    return combined
+
 
 def activate_config():
     subprocess.run(['sudo', '-n', 'systemctl', 'restart', 'klipper', 'KlipperScreen'], check=True)
@@ -108,10 +111,76 @@ def activate_config():
     subprocess.run(['systemctl', 'is-active', '--quiet', 'KlipperScreen'], check=True)
 
 
+def config_failure(home):
+    path = home/'.local/share/lugoware/config-status.json'
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+        if (isinstance(data, dict) and data.get('channel') == 'config'
+                and data.get('state') == 'failed' and data.get('run_id')):
+            return raw
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def config_files(variant):
+    names = ['printer_base.cfg', 'KlipperScreen.conf']
+    if is_auxiliary(variant):
+        names.append('toolhead_auxiliary.cfg')
+    return names
+
+
+def record_config_install(home, backup, branch, variant, commit, plan, previous):
+    # Only the current system transaction can supply a receipt for this failure.
+    if not previous or previous != config_failure(home):
+        return
+    cfg = home/'printer_data/config'
+    files = {name: hashlib.sha256(plan[cfg/name]).hexdigest() for name in config_files(variant)}
+    atomic(backup/'previous-config-status.json', previous)
+    atomic(backup/'config-install.json', json.dumps(dict(
+        branch=branch, variant=variant, commit=commit, files=files)).encode())
+
+
+def reconcile_config(home, backup):
+    state = home/'.local/share/lugoware'
+    receipt = backup/'config-install.json'
+    if not receipt.is_file() or (state/'sensor-pending.json').exists():
+        return
+    previous = (backup/'previous-config-status.json').read_bytes()
+    if previous != config_failure(home):
+        return
+    proof = json.loads(receipt.read_bytes())
+    variant = selected_variant(home)
+    git = ['git', '-C', str(home/'lugoware_config')]
+    def output(*args):
+        return subprocess.check_output(git + list(args), text=True, timeout=10).strip()
+    if (variant != proof['variant'] or output('branch','--show-current') != proof['branch']
+            or output('rev-parse','HEAD') != proof['commit'] or output('status','--porcelain')
+            or request('/printer/info').get('state') != 'ready'):
+        return
+    for name in config_files(variant):
+        path = home/'printer_data/config'/name
+        if hashlib.sha256(path.read_bytes()).hexdigest() != proof['files'][name]:
+            print('Config changed after sync, retaining previous failure:', name)
+            return
+    # Queuing a config job happens outside the long-running update lock.
+    with (state/'config-status.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if previous != config_failure(home) or (state/'sensor-pending.json').exists():
+            return
+        data = json.loads(previous)
+        data.update(state='complete', detail=proof['commit'], time=time.time(),
+                    run_id=str(time.time_ns()), recovered_by='system')
+        atomic(state/'config-status.json', json.dumps(data).encode())
+        print('Verified model configuration, cleared prior failure:', proof['commit'])
+
+
 def sync_latest_config(home, branch, backup):
     """Fetch the model configuration before reporting system installation success."""
     if branch not in ('FLEX4_M', 'FLEX4_L', 'FLEX4_W'):
         raise ValueError('Unrecognized model branch')
+    previous = config_failure(home)
     repo = home / 'lugoware_config'
     git = ['git', '-c', 'core.hooksPath=/dev/null', '-C', str(repo)]
     def output(*args):
@@ -145,7 +214,12 @@ def sync_latest_config(home, branch, backup):
         (snapshot / 'printer_header.cfg').write_bytes(
             subprocess.check_output(git + ['show', commit + ':printer_header.cfg']))
     print('Applying latest model config: ' + branch + ' ' + commit, flush=True)
-    apply_config(snapshot, home, backup)
+    plan = apply_config(snapshot, home, backup)
+    if previous:
+        try:
+            record_config_install(home, backup, branch, selected_variant(home), commit, plan, previous)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print('Preserving previous config status:', exc)
     print('System and model config applied: ' + commit, flush=True)
 
 
@@ -196,7 +270,9 @@ def run(channel):
             atomic(status_file, json.dumps(dict(channel=channel, state=state, detail=detail,
                 run_id=run_id, time=time.time(), log=str(log))).encode())
             print(state + ': ' + detail, flush=True)
-        status('queued', 'Waiting for other updates. Download complete does not mean installation complete.')
+        with (state_dir / 'config-status.lock').open('a') as queue_lock:
+            fcntl.flock(queue_lock, fcntl.LOCK_EX)
+            status('queued', 'Waiting for other updates. Download complete does not mean installation complete.')
         try:
             wait_manager()
             if channel == 'config':
@@ -252,7 +328,12 @@ def run(channel):
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == '--sync-config':
+    if sys.argv[1] == '--verify-config-sync':
+        try:
+            reconcile_config(Path.home(), Path(sys.argv[2]))
+        except Exception as exc:
+            print('Could not verify config recovery, retaining prior status:', exc)
+    elif sys.argv[1] == '--sync-config':
         sync_latest_config(Path.home(), sys.argv[2], Path(sys.argv[3]))
     else:
         run(sys.argv[1])

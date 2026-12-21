@@ -323,4 +323,7 @@ echo "============================================"
 echo ""
 echo "  이후 업데이트: Mainsail > 업데이트 매니저 > lugoware_system(시스템) / lugoware_config(설정) 업데이트 버튼"
 echo ""
+if (( SYSTEM_ONLY )) && [[ -f "$BACKUP_DIR/latest-config/config-install.json" ]]; then
+    python3 "$COMMON_REPO/maintenance/channel_worker.py" --verify-config-sync "$BACKUP_DIR/latest-config" || echo 'Config verification pending'
+fi
 echo "모든 적용 및 검증이 완료되었습니다. 프린터 전체 재부팅은 하지 않습니다."

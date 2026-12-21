@@ -10,7 +10,7 @@ class Tests(unittest.TestCase):
   r.exclude=NS(objects=[{'name':x} for x in ('A','B','C')],excluded_objects=['A'],current_object=None)
   r.sd=NS(file_path=lambda:str(self.path),get_file_position=lambda:0,is_cmd_from_sd=lambda:True)
   r.original_run_script=Mock();r.printer=Mock();r.printer.is_shutdown.return_value=False
-  self.fc=NS(requested=False,cleaning=False);self.heaters=Mock();r.printer.lookup_object.side_effect=lambda name: self.heaters if name=='heaters' else self.fc
+  self.fc=NS(requested=False,cleaning=False);self.heaters=Mock();r.printer.lookup_object.side_effect=lambda name,default=None: {'heaters':self.heaters,'fast_cancel':self.fc}.get(name,default)
   self.calls=[];self.docked=[]
   def script(s):
    self.calls.append(s)

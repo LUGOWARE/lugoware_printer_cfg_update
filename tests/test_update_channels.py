@@ -18,6 +18,75 @@ from install_tool_temperature import install as install_temperature
 from install_print_controls import install as install_controls
 
 
+class ConfigRecoveryTests(unittest.TestCase):
+    def test_refresh_includes_all_top_level_variant_assets(self):
+        import update_root as root
+        src = Path(worker.__file__).parent
+        copied = {}
+        with patch.object(root, 'active_source', return_value=src), patch.object(
+                root, 'write_fixed', side_effect=lambda path,data: copied.update({path:data})):
+            root.execute(['refresh-worker'], 'system', {})
+        for f in (src/'toolhead_variant').iterdir():
+            if f.is_file() and f.suffix in ('.py','.json','.js','.cfg'):
+                self.assertEqual(copied.get(root.RUNTIME/'toolhead_variant'/f.name), f.read_bytes(), f.name)
+
+    def test_reconcile_only_verified_matching_failure(self):
+        for variant in ('standard','toolhead'):
+            for case in ('success','changed','sensor','paused','queued','running','new_failure',
+                         'other_model','other_commit','no_sync','complete','bad_status','missing'):
+                with self.subTest(variant=variant, case=case), tempfile.TemporaryDirectory() as t:
+                    home = Path(t)
+                    state = home/'.local/share/lugoware'
+                    state.mkdir(parents=True)
+                    status = state/'config-status.json'
+                    backup = home/'backup'
+                    backup.mkdir()
+                    cfg = home/'printer_data/config'
+                    cfg.mkdir(parents=True)
+                    base = cfg/'printer_base.cfg'
+                    base.write_bytes(b'installed')
+                    screen = cfg/'KlipperScreen.conf'
+                    screen.write_bytes(b'screen')
+                    plan = {base:base.read_bytes(),screen:screen.read_bytes()}
+                    if variant == 'toolhead':
+                        aux = cfg/'toolhead_auxiliary.cfg'
+                        aux.write_bytes(b'aux')
+                        plan[aux] = b'aux'
+                    old = dict(channel='config',state='failed',run_id='123',detail='missing file')
+                    if case == 'complete':
+                        old['state'] = 'complete'
+                    status.write_text(json.dumps(old))
+                    if case == 'bad_status':
+                        status.write_text('{')
+                    if case == 'missing':
+                        status.unlink()
+                    def read():
+                        return status.read_bytes() if status.exists() else None
+                    initial = read()
+                    sha = 'a'*40
+                    if case != 'no_sync':
+                        worker.record_config_install(home, backup, 'FLEX4_W', variant, sha, plan, initial)
+                    self.assertEqual(read(),initial)
+                    if case == 'changed':
+                        (aux if variant == 'toolhead' else base).write_bytes(b'changed')
+                    if case == 'sensor':
+                        (state/'sensor-pending.json').touch()
+                    if case in ('queued','running','new_failure'):
+                        status.write_text(json.dumps(dict(old,run_id='456',state='failed' if case=='new_failure' else case)))
+                    before = read()
+                    with patch.object(worker.fcntl,'flock',create=True), patch.object(worker.fcntl,'LOCK_EX',2,create=True), patch.object(worker,'request',return_value={'state':'shutdown' if case=='paused' else 'ready'}), patch.object(
+                            worker,'selected_variant',return_value=variant), patch.object(worker.subprocess,'check_output',
+                            side_effect=['FLEX4_M' if case=='other_model' else 'FLEX4_W','b'*40 if case=='other_commit' else sha,'']):
+                        worker.reconcile_config(home, backup)
+                    if case == 'success':
+                        result = json.loads(read())
+                        self.assertEqual(result['state'],'complete')
+                        self.assertEqual(result['detail'],sha)
+                        self.assertEqual((backup/'previous-config-status.json').read_bytes(),initial)
+                    else:
+                        self.assertEqual(read(),before)
+
+
 class ChannelTests(unittest.TestCase):
     def test_config_entries_are_idempotent_and_preserve_other_sections(self):
         old = '[server]\nhost: 0.0.0.0\n[update_manager lugoware_config]\ntype: git_repo\n[other]\nvalue: yes\n'
