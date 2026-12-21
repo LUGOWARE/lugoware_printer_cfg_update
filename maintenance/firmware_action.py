@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 from usb_identity import plan
+from service_dfu import older_build
 from check_idle import request
 from verify_firmware import inspect
 from upgrade_klipper import release, output, BASELINE
@@ -22,8 +23,7 @@ def decide(info, status, expected, baseline_host=False):
         if actual == expected:
             return 'skip'
         # READY does not imply current MCU capabilities (old MCU uses fallbacks).
-        if (actual and actual.startswith('v') and release(actual) < (0, 13, 0)
-                and '-g' + BASELINE[:8] not in actual):
+        if older_build(actual, expected):
             return 'flash'
         # Preserve a working different firmware on an already compatible host.
         if actual and (baseline_host or release(info.get('software_version', '')) >= (0, 13, 0)):
@@ -41,14 +41,19 @@ if __name__ == '__main__':
         raise ValueError('Not a live STM32G0B1 MCU')
     baseline_host = ready and output('git', '-C', info['klipper_path'], 'rev-parse', 'HEAD') == BASELINE
     action = decide(info, status, expected, baseline_host)
-    p = plan(Path.home()/'printer_data/config', chip, action, ready)
+    p = plan(Path.home()/'printer_data/config', chip, action, ready,
+             status.get('mcu', {}).get('mcu_version'), expected)
     target = Path(sys.argv[2])
     if target.exists():
         old = json.loads(target.read_text())
-        if any(old[k] != p[k] for k in ('port','device','current')):
+        if any(old[k] != p[k] for k in ('port','device','current','serial','chip')):
             raise ValueError('USB MCU changed after preflight')
+        if old.get('previous_version') and old != p:
+            raise ValueError('MCU upgrade plan changed after preflight')
         if old['action'] != 'flash' and p['action'] == 'flash':
             raise ValueError('MCU state changed; refusing an unplanned firmware write')
+    if p.get('previous_version'):
+        print('M5P MCU upgrade:', p['previous_version'], '->', p['target_version'], file=sys.stderr)
     target.write_text(json.dumps(p))
     print('USB MCU:', p['device'], p['port'], p['action'], file=sys.stderr)
     print(p['action'])

@@ -6,7 +6,7 @@ import re
 import shutil
 import sys
 import tempfile
-from service_dfu import preflight
+from service_dfu import preflight, older_build
 import time
 
 PRIMARY = re.compile(r'(?ms)^\[mcu\][^\n]*\n(.*?)(?=^\[|\Z)')
@@ -60,7 +60,7 @@ def devices(chip, sys_tty=Path('/sys/class/tty')):
     return found
 
 
-def plan(config, chip, action, ready):
+def plan(config, chip, action, ready, previous=None, expected=None):
     current = configured(config)
     matches = devices(chip)
     if len(matches) != 1:
@@ -85,9 +85,17 @@ def plan(config, chip, action, ready):
         action = 'flash'
     if action == 'flash' and board['serial'] not in KNOWN:
         raise ValueError('Custom USB identity; manual board verification required')
+    evidence = {}
+    if (action == 'flash' and ready and chip == 'stm32g0b1xx'
+            and board['serial'] == 'LUGOLABS' and older_build(previous, expected)):
+        if current != actual:
+            raise ValueError('Check MCU by-id before updating existing firmware')
+        evidence = dict(previous_version=previous, target_version=expected)
     if action == 'flash' and os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1':
         if board['serial']=='12345':
             preflight(board)
+        elif evidence:
+            preflight(dict(board, chip=chip, current=current, target=actual, **evidence))
         elif ready:
             action = 'keep'
         else:
@@ -95,7 +103,7 @@ def plan(config, chip, action, ready):
     target = address(chip, 'LUGOLABS') if action == 'flash' or not same else current
     if current != target and (config/'printer.cfg').is_symlink():
         raise ValueError('Cannot safely migrate a linked printer.cfg')
-    return dict(board, chip=chip, current=current, target=target, action=action)
+    return dict(board, chip=chip, current=current, target=target, action=action, **evidence)
 
 
 def check_port(p, after=False):
@@ -159,10 +167,21 @@ if __name__ == '__main__':
         if configured(config) != p['current']:
             raise ValueError('MCU configuration changed before flash')
         check_port(p)
-        if mode=='prestop' and p['action']=='flash' and os.environ.get('LUGOWARE_SYSTEM_ONLY')=='1':
-            preflight(p)
-            from check_idle import main
+        if mode=='prestop' and p['action']=='flash':
+            if os.environ.get('LUGOWARE_SYSTEM_ONLY')=='1':
+                preflight(p)
+            from check_idle import main, request
             main()
+            if p.get('previous_version'):
+                if request('/printer/info')['state'] != 'ready':
+                    raise ValueError('MCU not ready for upgrade')
+                live = request('/printer/objects/query?mcu&print_stats&idle_timeout')['status']
+                if (live['mcu']['mcu_version'] != p['previous_version']
+                        or live['mcu']['mcu_constants']['MCU'] != p['chip']
+                        or live['print_stats']['state'] not in ('standby','cancelled','complete','error')
+                        or live['idle_timeout']['state'] == 'Printing'):
+                    raise ValueError('MCU or motion state changed before update')
+                (Path(name).parent/'require-live-mcu').touch()
         if mode=='before':
             print(p['device'])
     elif mode == 'finish':

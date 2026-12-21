@@ -217,6 +217,51 @@ class Identity(unittest.TestCase):
                     u.check_port(p, True)
                     self.assertEqual(current.read_text(),self.body.replace(self.old,device['device']))
 
+    def test_service_old_lugolabs(self):
+        import os, json, runpy, check_idle, upgrade_klipper, verify_firmware
+        repo = Path(__file__).resolve().parents[1]
+        binary = repo/'firmware/firmware.bin'
+        expected = verify_firmware.inspect(binary.read_bytes())['version']
+        config = self.root/'printer_data/config'
+        config.mkdir(parents=True)
+        (config/'printer.cfg').write_text(self.body.replace(self.old, self.new))
+        board = dict(device=self.new, port='5-1.1', serial='LUGOLABS')
+        target = self.root/'plan.json'
+        mcu = dict(mcu_constants={'MCU':self.chip})
+        def request(url):
+            if url == '/printer/info':
+                return dict(state='ready', software_version='v0.13.0-770-gce7002bed-dirty', klipper_path='fake')
+            return {'status':{'mcu':mcu}}
+        def prepare():
+            runpy.run_path(str(repo/'maintenance/firmware_action.py'), run_name='__main__')
+            return json.loads(target.read_text())
+        with patch.object(u,'devices',return_value=[board]), patch.object(Path,'home',return_value=self.root), \
+             patch.dict(os.environ,{'LUGOWARE_SYSTEM_ONLY':'1'}), patch.object(u,'preflight') as pre, \
+             patch.object(check_idle,'request',request), patch.object(upgrade_klipper,'output',return_value=upgrade_klipper.BASELINE), \
+             patch.object(sys,'argv',['firmware_action',str(binary),str(target)]):
+            for version,action in [('v0.12.0-249-ga19d64fe','flash'), ('v0.13.0-700-gabcdef12','flash'),
+                                   (expected,'skip'), ('v0.13.0-800-gabcde123','keep'),
+                                   ('v0.12.0-1263-gce7002bed','keep'), ('v0.14.0-1-gabc1234','keep')]:
+                target.unlink(missing_ok=True)
+                mcu['mcu_version'] = version
+                pre.reset_mock()
+                for _ in range(3):
+                    plan = prepare()
+                    self.assertEqual(plan['action'], action, version)
+                    self.assertEqual(plan['current'], plan['target'])
+                self.assertEqual(pre.call_count, 3 if action=='flash' else 0)
+            target.unlink()
+            mcu['mcu_version'] = 'v0.12.0-249-ga19d64fe'
+            pre.side_effect = ValueError('USB access')
+            with self.assertRaisesRegex(ValueError, 'USB access'):
+                prepare()
+            self.assertFalse(target.exists())
+            pre.side_effect = None
+            prepare()
+            board['port'] = '5-1.2'
+            with self.assertRaisesRegex(ValueError, 'USB MCU changed'):
+                prepare()
+
     def test_factory_only_service(self):
         with patch.dict(u.os.environ, {'LUGOWARE_SYSTEM_ONLY':'1'}), patch.object(u,'preflight',create=True) as pre:
             self.assertEqual(self.plan()['action'],'flash')

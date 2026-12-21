@@ -62,6 +62,29 @@ class ServiceDFU(unittest.TestCase):
             enter.assert_called_once_with(plan['device'])
             write.assert_called_once_with(plan['port'],chip,Path(d.__file__).resolve().parents[1]/'firmware/firmware.bin')
 
+    def test_old_m5p_verified_transfer(self):
+        import usb_identity as u
+        import subprocess
+        from verify_firmware import inspect
+        binary = Path(d.__file__).resolve().parents[1]/'firmware/firmware.bin'
+        chip = 'stm32g0b1xx'
+        dev = u.address(chip,'LUGOLABS')
+        plan = dict(chip=chip, port='5-1.1', action='flash', serial='LUGOLABS',
+                    current=dev, target=dev, device=dev, previous_version='v0.12.0-249-ga19d64fe',
+                    target_version=inspect(binary.read_bytes())['version'])
+        with patch.dict(d.os.environ,{'LUGOWARE_SYSTEM_ONLY':'1'}), patch.object(d,'preflight'), \
+             patch.object(u,'configured',return_value=dev), patch.object(u,'check_port'), \
+             patch.object(d,'enter') as enter, patch.object(d,'transfer') as write, \
+             patch.object(subprocess,'check_output',return_value='inactive'):
+            for change in (dict(previous_version=plan['target_version']), dict(current='wrong'),
+                           dict(target_version='v0.14.0'), dict(serial='UNKNOWN')):
+                with self.assertRaises(ValueError):
+                    d.convert(dict(plan,**change),chip)
+            enter.assert_not_called()
+            d.convert(plan,chip)
+            enter.assert_called_once_with(dev)
+            write.assert_called_once_with('5-1.1',chip,binary)
+
     def test_preflight_cb2(self):
         import types
         fake=types.SimpleNamespace(getgrnam=lambda name:types.SimpleNamespace(gr_gid=46))
