@@ -67,6 +67,7 @@ class DockRecovery:
                 self.record['recovery_z'] = recovery_z
                 self.record['id'] = self.sequence
                 self.record['returned'] = returned
+                self.record.pop('parked_clear', None)
                 if self.record.get('kind') == 'pause_ready':
                     self.record['parked_clear'] = False
                     self.record['unsafe_replay'] = True
@@ -206,7 +207,8 @@ class DockRecovery:
         if not record:
             return False
         sd = self.fast.sd
-        return bool(record and record['sealed'] and not record.get('unsafe_replay') and not self.recovering
+        return bool(record and record['sealed'] and not record.get('unsafe_replay')
+                    and not record.get('home_unverified') and not self.recovering
                     and self.fast.phase == 'dock_sensor_hold'
                     and self.fast.slot == record['slot']
                     and sd.current_file is record['file']
@@ -249,6 +251,10 @@ class DockRecovery:
         # Bed mesh can change physical Z during an XY move at constant G-code Z.
         # Verify the actual position through the active transform as well.
         actual_z = mover.position_with_transform()[2]
+        if record.get('home_unverified'):
+            raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+        if 'home_mesh' in record and record['home_mesh'] != self.mesh_state():
+            raise gcmd.error('Homing or position changed. Dock recovery stopped.')
         expected_z, expected_gcode_z = record['recovery_z']
         if (set(head['homed_axes']) != set('xyz') or not move['absolute_coordinates']
                 or any(abs(head['position'][i] - move['gcode_position'][i]) > .1 for i in (0, 1))
@@ -286,6 +292,82 @@ class DockRecovery:
         if any(abs(a - b) > .1 for a, b in zip(head['position'], record['position'])):
             raise gcmd.error('Carriage position changed outside the verified dock or its X0 exit. Print remains paused.')
         return False
+
+    def mesh_state(self):
+        bed = self.printer.lookup_object('bed_mesh', None)
+        if bed is None or bed.z_mesh is None:
+            return None
+        return (bed.z_mesh, bed.fade_target, getattr(bed, 'tool_offset', 0.),
+                getattr(bed, 'fade_start', None), getattr(bed, 'fade_end', None))
+
+    def home_checkpoint(self, gcmd, record):
+        # G28 X Y resets gcode_move at the new XY without moving physical Z.
+        # Only our completed, synchronous home can create this checkpoint.
+        state = self.mesh_state()
+        head = self.printer.lookup_object('toolhead')
+        mover = self.printer.lookup_object('gcode_move')
+        now = self.reactor.monotonic()
+        before = tuple(head.get_status(now)['position'][:3])
+        old_z, old_gz = record['recovery_z']
+        record['home_unverified'] = True
+        self.home_xy()
+        self.require_hold(gcmd, record)
+        now = self.reactor.monotonic()
+        status = head.get_status(now)
+        pos = tuple(status['position'][:3])
+        move = mover.get_status(now)
+        z, gz = move['position'][2], move['gcode_position'][2]
+        if (state != self.mesh_state() or set(status['homed_axes']) != set('xyz')
+                or not move['absolute_coordinates']
+                or abs(pos[2] - before[2]) > .01
+                or abs(z - mover.position_with_transform()[2]) > .01
+                or abs((z - gz) - (old_z - old_gz)) > .01
+                or any(abs(pos[i] - move['gcode_position'][i]) > .1 for i in (0, 1))):
+            raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+        settings = self.printer.lookup_object('configfile').get_status(now)['settings']
+        for axis, value in zip(('stepper_x', 'stepper_y'), pos):
+            endstop = settings.get(axis, {}).get('position_endstop')
+            if endstop is not None and not abs(value - endstop) <= .1:
+                raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+        if state is not None:
+            bed = self.printer.lookup_object('bed_mesh')
+            def physical(xy, logical):
+                return logical + bed.fade_target + bed.get_z_factor(logical) * (
+                    bed.z_mesh.calc_z(*xy[:2]) - bed.fade_target)
+            target = record.get('home_target', record['recovery_z'])
+            dest = physical(pos, target[0])
+            if (abs(physical(before, old_z) - before[2]) > .01
+                    or abs(physical(pos, z) - pos[2]) > .01
+                    or not abs(dest - pos[2]) <= .5
+                    or not abs(gz - target[1]) <= .5):
+                raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+            if abs(gz - target[1]) > .00001:
+                if (abs(pos[0]) > .1 or 'position_endstop' not in settings.get('stepper_y', {})
+                        or not head.get_status(now)['axis_minimum'][2] <= dest <= status['axis_maximum'][2]):
+                    raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+                record.update(home_target=target, recovery_z=(z, gz))
+        elif abs(z - old_z) > .1 or abs(gz - old_gz) > .1:
+            raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+        # Keep the verified wait point even if contact flickers after G28.
+        if pos[0] <= record['route']['retry_exit'][2] + .1:
+            record.update(position=pos, returned=False, parked_clear=True, home_mesh=state)
+        record.pop('home_unverified')
+        self.require_safe(gcmd, record, at_dock=False)
+        if 'home_target' in record:
+            target = record['home_target']
+            if pos[0] > record['route']['retry_exit'][2] + .1:
+                raise gcmd.error('Carriage position changed after verified parking.')
+            logging.info('Dock recovery restoring mesh Z after XY home: %.6f -> %.6f', gz, target[1])
+            record['home_unverified'] = True
+            self.gcode.run_script_from_command('G1 Z%.8f F120\nM400' % target[1])
+            self.require_hold(gcmd, record)
+            end = tuple(head.get_status(self.reactor.monotonic())['position'][:3])
+            if (state != self.mesh_state() or abs(end[2] - dest) > .01
+                    or any(abs(pos[i] - end[i]) > .01 for i in (0, 1))):
+                raise gcmd.error('Homing or position changed. Dock recovery stopped.')
+            record.update(position=end, recovery_z=record.pop('home_target'))
+            record.pop('home_unverified')
+            self.require_safe(gcmd, record, at_dock=True)
 
     def resume_home_xy(self, gcmd):
         if (self.printer.is_shutdown() or self.fast.requested or self.fast.cleaning
@@ -459,15 +541,7 @@ class DockRecovery:
                 self.require_safe(gcmd, record, at_dock=False)
                 run(command + '\nM400')
             self.require_safe(gcmd, record, at_dock=False)
-            self.home_xy()
-            # Only a completed home may replace the saved XY pose. Keep the
-            # original Z and SD checks even if the contact changes immediately.
-            if record.get('kind') in ('park', 'park_ready'):
-                self.require_hold(gcmd, record)
-                head = self.printer.lookup_object('toolhead').get_status(self.reactor.monotonic())
-                if set(head['homed_axes']) == set('xyz'):
-                    record['position'] = tuple(head['position'][:3])
-            self.require_safe(gcmd, record, at_dock=False)
+            self.home_checkpoint(gcmd, record)
             run('RESTORE_GCODE_STATE NAME=LUGO_DOCK_RECOVERY MOVE=0')
             if record.get('kind') == 'park':
                 self.check_park_state(gcmd, record)

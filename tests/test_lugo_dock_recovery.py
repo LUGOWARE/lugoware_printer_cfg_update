@@ -445,6 +445,89 @@ class DockRecoveryTest(unittest.TestCase):
             home(self.command)
         self.assertTrue(self.pause.is_paused)
 
+    def mesh_home(self, veto=False, drift=0.):
+        self.hold()
+        self.heater.set_temp = lambda t: None
+        self.pose[:3] = [0., 107., 6.37401441]
+        self.mesh_z = -.1943675
+        self.rec.record.update(returned=True, position=(0., 107., 6.17964691),
+                               recovery_z=(self.pose[2], self.pose[2]))
+        self.route['retry_y'] = 107.
+        self.settings['stepper_y'] = {'position_endstop': 255.}
+        self.settings['stepper_x']['position_endstop'] = 0.
+        objects = self.printer.lookup_object.__self__
+        head = objects['toolhead'].get_status
+        objects['toolhead'].get_status = lambda now: dict(head(now), axis_minimum=(0., 0., 0.))
+        mesh = NS(calc_z=lambda x, y: -.1943675 if y == 107 else .0171875)
+        objects['bed_mesh'] = NS(z_mesh=mesh, fade_target=0., tool_offset=0.,
+                                 get_z_factor=lambda z: 1.)
+        def run(script):
+            self.execute(script)
+            if script.startswith('G28'):
+                if self.pose[1] == 107.:
+                    self.pose[:3] = [0., 255., 6.16245941 + drift]
+                    self.mesh_z = .0171875
+                    if veto:
+                        self.sensor = 'checking'
+            if script.startswith('G1 Z'):
+                self.pose[2] = float(script.split()[1][1:])
+        self.gcode.run_script_from_command = run
+
+    def test_home_mesh_recovery_after_sensor_veto(self):
+        for veto in (True, False):
+            self.setUp()
+            self.mesh_home(veto)
+            if veto:
+                with self.assertRaisesRegex(ValueError, 'Confirm the carriage'):
+                    self.rec.resume(self.command)
+                self.assertFalse(any(s.startswith('G1 Z') for s in self.trace))
+                self.assertNotIn('HEAT', self.trace)
+                with self.assertRaises(ValueError):
+                    self.rec.resume(self.command)
+                self.sensor = 'disconnected'
+                self.command.get_int = lambda k,d: self.rec.sequence if k == 'CONFIRMED' else d
+            self.rec.resume(self.command)
+            self.assertAlmostEqual(self.pose[2], 6.37401441, places=5)
+            for op in ('HEAT', 'PRIME', 'BASE_RESUME'):
+                self.assertEqual(self.trace.count(op), 1)
+
+    def test_reject_real_home_drift(self):
+        self.mesh_home(drift=.25)
+        with self.assertRaises(ValueError):
+            self.rec.resume(self.command)
+        self.assertNotIn('HEAT', self.trace)
+        self.assertFalse(any(s.startswith('G1 Z') for s in self.trace))
+
+        self.assertFalse(self.rec.available())
+        self.assertTrue(self.pause.is_paused)
+        # A new SD job gets its own recovery state.
+        self.from_sd = True
+        self.sd.current_file = object()
+        self.fast.phase = 'docking'
+        self.fast.dock_abort = False
+        self.trace.clear()
+        self.hold()
+        self.assertIs(self.rec.record['file'], self.sd.current_file)
+        self.assertNotIn('home_unverified', self.rec.record)
+
+    def test_reject_changed_home_checkpoint(self):
+        for fault in ('xy','z','mesh','file','heater'):
+            self.setUp()
+            self.mesh_home(True)
+            with self.assertRaises(ValueError):
+                self.rec.resume(self.command)
+            self.sensor = 'disconnected'
+            self.command.get_int = lambda k,d: self.rec.sequence if k == 'CONFIRMED' else d
+            if fault == 'xy': self.pose[0] += 2.
+            if fault == 'z': self.pose[2] += .25
+            if fault == 'file': self.sd.file_position += 1
+            if fault == 'heater': self.heater.last_pwm_value = 1.
+            if fault == 'mesh': self.printer.lookup_object('bed_mesh').z_mesh = None
+            self.trace.clear()
+            with self.assertRaises(ValueError):
+                self.rec.resume(self.command)
+            self.assertFalse(self.trace)
+
     def test_continues_first_dock_before_advancing_sd(self):
         self.hold('START_PRINT')
         def process(commands, need_ack):
