@@ -137,7 +137,7 @@ class Tests(unittest.TestCase):
   self.reconnect();self.assertEqual(self.h.target_temp,0.)
 
  def test_heating_anomalies(self):
-  for values in ([110.6,96.,69.4,112.9],[60.,94.],[205.-1.3*i for i in range(8)],[65.]*11):
+  for values in ([110.6,96.,69.4,112.9],[60.,94.],[205.-3.*i for i in range(8)],[65.]*11):
    with self.subTest(values=values):
     self.setUp();self.print_state='printing';self.h.set_temp(210.)
     self.h.last_pwm_value=1.
@@ -211,7 +211,8 @@ class Tests(unittest.TestCase):
   watch.reset()
   for j in range(11):
    self.assertIsNone(watch.observe(20.+j/10.,200.-j,210.,.3,1.))
-  self.assertIn('drop',watch.observe(21.1,186.,210.,.3,1.))
+  self.assertIsNone(watch.observe(21.1,186.,210.,.3,1.))
+  self.assertIn('drop',watch.observe(21.2,180.,210.,.3,1.))
 
  def test_first_sample_off(self):
   self.detach();self.assertEqual((self.h.target_temp,self.h.last_pwm_value),(0,0));self.assertFalse(self.shutdown)

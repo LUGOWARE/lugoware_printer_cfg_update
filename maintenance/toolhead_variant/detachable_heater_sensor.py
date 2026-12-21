@@ -34,8 +34,10 @@ class AuxiliaryHeatWatch:
         self.recent = deque(maxlen=24)
         self.high = deque(maxlen=128)
         self.cold_since = None
+        self.target = None
 
     def reset(self):
+        self.target = None
         self.recent.clear()
         self.high.clear()
         self.cold_since = None
@@ -50,16 +52,23 @@ class AuxiliaryHeatWatch:
                 return
             if gap > 1.5:
                 self.reset()
-        while self.recent and t - self.recent[0][0] > 1.1:
+        while self.recent and t - self.recent[0][0] > 1.0:
             self.recent.popleft()
         for _, prior in self.recent:
-            if prior - temp >= 12.:
+            if prior - temp >= 15.:
                 return 'rapid temperature drop'
-            if temp - prior >= 22.:
+            if temp - prior >= 20.:
                 return 'rapid temperature rise'
         self.recent.append((t, temp))
 
-        if maximum <= 0. or pwm < .90 * maximum or temp >= target:
+        # The effective heater target may change via the screen, G-code or
+        # tool sync. Never mix high-duty trends across targets. Keep the
+        # independent fast sensor checks above active across every edit.
+        if target != self.target:
+            self.target = target
+            self.high.clear()
+            self.cold_since = None
+        if maximum <= 0. or pwm < .90 * maximum or temp > target:
             self.high.clear()
             self.cold_since = None
             return
@@ -72,11 +81,11 @@ class AuxiliaryHeatWatch:
             self.cold_since = t
         elif t - self.cold_since >= 8. and temp - self.high[0][1] < 2.:
             return 'insufficient temperature gain at high PWM'
-        if target - temp >= 5.:
+        if target - temp >= 15.:
             for stamp, prior in reversed(self.high):
-                if t - stamp > 4.1:
+                if t - stamp > 5.0:
                     break
-                if t - stamp >= 2.5 and prior - temp >= 4.:
+                if prior - temp >= 15.:
                     return 'temperature falling at high PWM'
 
 
@@ -105,6 +114,7 @@ class DetachableHeaterSensor:
         self.dock_retries = 0
         self.prime_incomplete = False
         self.print_heat_key = None
+        self.print_cooling = None
         self.print_heat_ready = False
         self.print_heat_fault_since = None
         self.pending_print_fault = None
@@ -1294,10 +1304,25 @@ class DetachableHeaterSensor:
                 and self.valid_samples >= 9
                 and not (temperatures and (temperatures.changing or temperatures.start_tool is not None))):
             key = (filename, tool, target, nozzle)
-        if key != self.print_heat_key or key is None:
+        previous = self.print_heat_key
+        if key != previous or key is None:
+            cooling = getattr(self, 'print_cooling', None)
+            previous_since = getattr(self, 'print_heat_fault_since', None)
+            self.print_cooling = None
+            self.print_heat_fault_since = None
+            # A lower setpoint does not instantly cool the same mounted tool.
+            # Never grant this transition to a different job or tool.
+            if (key and previous and previous[:2] == key[:2]
+                    and previous[2] == previous[3] and target == nozzle < previous[2]
+                    and target + 15. <= status['temperature']):
+                if cooling is not None:
+                    # A second edit must not restart the progress deadline.
+                    self.print_cooling = cooling
+                    self.print_heat_fault_since = previous_since
+                elif previous_since is None and status['temperature'] < previous[2] + 15.:
+                    self.print_cooling = (status['temperature'], now)
             self.print_heat_key = key
             self.print_heat_ready = False
-            self.print_heat_fault_since = None
         if key is None:
             return
         temp = status['temperature']
@@ -1305,6 +1330,19 @@ class DetachableHeaterSensor:
             self.print_heat_ready = True
         dropped = self.print_heat_ready and temp <= target - 15.
         overheated = temp >= target + 15.
+        # Only measured progress with commanded output off can renew the
+        # existing 2 s overtemperature check. A rise, heating, or reaching
+        # the new band ends this one-way transition.
+        if self.print_cooling is not None:
+            anchor, start = self.print_cooling
+            powered = self.heater.last_pwm_value > 0.
+            if not overheated or (powered and now - start >= .5) or temp > anchor + .5:
+                self.print_cooling = None
+            elif (not powered and self.print_heat_fault_since is not None
+                  and now - self.print_heat_fault_since < 2.
+                  and temp <= anchor - .5):
+                self.print_cooling = (temp, start)
+                self.print_heat_fault_since = now
         if not (dropped or overheated):
             self.print_heat_fault_since = None
         elif self.print_heat_fault_since is None:

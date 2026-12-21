@@ -7,12 +7,49 @@ import threading
 import time
 from pathlib import Path
 
+
+# Klipper may reload its configuration without exiting the Python process.
+# Keep the descriptor alive across reloads and respect an existing handler.
+_fault_file = None
+
+
+def enable_fault_trace():
+    global _fault_file
+    try:
+        import faulthandler
+        import os
+        if _fault_file is not None or faulthandler.is_enabled():
+            return
+        folder = Path.home()/'printer_data/logs/lugoware_incidents'
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if folder.is_symlink():
+            return
+        path = folder/('fault-%d.log' % os.getpid())
+        if path.exists() and path.is_file() and not path.is_symlink():
+            path.unlink()
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        stream = os.fdopen(fd, 'wb')
+        try:
+            faulthandler.enable(file=stream, all_threads=True)
+        except Exception:
+            stream.close()
+            raise
+        _fault_file = stream
+        prior = [p for p in folder.glob('fault-*.log') if p != path and
+                 p.stem[6:].isdigit() and not p.is_symlink() and p.is_file()]
+        for old in sorted(prior, key=lambda p: p.stat().st_mtime, reverse=True)[3:]:
+            old.unlink()
+    except Exception:
+        logging.warning('Klipper fault trace unavailable', exc_info=True)
+
+
 def stamp(path):
     p = Path(path).resolve(); s = p.stat()
     return [str(p), s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns]
 
 class Preanalysis:
     def __init__(self, config):
+        enable_fault_trace()
         self.printer = config.get_printer()
         self.reactor = self.printer.get_reactor()
         self.generation = 0

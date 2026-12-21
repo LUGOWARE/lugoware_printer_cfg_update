@@ -401,6 +401,41 @@ def _tail(path, limit):
         return ''
 
 
+
+def fault_chain(recent, service):
+    # Ignore old sessions and unrelated tracebacks preceding the actual shutdown.
+    chain = []
+    for line in recent:
+        if line.startswith(('Starting Klippy', 'Start printer at ')):
+            chain.clear()
+        elif line.startswith('Transition to shutdown state: '):
+            chain.append(line.split(': ', 1)[1][:360])
+        elif chain and line.startswith(('reactor.ReactorError:', 'ReactorError:')):
+            chain.append(line[:200])
+    fields = dict(x.split('=', 1) for x in service.splitlines() if '=' in x)
+    status = fields.get('ExecMainStatus', '')
+    result = fields.get('Result')
+    if result in ('signal', 'core-dump') and status.isdigit():
+        chain.append('SIGSEGV' if status == '11' else 'signal ' + status)
+    elif result == 'exit-code' and status.isdigit():
+        chain.append('exit ' + status)
+    return list(dict.fromkeys(chain))[:8]
+
+
+def add_fault_context(report, recent, logs):
+    report['boot_id'] = _tail(Path('/proc/sys/kernel/random/boot_id'), 64).strip()
+    report['fault_chain'] = fault_chain(recent, report['service'])
+    pid = re.search(r'(?m)^ExecMainPID=([1-9]\d*)$', report['service'])
+    if not pid or 'SIGSEGV' not in report['fault_chain']:
+        return
+    path = logs/'lugoware_incidents'/('fault-' + pid[1] + '.log')
+    if path.is_symlink() or not path.is_file():
+        return
+    trace = _tail(path, 32768)
+    if 'Fatal Python error:' in trace:
+        report['fault_trace'] = trace
+
+
 def record_incident(home, event):
     import os
     import datetime
@@ -418,6 +453,7 @@ def record_incident(home, event):
                         if s.startswith(('MemTotal:', 'MemAvailable:', 'SwapFree:'))]
     report['load'] = _tail(Path('/proc/loadavg'), 256).strip()
     recent = _tail(logs/'klippy.log', 196608).splitlines()
+    add_fault_context(report, recent, logs)
     report['timing'] = delay_evidence(recent)
     report['klipper'] = [s[:1300] for s in recent
                          if s.startswith(('Stats ', 'Transition to shutdown state:',
@@ -436,7 +472,14 @@ def record_incident(home, event):
     # Serialize only the atomic file replacement and rotation. Never touch other logs.
     with (dest/'.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        final = dest / ('event-' + now.strftime('%Y%m%dT%H%M%S%f') + '-' + event + '.json')
+        # Coarse clocks may issue the same timestamp for separate incidents.
+        # Keep the filename format for existing download and retention tools.
+        stamp = now
+        while True:
+            final = dest / ('event-' + stamp.strftime('%Y%m%dT%H%M%S%f') + '-' + event + '.json')
+            if not final.exists() and not final.is_symlink():
+                break
+            stamp += datetime.timedelta(microseconds=1)
         tmp = dest/'.event.pending'
         tmp.unlink(missing_ok=True)
         try:
@@ -445,9 +488,12 @@ def record_incident(home, event):
                 out.flush()
                 os.fsync(out.fileno())
             os.replace(tmp, final)
-            owned = sorted(p for p in dest.glob('event-*.json') if re.fullmatch(
-                r'event-\d{8}T\d{12}-(shutdown|disconnect)\.json', p.name))
-            for old in owned[:-12]:
+            # Reserve a slot for this write even after the wall clock moved back.
+            owned = [p for p in dest.glob('event-*.json')
+                     if p != final and not p.is_symlink() and p.is_file() and re.fullmatch(
+                r'event-\d{8}T\d{12}-(shutdown|disconnect)\.json', p.name)]
+            owned.sort(key=lambda p: (p.stat().st_mtime_ns, p.name))
+            for old in owned[:-11]:
                 old.unlink(missing_ok=True)
         finally:
             tmp.unlink(missing_ok=True)

@@ -9,6 +9,45 @@ from ks_includes.functions import run_systemctl
 from ks_includes.screen_panel import ScreenPanel
 
 
+
+def previous_incident(logs, boot_id):
+    """Only show evidence from the same boot just before this Klippy startup."""
+    import json
+    import re
+    if not boot_id:
+        return []
+    with (logs/'klippy.log').open('rb') as src:
+        src.seek(max(0, src.seek(0, 2) - 524288))
+        tail = src.read(524288).decode('utf8', 'replace')
+    stamps = re.findall(r'(?m)^Start printer at .+ \([\d.]+ ([\d.]+)\)', tail)
+    if not stamps:
+        return []
+    start = float(stamps[-1])
+    records = []
+    dest = logs/'lugoware_incidents'
+    if dest.is_symlink():
+        return []
+    for path in sorted(dest.glob('event-*.json'))[-16:]:
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 131072:
+                continue
+            data = json.loads(path.read_bytes())
+            when = float(data['monotonic'])
+            if data['boot_id'] != boot_id or not 0 <= start - when <= 30:
+                continue
+            pid = re.search(r'(?m)^ExecMainPID=([1-9]\d*)$', data['service'])
+            chain = data.get('fault_chain', [])
+            if pid and isinstance(chain, list):
+                records.append((when, pid[1], chain))
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+    if not records:
+        return []
+    records.sort(key=lambda x: x[0])
+    return list(dict.fromkeys(msg for _, pid, chain in records if pid == records[-1][1]
+                              for msg in chain if isinstance(msg, str) and msg))[:6]
+
+
 class Panel(ScreenPanel):
     def __init__(self, screen, title):
         super().__init__(screen, title)
@@ -127,6 +166,22 @@ class Panel(ScreenPanel):
             line(head,self.words[6],19,"#ffd080",True)
             desc=words[4]
             steps=[words[5]]
+        if item and item["code"] == "MCU-300-014":
+            try:
+                from pathlib import Path
+                boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+                history = previous_incident(Path.home()/'printer_data/logs', boot)
+            except Exception:
+                logging.warning("Previous incident unavailable", exc_info=True)
+                history = []
+            if history:
+                prior = block()
+                title = {"ko":"재시작 직전 기록", "en":"Before restart",
+                         "zh":"重启前的记录", "jp":"再起動直前の記録",
+                         "es":"Antes del reinicio"}[lang]
+                line(prior,title,16,"#ffd080",True)
+                for i, msg in enumerate(history, 1):
+                    line(prior, f"{i}. {msg[:360]}", 16)
         cause=block()
         line(cause,words[1],16,"#c3c3c3",True)
         line(cause,desc,18)
