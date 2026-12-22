@@ -68,7 +68,10 @@ def delay_evidence(lines):
     evidence = []
     remaining = 0
     for line in lines:
-        if re.match(r'^Reactor [\d.]+ busy for [\d.]+ with:', line):
+        if line.startswith('Prime exit step generation lead='):
+            evidence.append(line[:1024])
+            remaining = 0
+        elif re.match(r'^Reactor [\d.]+ busy for [\d.]+ with:', line):
             evidence.append(line[:120])
             remaining = 8
         elif remaining and re.match(r"^- '[\w.<>]+ \([\w.]+:\d+\)'", line):

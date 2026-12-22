@@ -1,5 +1,8 @@
 """Cooperative cancellation for the audited LUGOWARE M5P toolchange macros."""
 import logging
+from functools import wraps
+import gc
+import inspect
 import copy
 
 
@@ -44,6 +47,8 @@ class FastCancel:
         self.requested = False
         self.critical = False
         self.inline_prime_skip = False
+        if getattr(self, 'prime_window', None):
+            self.prime_window.finish(self.reactor.monotonic())
         self.phase = 'shutdown'
         self.message = 'Emergency shutdown; graceful cancellation abandoned'
 
@@ -234,6 +239,7 @@ class FastCancel:
 
     def process_commands(self, commands, need_ack=True):
         def filtered():
+            checkpoint = 0
             for line in commands:
                 command = line.split(';', 1)[0].strip().upper().split()
                 recovery = command and command[0] in ('M112', 'RESTART', 'FIRMWARE_RESTART')
@@ -249,6 +255,19 @@ class FastCancel:
                         and not recovery and not self.printer.is_shutdown()):
                     break
                 yield line
+                # Enter only after the same macro has completed its existing
+                # barrier and the variant-specific attachment check.
+                if not command:
+                    continue
+                if command[0] == 'FAST_CANCEL_PRIME' and 'STATE=END' in command:
+                    checkpoint = 1
+                elif checkpoint == 1 and command[0] == 'M400':
+                    checkpoint = 2
+                elif checkpoint:
+                    if checkpoint == 2 and command[0] in (
+                            '_DOCK_CHECK_BEFORE_EXIT', 'TOOLHEAD_PRIME_COMPLETE'):
+                        PrimeWindow.arm(self)
+                    checkpoint = 0
         self.command_depth = getattr(self, 'command_depth', 0) + 1
         try:
             return self.process(filtered(), need_ack)
@@ -544,6 +563,164 @@ class FastCancel:
 
     def get_status(self, eventtime):
         return {'cleaning': self.cleaning, 'requested': self.requested, 'phase': self.phase, 'tool': self.slot, 'message': self.message}
+
+
+class PrimeWindow:
+    """Short, one-shot scheduling window after the existing physical dock check."""
+    TIMERS = {
+        ('webhooks', 'QueryStatusHelper._do_query'),
+        ('lugo_motor_monitor', 'MotorMonitor.tick'),
+        ('lugo_recovery', 'Recovery.cleanup_missing_sources'),
+        ('lugo_recovery', 'Recovery.tick'),
+        ('exclude_tool_guard', 'ExcludeToolGuard.flush_pending'),
+        ('flex_xy_guard', 'Guard.tick'),
+        ('paused_tool_service', 'PausedToolService.watchdog'),
+        ('detachable_heater_sensor', 'DetachableHeaterSensor.watchdog'),
+        ('temperature_toolhead_sensor', 'TemperatureToolheadSensor.poll'),
+        ('print_sensor', 'PrintSensor.tick'),
+        ('tmc', 'TMCErrorCheck._do_periodic_check'),
+        ('virtual_sdcard', 'VirtualSD.work_handler'),
+        ('clocksync', 'ClockSync._get_clock_event'),
+        ('motion_queuing', 'PrinterMotionQueuing._flush_handler'),
+    }
+    # Never defer a safety, print, exclusion, recovery checkpoint or motion timer.
+    OPTIONAL = {'MotorMonitor.tick': .12,
+                'Recovery.cleanup_missing_sources': .18,
+                'QueryStatusHelper._do_query': .04}
+
+    @staticmethod
+    def prefill(head):
+        # Use only the committed trapq prefix, strictly inside Klipper's normal
+        # aggressive flush horizon. No flush_all_steps, dwell or lookahead drain.
+        mq = head.motion_queuing
+        if (not mq.can_pause or getattr(getattr(mq, 'flush_timer', None),
+                                        'timer_is_running', False) is True):
+            return
+        est = head.mcu.estimated_print_time(head.reactor.monotonic())
+        target = min(min(head.print_time, mq.need_step_gen_time)
+                     - 2. * mq.kin_flush_delay - .002, est + .450)
+        if target > max(mq.last_step_gen_time, est + .055):
+            mq._advance_flush_time(0., target)
+            return target - est
+
+    @staticmethod
+    def key(cb):
+        return ((getattr(cb, '__module__', '') or '').rsplit('.', 1)[-1],
+                getattr(cb, '__qualname__', ''))
+
+    def __init__(self, fast, head):
+        self.fast, self.head, self.r = fast, head, fast.reactor
+        self.start = self.r.monotonic()
+        self.rows = {}
+        self.patches = []
+        self.done = False
+        self.lead = None
+
+    def active(self, now):
+        return (not self.done and now < self.start + .85
+                and not self.fast.requested and not self.fast.cleaning
+                and not self.fast.dock_abort and not self.fast.printer.is_shutdown())
+
+    def low(self, now):
+        if now >= self.start + .35:
+            return False
+        mq = self.head.motion_queuing
+        return mq.last_step_gen_time - self.head.mcu.estimated_print_time(now) < .25
+
+    def install(self, obj, attr, wrapper):
+        orig = getattr(obj, attr)
+        setattr(obj, attr, wrapper)
+        self.patches.append((obj, attr, orig, wrapper))
+
+    def profile(self, cb, name, idle=False):
+        row = self.rows.setdefault(name, [0, 0, 0., 0.])
+        @wraps(cb)
+        def measured(eventtime, *args):
+            start = self.r.monotonic()
+            if not self.active(start):
+                return cb(eventtime, *args)
+            if idle and gc.get_count()[0] < 700:
+                return cb(eventtime, *args)
+            if idle and self.low(start):
+                row[1] += 1
+                return False
+            delay = self.OPTIONAL.get(name)
+            if delay and not row[1] and self.low(start):
+                # Only postpone periodic display refresh, never a pending query.
+                if name != 'QueryStatusHelper._do_query' or not getattr(
+                        getattr(cb, '__self__', None), 'pending_queries', True):
+                    row[1] += 1
+                    return start + delay
+            row[0] += 1
+            row[3] = max(row[3], round((start - eventtime) * 1000., 3))
+            try:
+                return cb(eventtime, *args)
+            finally:
+                row[2] = max(row[2], round((self.r.monotonic() - start) * 1000., 3))
+        return measured
+
+    def begin(self):
+        mq = self.head.motion_queuing
+        original = mq.note_mcu_movequeue_activity
+        @wraps(original)
+        def notify(mq_time, is_step_gen=True):
+            result = original(mq_time, is_step_gen)
+            if (is_step_gen and self.lead is None and mq_time == self.head.print_time
+                    and self.active(self.r.monotonic())):
+                # Klipper has finished appending moves and their timing callbacks.
+                # Step generation errors must retain Klipper's shutdown behavior.
+                self.lead = self.prefill(self.head)
+            return result
+        self.timer = self.r.register_timer(self.finish, self.start + .85)
+        self.install(mq, 'note_mcu_movequeue_activity', notify)
+        for timer in getattr(self.r, '_timers', ()):
+            cb = getattr(timer, 'callback', None)
+            key = self.key(cb)
+            if key in self.TIMERS:
+                self.install(timer, 'callback', self.profile(cb, key[1]))
+        idle = getattr(self.r, '_idle_callback', None)
+        if self.key(idle) == ('garbage_collection', 'GarbageCollection._handle_idle'):
+            self.install(self.r, '_idle_callback', self.profile(idle, 'GC.idle', True))
+
+    def finish(self, eventtime):
+        if not self.done:
+            self.done = True
+            for obj, attr, orig, wrapper in reversed(self.patches):
+                if getattr(obj, attr, None) is wrapper:
+                    setattr(obj, attr, orig)
+            self.patches.clear()
+            if getattr(self, 'timer', None) is not None:
+                self.r.unregister_timer(self.timer)
+            self.fast.prime_window = None
+            logging.info('Prime exit step generation lead=%s s, callbacks '
+                         '[calls, deferrals, max_ms, dispatch_ms]=%s',
+                         self.lead, {k:v for k,v in self.rows.items() if v[0] or v[1]})
+        return self.r.NEVER
+
+    @classmethod
+    def arm(cls, fast):
+        if (fast.requested or fast.cleaning or fast.dock_abort
+                or fast.printer.is_shutdown() or getattr(fast, 'prime_window', None)):
+            return
+        head = fast.printer.lookup_object('toolhead')
+        mq = getattr(head, 'motion_queuing', None)
+        if not (mq and all(hasattr(mq, k) for k in (
+                'need_step_gen_time', 'last_step_gen_time', 'kin_flush_delay',
+                'can_pause', 'note_mcu_movequeue_activity', '_advance_flush_time'))
+                and fast.printer.lookup_object('print_stats').get_status(
+                    fast.reactor.monotonic())['state'] == 'printing'):
+            return
+        try:
+            inspect.signature(mq.note_mcu_movequeue_activity).bind(0., True)
+            inspect.signature(mq._advance_flush_time).bind(0., 0.)
+        except (TypeError, ValueError):
+            return
+        win = fast.prime_window = cls(fast, head)
+        try:
+            win.begin()
+        except Exception:
+            win.finish(fast.reactor.monotonic())
+            logging.exception('Prime timing instrumentation unavailable')
 
 
 def load_config(config):
