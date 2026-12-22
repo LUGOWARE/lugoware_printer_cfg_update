@@ -9,7 +9,7 @@ def patch(source):
     source = re.sub(r'<script\b[^>]*src=["\'][^"\']*lugoware-mesh\.js[^"\']*["\'][^>]*></script>', '', source)
     if source.count('</body>') != 1:
         raise ValueError('Unsupported Mainsail HTML document')
-    return source.replace('</body>', '<script src="./lugoware-mesh.js?v=20261029"></script></body>')
+    return source.replace('</body>', '<script src="./lugoware-mesh.js?v=20261222a"></script></body>')
 
 
 if __name__ == '__main__':
