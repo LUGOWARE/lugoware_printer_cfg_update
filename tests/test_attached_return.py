@@ -26,8 +26,8 @@ class ReturnTests(unittest.TestCase):
         status=head.get_status
         head.get_status=lambda t:dict(status(t),axis_minimum=(-2,-2,-4),axis_maximum=(381,257,375))
         f.events=[]
-        py=(247.,177.,107.,37.)[slot]
-        # Only the station and axis limits come from .92. All other points
+        py=(248.5,178.5,108.5,38.5)[slot]
+        # Only the station and axis limits model the W release. All other points
         # and the small synthetic purge are test fixtures, never defaults.
         f.verify=Mock()
         for name in ('warning','safe','approve','permit','arrived','clean'):

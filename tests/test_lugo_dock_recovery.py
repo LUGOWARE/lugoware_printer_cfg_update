@@ -106,12 +106,15 @@ class DockRecoveryTest(unittest.TestCase):
         from detachable_heater_sensor import DetachableHeaterSensor
         self.pause.sd_paused = True
         self.pause.cmd_PAUSE = lambda cmd: None
-        self.pose[:3] = [exit_x, 28., 96.485]
+        park_y = 236.5 - 70 * old
+        self.route.update(retry_y=248.5 - 70 * target, retry_x=exit_x + 33.5,
+                          retry_exit=(exit_x+32., exit_x+27., exit_x+.5))
+        self.pose[:3] = [exit_x, park_y, 96.485]
         self.tool = dict(active_tool=old, changing=1, is_parked=0)
         mover = self.printer.lookup_object('gcode_move')
         mover.saved_states.update(S_PARK_CUR={'last_position': self.pose.copy()},
                                   PAUSE_STATE={'last_position': self.pose.copy()})
-        route = dict(park_exit=((373.,3000),(28.,3000),(362.,5000),(exit_x,10000)))
+        route = dict(park_exit=((exit_x+39.5,3000),(park_y,3000),(exit_x+28.,5000),(exit_x,10000)))
         objects = {'fast_cancel': self.fast, 'gcode_macro TOOL_STATE': NS(get_status=lambda t: self.tool),
                    'gcode_macro _TOOL_RETRY_PARK_XY_T%d' % (old+1): NS(get_status=lambda t: route),
                    'gcode_macro _TOOL_RETRY_DOCK_XY_T%d' % (target+1): NS(get_status=lambda t: self.route)}
@@ -168,7 +171,7 @@ class DockRecoveryTest(unittest.TestCase):
                     continue
                 with self.subTest(old=old, target=target):
                     self.setUp()
-                    self.paused_park(old, target, 334. if old == 3 else 224.)
+                    self.paused_park(old, target, 334. if old == 3 else 230.)
                     self.assertTrue(self.rec.available())
                     self.rec.resume(self.command)
                     dock = 'DOCK_TOOL_%d EXTRUDER_TEMP=250' % target
@@ -446,25 +449,25 @@ class DockRecoveryTest(unittest.TestCase):
         self.assertTrue(self.pause.is_paused)
 
     def mesh_home(self, veto=False, drift=0.):
+        prime_y = self.route['retry_y']
         self.hold()
         self.heater.set_temp = lambda t: None
-        self.pose[:3] = [0., 107., 6.37401441]
+        self.pose[:3] = [0., prime_y, 6.37401441]
         self.mesh_z = -.1943675
-        self.rec.record.update(returned=True, position=(0., 107., 6.17964691),
+        self.rec.record.update(returned=True, position=(0., prime_y, 6.17964691),
                                recovery_z=(self.pose[2], self.pose[2]))
-        self.route['retry_y'] = 107.
         self.settings['stepper_y'] = {'position_endstop': 255.}
         self.settings['stepper_x']['position_endstop'] = 0.
         objects = self.printer.lookup_object.__self__
         head = objects['toolhead'].get_status
         objects['toolhead'].get_status = lambda now: dict(head(now), axis_minimum=(0., 0., 0.))
-        mesh = NS(calc_z=lambda x, y: -.1943675 if y == 107 else .0171875)
+        mesh = NS(calc_z=lambda x, y: -.1943675 if y == prime_y else .0171875)
         objects['bed_mesh'] = NS(z_mesh=mesh, fade_target=0., tool_offset=0.,
                                  get_z_factor=lambda z: 1.)
         def run(script):
             self.execute(script)
             if script.startswith('G28'):
-                if self.pose[1] == 107.:
+                if self.pose[1] == prime_y:
                     self.pose[:3] = [0., 255., 6.16245941 + drift]
                     self.mesh_z = .0171875
                     if veto:

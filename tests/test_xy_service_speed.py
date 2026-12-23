@@ -9,7 +9,7 @@ class FeedTests(unittest.TestCase):
         src=Path(__file__).resolve().parents[1]/'maintenance/toolhead_variant/xy/common/xy151.py'
         ns=dict(policy=NS(AUXILIARY=aux,DOCK=367.5,PARK=334,RACK_MIN=334,EXIT=(366,361,334),CENTER_CMD='G1 X165 Y115'),
                 paths=NS(CENTER=(165,115)),TOOLS=('T1','T2','T3','T4'),time=Mock(),
-                permit=Mock(),guard_ready=Mock(),cancel=Mock(),route=lambda *a:247.0-70*slot)
+                permit=Mock(),guard_ready=Mock(),cancel=Mock(),route=lambda *a,parking=False:((236.5 if aux else 238) if parking else 248.5)-70*slot)
         tree=ast.parse(src.read_bytes())
         exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef)
              and n.name in ('pickup','park','service_move')],type_ignores=[]),'xy','exec'),ns)

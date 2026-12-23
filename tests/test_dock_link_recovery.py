@@ -210,7 +210,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         del a.home_before_redock
         a.heater = NS(target_temp=0., last_pwm_value=0.)
         self.nozzle.target_temp = self.nozzle.last_pwm_value = 0.
-        position = [334., 168., 2.]
+        position = [334., 166.5, 2.]
         mesh_shift = 0.
         physical_z_shift = 0.
         head = NS(get_status=lambda _: {
@@ -262,7 +262,7 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertEqual(a.dock_retries, 2)
         self.assertEqual(unknown_calls, [self.time])
         self.assertIs(timer.callback, callback)
-        position[:2] = [334., 168.]
+        position[:2] = [334., 166.5]
         mesh_shift = 0.
         physical_z_shift = -.5
         a.dock_retries = 1
@@ -560,8 +560,8 @@ class DockLinkRecoveryTests(unittest.TestCase):
         self.assertFalse(a.fault_wait_position(self.fast, lower_bed=True))
         self.assertEqual(self.trace, [])
         objects['gcode_macro _TOOL_RETRY_PARK_XY_T2'] = NS(
-            get_status=lambda _: {'park_exit': ((373.5, 3000), (168., 3000), (362., 5000), (334., 10000))})
-        pos[:2] = [373.5, 168.]
+            get_status=lambda _: {'park_exit': ((373.5, 3000), (166.5, 3000), (362., 5000), (334., 10000))})
+        pos[:2] = [373.5, 166.5]
         self.assertTrue(a.fault_wait_position(self.fast, lower_bed=True))
         self.assertEqual(self.trace[:3], ['G90\nM400', 'G1 X362 F5000\nM400', 'G1 X334 F10000\nM400'])
         self.assertIn('G1 X0 Y125 F30000\nM400', self.trace)

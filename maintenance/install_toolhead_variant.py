@@ -107,6 +107,12 @@ def dock_motion_signature(text):
     return hashlib.sha256('\n'.join(moves).encode()).hexdigest()
 
 
+def dock_targets(slot, auxiliary):
+    # The slot pitch is common to printing, preparation, QC and retry.
+    high = 242 - 70 * slot
+    return high - (5.5 if auxiliary else 4), high + 6.5
+
+
 def dock_motion_update(text, auxiliary):
     # Preserve diagonal dock approaches while clearing the adjacent rack bolts.
     def edit(match):
@@ -117,22 +123,31 @@ def dock_motion_update(text, auxiliary):
             return re.sub(r'(?m)^([ \t]*)M220 S100[ \t]*$',
                           r"""\1M220 S{80 if action in ['DOCK', 'PARK'] or (action == 'PRIME' and not sensed) else 100}""", block)
         else:
-            edge = 248 - 70 * int(slot)
+            target, prime_y = dock_targets(int(slot), auxiliary)
+            edge = int(prime_y)
             prefix = r'(?m)^([ \t]*G1 +'
             if name.startswith('PARK_'):
                 prefix += r'(?:X(?:367\.5|350|263\.5|246) +)?'
             block = re.sub(prefix + rf')Y{edge}\.5(?= +F)', rf'\g<1>Y{edge-1}', block)
             block = re.sub(rf'(?m)^([ \t]*G1 +)Y{edge}\.7(?= +F)', rf'\g<1>Y{edge-1}.5', block)
-            y = (238 if auxiliary else 236) - 70 * int(slot)
+            # Restore only the final prime waypoint, after the last wipe.
+            # Earlier rack clearances (including the slow seat) stay unchanged.
+            if name.startswith(('DOCK_TOOL_', 'Prime_Calibrate_')):
+                prime = rf'(?m)^([ \t]*G1 Y){edge-1}(?= +F(?:6000|10000)[ \t]*\n[ \t]*G1 X(?:263|367)\.5 F(?:8000|10000)\b)'
+                if name.startswith('DOCK_TOOL_'):
+                    prime = rf'(?m)^([ \t]*G1 Y{edge-4} F6000[ \t]*\n\s*G1 Y){edge-1}(?= +F6000[ \t]*\n[ \t]*G1 X(?:263|367)\.5 F8000[ \t]*\n[ \t]*M400\b)'
+                block = re.sub(prime, rf'\g<1>{prime_y}', block)
+            # Normalize known 4, 5, 5.5 and 6 mm strokes without changing
+            # the two F3000 approach moves on the dock side.
+            low = edge - 12
+            levels = rf'(?:{low}(?:\.5)?|{low+1}|{low+2})'
             if name.startswith('Prime_Calibrate_'):
-                # The short prime pickup has two strokes. Keep the longer push at F2000.
-                start, end = (6000, 2000) if auxiliary else (2000, 6000)
-                block = re.sub(rf'(?m)^([ \t]*G1 +)Y{y} +F{start}\b',
-                               rf'\g<1>Y{y-2 if auxiliary else y+2} F{end}', block)
+                block = re.sub(rf'(?m)^([ \t]*G1 Y){levels} F(?:2000|6000)\b',
+                               rf'\g<1>{target} F{2000 if auxiliary else 6000}', block)
             else:
                 feed = 2000 if name.startswith('DOCK') else 3000
-                block = re.sub(rf'(?m)^([ \t]*G1 +)Y{y}( +F{feed}\b)',
-                           rf'\g<1>Y{y-2 if auxiliary else y+2}\2', block)
+                block = re.sub(rf'(?m)^([ \t]*G1 Y){levels}(?= F{feed}\b)',
+                               rf'\g<1>{target}', block)
         return re.sub(r'(?m)^([ \t]*G1 [^#;\n]*?)\bF45000\b', r'\1F30000', block)
     return re.sub(r'(?ms)^\[gcode_macro (CHANGE_TOOL|PREPARE_ACTION|(?:(?:DOCK|PARK)_(?:TOOL_)?|Prime_Calibrate_)([0-3]))\]'
                   r'[^\n]*\n.*?(?=^\[|^#\*#|\Z)', edit, text)
@@ -158,6 +173,9 @@ def add_dock_retry(text, assets, auxiliary=False):
         for action in ('park', 'dock'):
             commands = [re.sub(r'\bX(-?\d+(?:\.\d+)?)', lambda m: 'X%g' % (float(m[1]) + delta), line)
                         for line in path[action]]
+            target, prime_y = dock_targets(slot - 1, auxiliary)
+            if action == 'dock' and commands[-2] != f'G1 Y{prime_y} F2400':
+                raise ValueError('Prime position differs from the verified retry path')
             if auxiliary:
                 # Only the eight return strokes and the single park release move deeper.
                 y = 238 - 70 * (slot - 1)
@@ -165,7 +183,7 @@ def add_dock_retry(text, assets, auxiliary=False):
                 old = f'G1 Y{y} F{feed}'
                 if commands.count(old) != (8 if action == 'dock' else 1):
                     raise ValueError('Unexpected auxiliary retry path')
-                commands = [f'G1 Y{y-2} F{feed}' if line == old else line for line in commands]
+                commands = [f'G1 Y{target} F{feed}' if line == old else line for line in commands]
             # Klipper ends the command token at the first digit followed by letters.
             block = '[gcode_macro _TOOL_RETRY_%s_XY_T%d]\n' % (action.upper(), slot)
             feeds, exit_feed = preparation_feeds(text, action, slot, commands)

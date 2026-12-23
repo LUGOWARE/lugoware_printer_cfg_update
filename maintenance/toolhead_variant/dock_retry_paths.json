@@ -9,7 +9,12 @@
     "42eb1819e4f3a9383c5f3280a3ea3bc1780f67bc42c50dece08c3dbb22d0051c": -104,
     "08ac34bf7ea3e87cedd262f9d44e56de7d94ca8e41062b77a02fc91bab25fd43": -104,
     "148c4576560db67706e53b3f6a3d80c623b080e78b361ee931ca331d6ac1a9c7": 0,
-    "c4288aff46b96f3bdcdf72396b2eac1879c7aeade80d5c1bea00b076d310640e": 0
+    "c4288aff46b96f3bdcdf72396b2eac1879c7aeade80d5c1bea00b076d310640e": 0,
+    "605f95a099d854b86c7a5a8b1ced06fec411ec54623f4885514593d76d53a4b9": -104,
+    "76caa28cb2e08a0709ff8017c1b6eab2c61ff6ac09d2a1ded80671f2588421dd": -104,
+    "cfe7dca0230ed9b98737c05aaf91d807e269f6aa242c28bf35bd24e27ff5b1d3": -104,
+    "f6e1e7ffb98cf1d23e8034187844041e5d2f1558a54aefdae0995ad062d550b4": 0,
+    "3ec10d3ad1c96f6f245c1002665fa800195591ff502a49542df67b4adc9dd63b": 0
   },
   "paths": [
     {
@@ -83,7 +88,7 @@
         "G1 Y244 F2400",
         "G1 Y251 F2400",
         "G1 Y244 F2400",
-        "G1 Y247 F2400",
+        "G1 Y248.5 F2400",
         "G1 X367.5 F2400"
       ]
     },
@@ -158,7 +163,7 @@
         "G1 Y174 F2400",
         "G1 Y181 F2400",
         "G1 Y174 F2400",
-        "G1 Y177 F2400",
+        "G1 Y178.5 F2400",
         "G1 X367.5 F2400"
       ]
     },
@@ -233,7 +238,7 @@
         "G1 Y104 F2400",
         "G1 Y111 F2400",
         "G1 Y104 F2400",
-        "G1 Y107 F2400",
+        "G1 Y108.5 F2400",
         "G1 X367.5 F2400"
       ]
     },
@@ -308,17 +313,17 @@
         "G1 Y34 F2400",
         "G1 Y41 F2400",
         "G1 Y34 F2400",
-        "G1 Y37 F2400",
+        "G1 Y38.5 F2400",
         "G1 X367.5 F2400"
       ]
     }
   ],
   "standard": {
-    "-104": "42eb1819e4f3a9383c5f3280a3ea3bc1780f67bc42c50dece08c3dbb22d0051c",
-    "0": "148c4576560db67706e53b3f6a3d80c623b080e78b361ee931ca331d6ac1a9c7"
+    "-104": "76caa28cb2e08a0709ff8017c1b6eab2c61ff6ac09d2a1ded80671f2588421dd",
+    "0": "f6e1e7ffb98cf1d23e8034187844041e5d2f1558a54aefdae0995ad062d550b4"
   },
   "auxiliary": {
-    "-104": "08ac34bf7ea3e87cedd262f9d44e56de7d94ca8e41062b77a02fc91bab25fd43",
-    "0": "c4288aff46b96f3bdcdf72396b2eac1879c7aeade80d5c1bea00b076d310640e"
+    "-104": "cfe7dca0230ed9b98737c05aaf91d807e269f6aa242c28bf35bd24e27ff5b1d3",
+    "0": "3ec10d3ad1c96f6f245c1002665fa800195591ff502a49542df67b4adc9dd63b"
   }
 }

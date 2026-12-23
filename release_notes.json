@@ -10,17 +10,17 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.48",
+    "version": "1.3.49",
     "date": "2026/12/23",
     "notes": {
       "ko": [
-        "툴헤드 보조형에서 출력 중 접점 이탈이나 온도 급락 시 조건에 따라 가열을 차단하고 일시정지합니다. 접점 이탈 후 복구가 가능하면 모든 툴을 거치하고 이동 경로를 확인한 뒤 본체에서 재개하세요. 온도 이상 기록과 오류 안내를 개선했습니다."
+        "M·L·W의 프라임 위치를 복원하고 도킹·파킹, 안전검사, 모터 보정 및 복구 경로를 통일했습니다. 툴헤드 보조형의 정렬 왕복 거리를 6mm에서 5.5mm로 변경하고 표준형은 4mm를 유지합니다."
       ],
       "en": [
-        "On assisted toolheads, eligible contact losses and temperature drops stop nozzle heating and pause the print. For recoverable contact losses, inspect contacts, rack all tools and clear the path before confirming on the printer. Improved fault logs and messages."
+        "Restored the M, L and W priming positions and aligned docking, parking, safety checks, motor calibration and recovery paths. The assisted alignment stroke is now 5.5 mm instead of 6 mm. The standard stroke remains 4 mm."
       ],
       "zh_CN": [
-        "辅助型工具头在打印中发生触点断开或温度骤降时，符合条件会停止喷嘴加热并暂停打印。触点断开后如可恢复，请检查触点，将所有工具放回各自停放架，确认路径畅通后在机身屏幕上确认恢复。改进了故障记录和提示。"
+        "恢复了 M、L、W 机型的预挤出位置，统一了工具头装卸、安全检查、电机校准和恢复路径。辅助型工具头的对齐行程由 6 毫米调整为 5.5 毫米，标准型保持 4 毫米。"
       ]
     }
   }

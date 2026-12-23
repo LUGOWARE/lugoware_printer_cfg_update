@@ -27,10 +27,9 @@ def profile_for(tool):
     if tool not in TOOLS: raise ValueError('툴 번호 오류')
     return PROFILE
 
-def route(d,tool):
+def route(d,tool,*,parking=False):
     if tool not in TOOLS: raise ValueError('툴 선택 필요')
     slot=TOOLS.index(tool)
-    y=247.0-70*slot
     names=['gcode_macro _TOOL_RETRY_'+a+'_XY_'+tool for a in ('DOCK','PARK')]
     st=d.query('toolhead',*names)
     t=st['toolhead']
@@ -44,10 +43,27 @@ def route(d,tool):
         route_id=name.split('_RETRY_')[1]
         if not isinstance(st[name],dict) or hashlib.sha256(canonical.encode()).hexdigest() != (AUX_PINS if policy.AUXILIARY else PINS)[route_id]:
             raise ValueError(tool+' 서비스 경로 불일치')
+    # Macro variables are outside the verified G-code bodies. Compare
+    # both endpoints to the signed-off commands before starting motion.
+    import re
+    def moves(name):
+        return re.findall(r'(?m)^\s*G1 ([XY])(\d+(?:\.\d+)?) F\{?(\d+)','\n'.join(line.strip() for line in cfg[name]['gcode'].splitlines()))
+    dock=moves(names[0])[-2:]
     r=st[names[0]]
-    if (r['retry_x'],r['retry_y'],r['retry_exit'])!=(policy.DOCK,y,list(policy.EXIT)):
+    if ([axis for axis,_,_ in dock]!=['Y','X'] or float(dock[1][1])!=policy.DOCK
+            or (r.get('retry_x'),r.get('retry_y'),r.get('retry_exit'))!=(policy.DOCK,float(dock[0][1]),list(policy.EXIT))):
         raise ValueError(tool+' 도킹 경로 불일치')
-    return y
+    exit_path=st[names[1]].get('park_exit')
+    tail=moves(names[1])[-4:]
+    if (not isinstance(exit_path,(list,tuple)) or len(exit_path)!=4
+            or [axis for axis,_,_ in tail]!=['X','Y','X','X']
+            or any(not isinstance(pair,(list,tuple)) or len(pair)!=2
+                   or any(type(v) not in (int,float) or not math.isfinite(v) for v in pair)
+                   or tuple(pair)!=(float(move[1]),int(move[2])) for pair,move in zip(exit_path,tail))
+            or exit_path[-1][0]!=policy.PARK):
+        raise ValueError(tool+' 파킹 경로 불일치')
+    return exit_path[1][0] if parking else r['retry_y']
+
 
 def available(d):
     valid=[]
@@ -252,7 +268,7 @@ def guard_ready(d,wait=False):
 def park(d,tool):
     guard_ready(d,wait=True)
     slot=TOOLS.index(tool)
-    y=route(d,tool)-(11 if policy.AUXILIARY else 9)
+    y=route(d,tool,parking=True)
     d.s.settimeout(45)
     d.gc('SAVE_GCODE_STATE NAME=XY151_PARK')
     try:

@@ -29,7 +29,23 @@ class DockRelease(unittest.TestCase):
             routes = data['paths'][slot]
             self.assertIn(f'G1 Y{y} F2400', routes['park'])
             self.assertIn(f'G1 Y{y}.5 F1000', routes['dock'])
-            self.assertEqual(routes['dock'][-2], f'G1 Y{y} F2400')
+            self.assertEqual(routes['dock'][-2], f'G1 Y{y+1}.5 F2400')
+
+    def test_only_final_prime_returns_to_original_y(self):
+        for slot in range(4):
+            y = 247 - 70 * slot
+            for x in (263.5, 367.5):
+                move = f'    G1 Y{y} F6000\n    G1 X{x} F8000\n    M400\n'
+                end = move.replace(f'Y{y} ', f'Y{y+1.5} ')
+                header = f'[gcode_macro DOCK_TOOL_{slot}]\ngcode:\n'
+                wipe = f'    G1 Y{y-3} F6000\n\n'
+                manual = (f'[gcode_macro Prime_Calibrate_{slot}]\ngcode:\n'
+                          f'    G1 Y{y} F10000\n    G1 X{x} F10000\n')
+                for aux in (True, False):
+                    source = header + move + wipe + move + manual + move
+                    expected = header + move + wipe + end + manual.replace(f'Y{y} ', f'Y{y+1.5} ') + end
+                    self.assertEqual(variant.dock_motion_update(source, aux), expected)
+                    self.assertEqual(variant.dock_motion_update(expected, aux), expected)
 
     def test_strokes_preserve_approach_and_non_tool_speeds(self):
         for slot, bottom in enumerate((236,166,96,26)):
@@ -45,16 +61,16 @@ class DockRelease(unittest.TestCase):
             self.assertEqual(result,variant.dock_motion_update(result,True))
             standard = variant.dock_motion_update(result,False)
             self.assertEqual(standard.count(f'G1 Y{bottom+2} F2000'),8)
-            self.assertNotIn(f'G1 Y{bottom} F',standard)
+            self.assertNotIn(f'G1 Y{bottom}.5 F',standard)
             self.assertIn('M220 S80\n    M220 S{(sf * 100)', result)
             self.assertIn("80 if action in ['DOCK', 'PARK'] or (action == 'PRIME' and not sensed) else 100", result)
             self.assertIn('G1 X334 F30000',result)
-            self.assertIn(f'G1 Y{bottom} F2000',variant.section(result,f'gcode_macro Prime_Calibrate_{slot}')[0])
+            self.assertIn(f'G1 Y{bottom}.5 F2000',variant.section(result,f'gcode_macro Prime_Calibrate_{slot}')[0])
             self.assertIn(f'G1 Y{bottom+2} F6000',variant.section(standard,f'gcode_macro Prime_Calibrate_{slot}')[0])
             self.assertIn('G1 X50 F45000',result)
             self.assertIn(f'G1 Y{bottom+2} F3000',result)
-            self.assertEqual(result.count(f'G1 Y{bottom} F2000'),9)
-            self.assertIn(f'G1 Y{bottom} F3000',result)
+            self.assertEqual(result.count(f'G1 Y{bottom}.5 F2000'),9)
+            self.assertIn(f'G1 Y{bottom}.5 F3000',result)
 
     def test_calibration_parks_at_final_commanded_y(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -74,13 +90,74 @@ class DockRelease(unittest.TestCase):
                     p.write_bytes(data)
             with patch.dict(sys.modules), patch.object(sys,'path',[str(d)]+sys.path):
                 import xy151 as x
-                for i,y in enumerate((236,166,96,26)):
+                for i,y in enumerate((236.5,166.5,96.5,26.5)):
                     x.policy.AUXILIARY = True
                     dev = MagicMock()
                     with patch.object(x,'guard_ready'), patch.object(x,'permit'), patch.object(x,'cancel'), \
-                         patch.object(x.time,'sleep'), patch.object(x,'route',return_value=247.0-70*i):
+                         patch.object(x.time,'sleep'), patch.object(x,'route',return_value=y) as route:
                         x.park(dev,x.TOOLS[i])
+                    route.assert_called_once_with(dev,x.TOOLS[i],parking=True)
                     self.assertEqual([call.args[1] for call in dev.at.call_args_list][1:-1],[(x.policy.PARK,y)]*4)
+
+    def test_calibration_checks_metadata_against_verified_moves(self):
+        import ast
+        import hashlib
+        import math
+        from types import SimpleNamespace
+        src = M/'toolhead_variant/xy/common/xy151.py'
+        node = next(n for n in ast.parse(src.read_bytes()).body if getattr(n, 'name', '') == 'route')
+        for aux in (False, True):
+            for offset in (0, -104):
+                for slot in range(4):
+                    tool = 'T%d' % (slot+1)
+                    y, prime = variant.dock_targets(slot, aux)
+                    x, park = 367.5+offset, 334+offset
+                    policy = SimpleNamespace(DOCK=x, PARK=park, EXIT=(x-1.5,x-6.5,x-33),
+                                             RACK_MIN=park, AUXILIARY=aux)
+                    points = [[x+6,3000],[y,3000],[x-5.5,5000],[park,10000]]
+                    dock, release = ['gcode_macro _TOOL_RETRY_'+a+'_XY_'+tool for a in ('DOCK','PARK')]
+                    bodies = {dock: f'G1 Y{prime} F2400\nG1 X{x} F8000',
+                              release: '\n'.join(f'G1 {axis}{v} F{f}' for axis,(v,f) in zip('XYXX',points))}
+                    pins = {k.split('_RETRY_')[1]:hashlib.sha256(v.encode()).hexdigest()
+                            for k,v in bodies.items()}
+                    ns = dict(policy=policy, math=math, hashlib=hashlib, PINS=pins, AUX_PINS=pins,
+                              TOOLS=('T1','T2','T3','T4'))
+                    exec(compile(ast.Module([node], []), str(src), 'exec'), ns)
+                    cfg = {k:dict(gcode=v) for k,v in bodies.items()}
+                    status = {'toolhead':dict(axis_minimum=[0,0],axis_maximum=[381,257]),
+                              dock:dict(retry_x=x,retry_y=prime,retry_exit=list(policy.EXIT)),
+                              release:dict(park_exit=points)}
+                    dev = MagicMock()
+                    dev.query.return_value = status
+                    dev.rpc.return_value = [dict(status=dict(configfile=dict(config=cfg)))]
+                    route = ns['route']
+                    self.assertEqual(route(dev,tool),prime)
+                    self.assertEqual(route(dev,tool,parking=True),y)
+                    for invalid in (None, [], [points[0],[y+1,3000],*points[2:]],
+                                    [points[0],[y,9000],*points[2:]]):
+                        with patch.dict(status[release],park_exit=invalid):
+                            with self.assertRaises(ValueError):
+                                route(dev,tool)
+                    with patch.dict(status[dock],retry_y=prime-1.5):
+                        with self.assertRaises(ValueError):
+                            route(dev,tool,parking=True)
+
+                    for field in ('retry_x','retry_y','retry_exit'):
+                        with patch.dict(status[dock]):
+                            del status[dock][field]
+                            with self.assertRaises(ValueError):
+                                route(dev,tool)
+                    with patch.dict(status[release]):
+                        del status[release]['park_exit']
+                        with self.assertRaises(ValueError):
+                            route(dev,tool,parking=True)
+                    for invalid in (float('nan'),float('inf'),True,'3000'):
+                        with patch.dict(status[release],park_exit=[points[0],[y,invalid],*points[2:]]):
+                            with self.assertRaises(ValueError):
+                                route(dev,tool)
+                    with patch.dict(cfg[release],gcode=bodies[release]+'\nG1 X0 F6000'):
+                        with self.assertRaises(ValueError):
+                            route(dev,tool)
 
     def test_company_inventory_and_first_current_only(self):
         for existing in (False,True):

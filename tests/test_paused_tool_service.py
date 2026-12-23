@@ -10,7 +10,7 @@ from paused_tool_service import PausedToolService
 
 class ServiceTest(unittest.TestCase):
     def setUp(self):
-        self.position = [0., 168., 25., 0.]
+        self.position = [0., 166.5, 25., 0.]
         self.sensor_state = 'disconnected'
         self.homed = 'xyz'
         self.trace = []
@@ -67,7 +67,7 @@ class ServiceTest(unittest.TestCase):
                 if self.dock_detects:
                     self.sensor_state = 'connected'
             elif line.startswith('_TOOL_RETRY_PARK_XY_T2'):
-                self.position[:2] = [334., 168.]
+                self.position[:2] = [334., 166.5 if 'toolhead_auxiliary' in self.objects else 168.]
                 self.sensor_state = 'disconnected'
             elif line.startswith('G1 X'):
                 self.position[0] = float(line.split()[1][1:])
