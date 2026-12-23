@@ -636,7 +636,8 @@ class Panel(ScreenPanel):
             set_policy(self._screen, False, self.restart_print)
 
     def _dock_hold(self):
-        return (self._printer.get_stat("fast_cancel") or {}).get("phase") == "dock_sensor_hold"
+        status = self._printer.get_stat("fast_cancel") or {}
+        return bool(status.get("aux_inspection")) or status.get("phase") == "dock_sensor_hold"
 
     def resume(self, widget):
         dialog = getattr(self, "_resume_dock_dialog", None)
@@ -682,6 +683,16 @@ class Panel(ScreenPanel):
                 or not cancel["phase"].strip()):
             self._screen.show_popup_message(_("Unable to confirm printer state"))
             return
+        inspection = cancel.get("aux_inspection")
+        if inspection == "inspect":
+            self._screen.show_popup_message(_("Park all tools before pressing Resume"))
+            return
+        if inspection == "waiting":
+            self._screen.show_popup_message(_("Checking the tool sensor. Wait and press Resume again."))
+            return
+        if inspection and (inspection != "confirm" or cancel["phase"] != "dock_sensor_hold"):
+            self._screen.show_popup_message(_("Dock recovery is unavailable. Inspect the tool and cancel the held print."))
+            return
         if cancel["phase"] != "dock_sensor_hold":
             if held or confirmed is not None or self._dock_hold():
                 self._screen.show_popup_message(_("Unable to confirm printer state"))
@@ -708,6 +719,8 @@ class Panel(ScreenPanel):
         else:
             message = ""
         question = _("Confirm all tools are in their docks and the mount is empty.")
+        if inspection == "confirm":
+            question = _("Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.")
         label = Gtk.Label(hexpand=True, vexpand=True, wrap=True, justify=Gtk.Justification.CENTER)
         label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
         label.set_width_chars(1)
@@ -1127,7 +1140,8 @@ class Panel(ScreenPanel):
             self._screen.set_panel_title(_("Cancelled"))
             self._add_timeout(self._config.get_main_config().getint("job_cancelled_timeout", 0))
         elif state == "paused":
-            if cancel.get("phase") == "dock_sensor_hold" and cancel.get("dock_recovery_ready"):
+            if (cancel.get("aux_inspection") == "inspect" or
+                    (cancel.get("phase") == "dock_sensor_hold" and cancel.get("dock_recovery_ready"))):
                 self._screen.set_panel_title(_("Park all tools before pressing Resume"))
             else:
                 self._screen.set_panel_title(_("Paused"))

@@ -91,7 +91,11 @@
     "Confirm all tools are in their docks and the mount is empty.": "Confirm all tools are in their docks and the mount is empty.",
     "All docked": "All docked",
     "Check tool docks": "Check tool docks",
-    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Dock recovery is unavailable. Inspect the tool and cancel the held print."
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Dock recovery is unavailable. Inspect the tool and cancel the held print.",
+    "Toolhead temperature drop": "Toolhead temperature drop",
+    "Toolhead temperature rise": "Toolhead temperature rise",
+    "Checking the tool sensor. Wait and press Resume again.": "Checking the tool sensor. Wait and press Resume again.",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating."
   },
   "ko": {
     "Adjust": "조정",
@@ -302,7 +306,11 @@
     "Confirm all tools are in their docks and the mount is empty.": "모든 툴이 각 거치대에 있고 마운트가 비어 있는지 확인하세요.",
     "All docked": "거치 확인",
     "Check tool docks": "툴 거치 확인",
-    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "복구할 수 없습니다. 툴을 확인한 후 출력을 취소하세요."
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "복구할 수 없습니다. 툴을 확인한 후 출력을 취소하세요.",
+    "Toolhead temperature drop": "툴헤드 온도 급락",
+    "Toolhead temperature rise": "툴헤드 온도 급상승",
+    "Checking the tool sensor. Wait and press Resume again.": "툴 센서를 확인 중입니다. 잠시 후 재개를 다시 누르세요.",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "접점과 노즐을 점검하세요. 모든 툴이 제 거치대에 있고 마운트와 이동 경로가 비어 있는지 확인하세요. 거치 확인을 누르면 이동과 재가열이 시작됩니다."
   },
   "jp": {
     "Adjust": "調整",
@@ -504,7 +512,11 @@
     "Confirm all tools are in their docks and the mount is empty.": "すべてのツールが各ドックにあり、マウントが空であることを確認してください。",
     "All docked": "格納確認",
     "Check tool docks": "格納の確認",
-    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "復旧できません。ツールを確認し、印刷を中止してください。"
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "復旧できません。ツールを確認し、印刷を中止してください。",
+    "Toolhead temperature drop": "ツールヘッドの温度急低下",
+    "Toolhead temperature rise": "ツールヘッドの温度急上昇",
+    "Checking the tool sensor. Wait and press Resume again.": "工具センサーを確認中です。少し待ってから再開を押してください。",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "接点とノズルを点検し、全工具が所定のドックにあり、マウントが空で経路に障害物がないことを確認してください。確認すると移動と再加熱が始まります。"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -706,7 +718,11 @@
     "Confirm all tools are in their docks and the mount is empty.": "请确认所有工具头均已归位且安装座为空。",
     "All docked": "确认归位",
     "Check tool docks": "确认工具头归位",
-    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "无法恢复，请检查工具头并取消打印。"
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "无法恢复，请检查工具头并取消打印。",
+    "Toolhead temperature drop": "工具头温度骤降",
+    "Toolhead temperature rise": "工具头温度骤升",
+    "Checking the tool sensor. Wait and press Resume again.": "正在检查工具头传感器。请稍后再按继续。",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "请检查触点和喷嘴，确认所有工具头均已放回各自的停放架，安装座为空且路径畅通。确认后将开始移动和重新加热。"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -1056,7 +1072,11 @@
     "Confirm all tools are in their docks and the mount is empty.": "Comprueba que cada cabezal está en su base y que el carro está vacío.",
     "All docked": "Confirmar",
     "Check tool docks": "Verificar cabezales",
-    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "No se puede reanudar. Revisa el cabezal y cancela la impresión."
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "No se puede reanudar. Revisa el cabezal y cancela la impresión.",
+    "Toolhead temperature drop": "Caída de temperatura del cabezal",
+    "Toolhead temperature rise": "Subida de temperatura del cabezal",
+    "Checking the tool sensor. Wait and press Resume again.": "Comprobando el sensor. Espera y pulsa Reanudar de nuevo.",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Revisa los contactos y la boquilla. Confirma que cada herramienta está en su estación, el soporte está vacío y la trayectoria está libre. Al confirmar se iniciarán el movimiento y el recalentamiento."
   },
   "it": {
     "Adjust": "Regola",

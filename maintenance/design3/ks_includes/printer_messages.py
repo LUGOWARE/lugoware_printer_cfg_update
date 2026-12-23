@@ -15,6 +15,15 @@ _aliases = {'취소 요청 전송 실패': 'Cancel request failed', '취소 실�
 def translate_printer_message(text, tr):
     raw = str(text)
     value = raw.strip()
+    if 'auxiliary rapid temperature' in value.lower():
+        try:
+            from ks_includes.lugo_fault import popup
+            message = popup(value, tr)
+            if message:
+                return message
+        except ImportError:
+            pass
+
     if value in _aliases:
         return tr(_aliases[value])
     if value in _keys:

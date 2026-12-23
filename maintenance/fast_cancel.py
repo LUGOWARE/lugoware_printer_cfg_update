@@ -474,6 +474,11 @@ class FastCancel:
                     return
                 toolhead = self.printer.lookup_object('toolhead')
                 toolhead.wait_moves()
+                held = getattr(getattr(self,'toolhead_adapter',None),'drop_hold',None)
+                if getattr(held,'locked',lambda:False)() is True:
+                    self.message = 'Print cancelled without parking. Inspect tool and rack.'
+                    self.gcode.respond_info(self.message)
+                    return
                 status = toolhead.get_status(self.reactor.monotonic())
                 if getattr(self, 'homing_active', False):
                     # homing_override sets a provisional Z=0 before probing;
@@ -530,7 +535,9 @@ class FastCancel:
                 self.gcode.respond_info('Cancellation: ' + self.message)
             finally:
                 try:
-                    self.gcode.run_script_from_command('_FAST_CANCEL_FINALIZE')
+                    held = getattr(getattr(self,'toolhead_adapter',None),'drop_hold',None)
+                    if getattr(held,'locked',lambda:False)() is not True:
+                        self.gcode.run_script_from_command('_FAST_CANCEL_FINALIZE')
                 except Exception:
                     cleanup_complete = False
                     logging.exception('CFG cancel finalization failed; applying heater fallback')
@@ -545,6 +552,8 @@ class FastCancel:
                     self.printer.lookup_object('pause_resume').cmd_CANCEL_PRINT(
                         self.gcode.create_gcode_command('CANCEL_PRINT', '', {}))
                     self.sd.do_cancel()
+                    if getattr(held,'locked',lambda:False)() is True:
+                        held.cancel_done()
                     if cleanup_complete and verified_return:
                         try:
                             self._clear_finished_change()
@@ -562,7 +571,19 @@ class FastCancel:
                     self.gcode.respond_info('Z offset auto-save failed: ' + str(exc))
 
     def get_status(self, eventtime):
-        return {'cleaning': self.cleaning, 'requested': self.requested, 'phase': self.phase, 'tool': self.slot, 'message': self.message}
+        hold = getattr(getattr(self, 'toolhead_adapter', None), 'drop_hold', None)
+        inspection = ''
+        if hold is not None and hold.locked() is True:
+            record = getattr(getattr(self, 'dock_recovery', None), 'record', None)
+            if hold.phase in ('stopping', 'observing'):
+                inspection = 'waiting'
+            elif (hold.phase in ('inspection', 'contact_inspection') and not hold.service_required
+                  and record and record.get('contact') and not record.get('unsafe_replay')
+                  and record.get('sealed') and not record.get('home_unverified')):
+                inspection = 'inspect' if hold.phase == 'inspection' or hold.contact_returned else 'confirm'
+            else:
+                inspection = 'blocked'
+        return {'aux_inspection': inspection, 'cleaning': self.cleaning, 'requested': self.requested, 'phase': self.phase, 'tool': self.slot, 'message': self.message}
 
 
 class PrimeWindow:

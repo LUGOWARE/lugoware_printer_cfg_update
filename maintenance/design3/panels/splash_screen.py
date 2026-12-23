@@ -252,6 +252,14 @@ class Panel(ScreenPanel):
         for button in self.labels["actions"].get_children():
             self.format_action(button)
         self.labels["actions"].show_all()
+        if firmware_error or getattr(self, "_fault_key", None):
+            try:
+                from ks_includes.lugo_fault import refresh
+                refresh(self, text, firmware_error)
+            except Exception:
+                logging.exception("Error view unavailable, keeping original splash")
+                self.stack.set_visible_child_name("main")
+
 
     def format_action(self, button):
         """Keep all recovery actions readable without changing their callbacks."""

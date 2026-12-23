@@ -10,7 +10,7 @@
     "ks_includes/design3_files.py": "1573506db380ee0f96b9983ac26fef014250ae5a008b55fd5cb4193d49e7f77f",
     "ks_includes/design3_geometry.py": "01c03e36b041463e44637c580ffd8f8ebb258393f9db339f4edd48777d7895e6",
     "ks_includes/design3_job.py": "226546dfc0f67ff2a9fbeffbf44daa859923a2972f7c23b5d0440260aa7e879a",
-    "ks_includes/design3_locales.json": "d066da96e2fe73e2805e295d8fb002647542f0062efe7684cc1f18fc579fd378",
+    "ks_includes/design3_locales.json": "5c3976f3ecbe8bcbc5540a274eeb0d08c7c62dd704db6c089c241ebd82869142",
     "ks_includes/design3_native.py": "940c8b11de76c130c2422aca294b83ca32b03bed36b1b4827270ffa023e960ea",
     "ks_includes/design3_print_header.py": "eb381820f5805cfc14c36508d77b1f6615a42b9a2fcbcb53f205363434a9597e",
     "ks_includes/exclusion_eta.py": "f397129422f41e7cb4b8ac2c572939999a71f4679539a468cd67c4a46c8f29bf",
@@ -35,7 +35,7 @@
     "ks_includes/MoonrakerApi.py": "423c085a4aa3418e7906fcb03f3162d409698ba3c7992069266e72f9e7026c55",
     "ks_includes/notification_handler.py": "920d7d4c13f17957eeb6269160390213848ba5b116ad377d548e3d6413a27e29",
     "ks_includes/preanalysis_ui.py": "760188fd862280df29e6b748d870511e367c3580d5e1feba22f96a128aae33c3",
-    "ks_includes/printer_messages.py": "8f5959b1afff8db00bb3d3f8371b838fd01816930085158427bfcef6dcee3bb6",
+    "ks_includes/printer_messages.py": "0724ab4ccf00b555cb22df14d238b200fab96e4d2a2ad00f3c59d397bc0c2171",
     "ks_includes/print_controls.py": "3af25112a8a78aa11f66f53750289775ce04cef0a580b4c183dfd2388fb9bd74",
     "ks_includes/recovery_eta_ui.py": "668b21839ba7fb4d39030a9835e1bb884b4562e7d9bc66a482f2cd41f804fec4",
     "ks_includes/recovery_files.py": "0cb6ac3db2cacadf458d59a562452406eecdc8c60e4b135a626bb041b172b8ab",
@@ -75,7 +75,7 @@
     "panels/gcode_macros.py": "9c251607a611015f935d20aad19ae4e724236c5c3ae59d79a8c51dbf1a674871",
     "panels/heater_temperature.py": "5e39a9090724200675f652132fa5651b3ecd8cf7b5daa0529b418022e92b2fee",
     "panels/input_shaper.py": "62170514d40677cf7e466675431203b182342bbfaf8dc0c9a644176e38bcc6a2",
-    "panels/job_status.py": "7f4b30fd4d6d30c135cff9d72d53b75da54be49050b3813084f3a5c516928fc5",
+    "panels/job_status.py": "f779d25ffd26b13d5dbca10b75e5ae21df8507a915f23fd4ffc9961640daa60e",
     "panels/led.py": "a223113214ee2c5ea7a401221c9159923a67af61c4f8860e3e502b3d488bc2b0",
     "panels/limits.py": "bc2553e9779b97f121a4d6f20ff74ad91f0e8d2bb078dcdc87d3d8c84cdebf58",
     "panels/main_menu.py": "cba0e1ec10e911dd1120bb14218ee25b63e134a6d3ab1b14a0c0c4134de57770",
@@ -95,7 +95,7 @@
     "panels/retraction.py": "a0899cc16d4cd17768665974d8237e89e72df97a1624118ffb7dd133ed1559b6",
     "panels/settings.py": "e4703f41f3849cdedba2162c3bb5c391166e1f1c31827df728db387a7647a085",
     "panels/shutdown.py": "881e380803f1e8320b1a870c0c086f9b572aec00aaba42bf0b4796feacb8bddb",
-    "panels/splash_screen.py": "4e65f1d8f11858d7871721ea503dc2752c3fd7f9b329de800c3e7212417d46b7",
+    "panels/splash_screen.py": "e474f15fdb46b572bdff9cd99f792ff07dcaeef03ad31e6639601d6cf13add64",
     "panels/spoolman.py": "3b337a459f952e2976b606e8d65827bcac5540383c259f63b5ce49ecca9eece3",
     "panels/spool_editor.py": "24c44db11c87fc53be06040f12f479d7d7c8cde5e0f58fffc11b31b306b624fc",
     "panels/system.py": "2149ad8aaa68a3dbca8090b7526ac8d8e79010fd17b642330b2841cf3d7c33cd",
@@ -883,6 +883,7 @@
     "ks_includes/lugo_errors.json": "6df4203b3c4ae569b7fc93037dde2406e4c7153ca4f925ba5d3cc2748d4c0112",
     "panels/toolhead_temperature.py": "907b432b2b8efa18e3b359ad7a95beca562abdd6a6f50471cb1122af23b9aec2",
     "panels/xy151_panel.py": "564288739486468e27857cdbb02e33af6dfa98a288dbb338c7bd8f210dbb987f",
-    "panels/xy_model.py": "2f097e2a71aaa831d6a491a5b4f46357eda9640a0f036409f2100bf866983939"
+    "panels/xy_model.py": "2f097e2a71aaa831d6a491a5b4f46357eda9640a0f036409f2100bf866983939",
+    "ks_includes/lugo_fault.py": "123e79d3f9c1f0c16a5695c3d78f82bdb615f7345bab19bfdff215d9a96e87af"
   }
 }

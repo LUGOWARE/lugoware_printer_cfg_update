@@ -5,12 +5,16 @@ def handle(reason,job,tool,read,act):
     if reason not in ('slip','xy_mismatch'):return 'observe'
     act('pause')
     if not job or tool not in ('T1','T2','T3','T4'):return 'held'
+    previous=None
     def stable(phase,epoch=None):
+        nonlocal previous
         for _ in range(3):
             s=read()
             if not isinstance(s,dict) or s.get('job')!=job:return None
             stamp=s.get('stamp')
             if type(stamp) not in (float,int) or not 0<=time.monotonic()-stamp<=.5:return None
+            if previous is not None and stamp<=previous:return None
+            previous=stamp
             positive='paused queue_empty z_safe thermal_safe sensor_valid firmware_ready drivers_ok standstill heater_interlock'
             if phase!='parked':positive+=' clear tool_verified route_clear slot_verified dock_empty bed_clear'
             if not all(s.get(k) is True for k in positive.split()):return None
@@ -40,12 +44,16 @@ def schedule(guard,tool,reason):
     stats=status('print_stats')
     if stats.get('state')!='printing' or guard.p.is_shutdown():return
     job=stats['filename']
+    sd=guard.p.lookup_object('virtual_sdcard',None)
+    stream=getattr(sd,'current_file',None)
     guard.pause_pending=True
     guard.info['recovery']='pause_pending'
     def callback(now):
         try:
             live=status('print_stats')
             if (guard.p.is_shutdown() or live.get('state')!='printing' or live.get('filename')!=job
+                    or guard.p.lookup_object('virtual_sdcard',None) is not sd
+                    or getattr(sd,'current_file',None) is not stream
                     or status('pause_resume')['is_paused']):
                 guard.info['recovery']='cancelled'
                 return

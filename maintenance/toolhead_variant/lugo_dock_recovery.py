@@ -1,5 +1,6 @@
 """Operator-confirmed recovery from an interrupted, preheat dock check."""
 import logging
+import math
 import re
 from copy import deepcopy
 from functools import wraps
@@ -29,7 +30,73 @@ class DockRecovery:
         self.gcode.register_command('TOOLHEAD_RESUME_HOME_XY', self.resume_home_xy)
         self.gcode.register_command('TOOLHEAD_START_HOME', self.start_home)
 
+    def timer_line(self, line):
+        # DelayedGcode sets inside_timer only for the timer callback.
+        if (line in ('UPDATE_DELAYED_GCODE ID=duty_guard_check DURATION=10',
+                     'M117 HEATER DUTY WARNING',
+                     'RESPOND TYPE=error MSG="WARNING: heater duty >85% without temp rise (1 min)"')
+                or re.fullmatch(r'SET_GCODE_VARIABLE MACRO=DUTY_GUARD VARIABLE=(?:high_count VALUE=[0-9]{1,2}|last_temp VALUE=-?[0-9]{1,3}(?:\.[0-9]+)?)', line)):
+            name = 'duty_guard_check'
+        elif (line == 'UPDATE_DELAYED_GCODE ID=turn_off_toolhead DURATION=60'
+              or re.fullmatch(r'SET_GCODE_VARIABLE MACRO=TOOLHEAD_IDLE_STATE VARIABLE=(?:last_target VALUE=[0-9]{1,3}(?:\.[0-9]+)?|idle_count VALUE=[0-9])',line)):
+            name = 'turn_off_toolhead'
+        else:
+            return False
+        timer = self.printer.lookup_object('delayed_gcode ' + name, None)
+        return getattr(timer, 'inside_timer', False) is True
+
     def before_line(self, line, command, depth):
+        hold = getattr(getattr(self.fast,'toolhead_adapter',None),'drop_hold',None)
+        if depth == 1:
+            self._cancel_frame = command == 'CANCEL_PRINT'
+        if hold is not None and hold.locked() is True:
+            permitted = command in ('M112','CANCEL_PRINT','FAST_CANCEL','TURN_OFF_HEATERS',
+                                    'M105','M114','STATUS','GET_POSITION','QUERY_ENDSTOPS',
+                                    'RESTART','FIRMWARE_RESTART')
+            if (hold.phase == 'contact_inspection' and depth == 1
+                    and command == 'TOOLHEAD_RESUME_DOCK' and getattr(self,'record',None) and self.available()
+                    and self.record.get('contact') is True):
+                permitted = True
+            # Only nested commands of the confirmed, mutex-owned recovery.
+            if (hold.phase == 'manual_dock' and self.recovering and depth > 1
+                    and self.record and self.record.get('contact') is True
+                    and command in ('G1','G90','G92','M83','M104','M204','M400','RESPOND',
+                        'PRINT_SENSOR_GATE','SET_GCODE_VARIABLE','FAST_CANCEL_PHASE',
+                        'FAST_CANCEL_PRIME','TOOLHEAD_CHECK_DOCK_READY','TOOLHEAD_DOCK_HEAT',
+                        'TOOLHEAD_WAIT_FOR_PRIME','TOOLHEAD_PRIME_COMPLETE','TOOLHEAD_VERIFY_DOCK_EXIT',
+                        'RESUME_ACTION_T%d' % hold.slot,'DOCK_TOOL_%d' % hold.slot,'G28')
+                    and hold.manual_checkpoint(self.reactor.monotonic())):
+                if command == 'G28' and line.strip().upper() != 'G28 X Y':
+                    raise self.gcode.error('Only XY homing is allowed')
+                if (command == 'G1' and 'E' in line.upper()
+                        and (not hold.checked_contact or not hold.a.nozzle_heater.can_extrude
+                             or not (hold.a.dock_stage == 'prime' or hold.prime_verified))):
+                    raise self.gcode.error('Extrusion before verified prime')
+                permitted = True
+            if (depth == 2 and command == 'PRINT_SENSOR_END' and line.upper() == command
+                    and getattr(self, '_cancel_frame', False)):
+                self._cancel_frame = False
+                permitted = True
+            if re.fullmatch(r'(?i)SET_HEATER_TEMPERATURE\s+HEATER=Toolhead\s+TARGET=0+(?:\.0*)?',line):
+                permitted = True
+            if depth == 1 and not permitted:
+                if self.timer_line(line):
+                    permitted = True
+            if re.fullmatch(r'(?i)M(?:104|140)\s+S0+(?:\.0*)?',line):
+                permitted = True
+            if re.fullmatch(r'UPDATE_DELAYED_GCODE\s+ID=(?:turn_off_bed\s+DURATION=(?:3600|172800)|turn_off_extruder\s+DURATION=60)',line):
+                permitted = True
+            if re.fullmatch(r'SET_GCODE_VARIABLE\s+MACRO=EXT_IDLE_STATE\s+VARIABLE=(?:last_target\s+VALUE=[0-9]{1,3}(?:\.[0-9]+)?|idle_count\s+VALUE=[0-9])',line):
+                permitted = True
+            if hold.phase == 'resuming' and hold.resume_permit and command == 'RESTORE_GCODE_STATE':
+                permitted = True
+            if (hold.internal_lines and line == hold.internal_lines[0]
+                    and not self.fast.requested and hold.active
+                    and hold.phase == 'stopping'):
+                hold.internal_lines.pop(0)
+                permitted = True
+            if not permitted:
+                raise self.gcode.error('Tool inspection in progress')
         if depth == 1:
             self.outer_command = command if command in FILE_COMMANDS and self.fast.sd.is_cmd_from_sd() else None
             self.park_target = None
@@ -159,6 +226,63 @@ class DockRecovery:
                 or any(states.get(k) != v for k, v in record['states'].items())):
             raise gcmd.error('Paused tool change state changed. Print remains paused.')
 
+    def capture_contact(self, hold):
+        # Do not destroy a sealed continuation from another recovery.
+        if self.recovering or self.record or not all(
+                math.isfinite(t) and t > 30. for t in hold.targets):
+            return
+        try:
+            self.begin_print_hold(hold.slot, hold.targets)
+        except Exception:
+            logging.exception('Cannot certify dock route. Keeping original pause.')
+            return
+        if self.record is not None:
+            self.record['contact'] = True
+            self.fast.phase = 'dock_sensor_hold'
+            self.fast.critical = True
+            self.fast.message = 'Inspect contacts and park all tools before resuming'
+
+    def confirm_contact(self, gcmd, record):
+        a = self.fast.toolhead_adapter
+        h = a.drop_hold
+        confirmed = gcmd.get_int('CONFIRMED',0)
+        opens = h.opens
+        def verify():
+            now = self.reactor.monotonic()
+            if (record['id'] != confirmed or h.opens != opens
+                    or h.phase != 'contact_inspection' or h.service_required or not h.manual_checkpoint(now)
+                    or not h.eligible(now) or not h.unchanged() or h.pose != h.locked_pose(now)
+                    or record['pause_state'] != h.pose[1] or record['targets'] != h.targets
+                    or record['slot'] != h.slot or not self.available()
+                    or self.record is not record or h.contact_returned
+                    or gcmd.get_int('PARK_ATTACHED',0) or self.fast.dock_abort):
+                raise gcmd.error('Contact recovery changed. Print remains paused.')
+            self.require_empty(gcmd, record)
+            self.check_print_pose(gcmd, record['xyz'], record['position'])
+            head = h.status('toolhead',now)
+            if (not all(math.isfinite(x) for x in (*record['xyz'],*record['position'],
+                    head['axis_maximum'][2])) or max(record['xyz'][2],record['position'][2])+5.
+                    > head['axis_maximum'][2] or head['print_time'] > head['estimated_print_time']
+                    or not h.obj('toolhead').lookahead.is_empty()):
+                raise gcmd.error('Unsafe recovery height or motion pending')
+        verify()
+        a.source.begin_link_check()
+        if not a.wait_dock_link(self.fast,'disconnected',self.reactor.monotonic()+2.):
+            raise gcmd.error('Park all tools and verify empty carriage')
+        verify()
+        h.checked_contact = h.prime_verified = h.setting = False
+        h.confirmed_id = confirmed
+        h.phase = 'manual_dock'
+        try:
+            return self.resume_print(gcmd, record)
+        finally:
+            h.confirmed_id = None
+            h.setting = False
+            if h.phase in ('manual_dock','resuming'):
+                h.phase = 'manual_failed'
+                record['unsafe_replay'] = True
+                h.cut()
+
     def begin_print_hold(self, slot, targets):
         sd = self.fast.sd
         pause = self.printer.lookup_object('pause_resume')
@@ -206,6 +330,10 @@ class DockRecovery:
         record = self.record
         if not record:
             return False
+        if record.get('contact'):
+            h = self.fast.toolhead_adapter.drop_hold
+            if (h.phase != 'contact_inspection' or h.service_required or h.contact_returned):
+                return False
         sd = self.fast.sd
         return bool(record and record['sealed'] and not record.get('unsafe_replay')
                     and not record.get('home_unverified') and not self.recovering
@@ -478,6 +606,8 @@ class DockRecovery:
         service = self.printer.lookup_object('paused_tool_service', None)
         if service and service.get_status(self.reactor.monotonic())['blocks_resume']:
             raise gcmd.error('Park the service tool before resuming.')
+        if record.get('contact'):
+            return self.confirm_contact(gcmd,record)
         if record.get('kind') in ('park', 'pause_park', 'park_ready', 'pause_ready'):
             self.check_park_state(gcmd, record)
             if gcmd.get_int('PARK_ATTACHED', 0):
@@ -691,6 +821,18 @@ class DockRecovery:
                 or tool['active_tool'] != record['slot'] or tool['is_parked']
                 or source.get_status(now)['state'] != 'connected'):
             raise gcmd.error('The tool did not finish docking. Print recovery stopped.')
+        if record.get('contact'):
+            h = self.fast.toolhead_adapter.drop_hold
+            n, aux = self.heaters()
+            t = source.get_status(now)['temperature']
+            if (not h.manual_checkpoint(now) or not h.checked_contact or not h.prime_verified
+                    or not n.can_extrude or h.a.valid_samples < 9 or not math.isfinite(t)
+                    or abs(n.get_temp(now)[0]-h.targets[0]) > 5.
+                    or not math.isfinite(n.get_temp(now)[0])
+                    or abs(t-h.targets[1]) > h.a.source.prime_temperature_margin
+                    or abs(n.target_temp-h.targets[0]) > .01
+                    or abs(aux.target_temp-h.targets[1]) > .51):
+                raise gcmd.error('Recovered tool or prime not ready')
         return tool
 
     def resume_print(self, gcmd, record):
@@ -704,7 +846,8 @@ class DockRecovery:
         nozzle_target, auxiliary_target = record['targets']
         x, y, z = record['xyz']
         safe_z = z + 5.
-        can_retry = True
+        manual = record.get('contact', False)
+        can_retry = not manual
         self.recovering = True
         temps.depth += 1
         temps.changing += 1
@@ -725,9 +868,11 @@ class DockRecovery:
             now = self.reactor.monotonic()
             if abs(mover.get_status(now)['gcode_position'][2] - safe_z) > .1:
                 raise gcmd.error('Safe Z height changed during XY homing.')
-            nozzle.set_temp(nozzle_target)
-            run('RESUME_ACTION_T%d TEMP=%d PRIME=0 RECOVERY_NOZZLE_TARGET=%.3f RECOVERY_TRAVEL=1'
+            if not manual:
+                nozzle.set_temp(nozzle_target)
+            run(('RESUME_ACTION_T%d TEMP=%d PRIME=0 RECOVERY_NOZZLE_TARGET=%.3f RECOVERY_TRAVEL=1'
                 % (record['slot'], round(auxiliary_target), nozzle_target))
+                + (' CONTACT_REDOCK=1' if manual else ''))
             tool = self.require_redocked(gcmd, record)
             nozzle.set_temp(nozzle_target)
             auxiliary.set_temp(auxiliary_target)
@@ -753,7 +898,20 @@ class DockRecovery:
             run('M83\nG1 E%.9f F%.9f\nM400' % (length, speed * 60.))
             self.require_redocked(gcmd, record)
             mover.saved_states['PAUSE_STATE'] = record['pause_state']
-            run('PRINT_SENSOR_GATE ENABLE=1\nBASE_RESUME')
+            if manual:
+                h = self.fast.toolhead_adapter.drop_hold
+                run('PRINT_SENSOR_GATE ENABLE=1')
+                self.require_redocked(gcmd, record)
+                self.check_print_pose(gcmd, record['xyz'], record['position'])
+                h.setting = False
+                h.phase = 'resuming'
+                h.resume_once(self.gcode.create_gcode_command('RESUME','RESUME',{}))
+                if h.pause.is_paused or not h.sd.is_active():
+                    raise gcmd.error('Resume not confirmed')
+                h.phase = 'resumed'
+                h.active = False
+            else:
+                run('PRINT_SENSOR_GATE ENABLE=1\nBASE_RESUME')
             self.record = None
         except Exception:
             record['unsafe_replay'] = True

@@ -19,7 +19,7 @@ AUX = ('toolhead_auxiliary', 'heater_generic Toolhead')
 LEGACY_AUX_SENSOR = 'toolhead_temperature_test'
 TOOLHEAD_MODULES = ('toolhead_auxiliary.py', 'toolhead_temperature_test.py',
                     'temperature_toolhead_sensor.py', 'detachable_heater_sensor.py',
-                    'lugo_dock_recovery.py')
+                    'lugo_dock_recovery.py', 'lugo_aux_trace.py', 'lugo_aux_hold.py')
 NOZZLE_PID = dict(control='pid', pid_kp='13.953', pid_ki='0.511', pid_kd='95.230')
 TOOLHEAD_PID = dict(control='pid', pid_kp='37.681', pid_ki='9.191', pid_kd='38.623')
 TOOLHEAD_TUNING = ('prime_temperature_margin', 'prime_timeout', 'park_nozzle_preheat_offset')
@@ -91,7 +91,11 @@ def preparation_feeds(text, action, slot, commands):
             for index, match in enumerate((0, 1, 1, 2, 3, 3, 4, 5, 6)) if index}, None
 
 
+CONTACT_FEED = '{% if not params.CONTACT_REDOCK|default(0)|int %} E0.2{% endif %}'
+
 def dock_motion_signature(text):
+    # Match the unchanged normal approach, preserving all axes and feeds.
+    text = text.replace(CONTACT_FEED + ' F800', ' E0.2 F800')
     moves = []
     for slot in range(4):
         for action in ('DOCK', 'PARK'):
@@ -230,6 +234,11 @@ def dock_temperature_actions(text, enable):
     for slot in range(4):
         m = section(text, 'gcode_macro DOCK_TOOL_%d' % slot)
         block = m[0].replace(gate, '')
+        # A manually parked contact fault resumes with both heaters cold.
+        cold = CONTACT_FEED
+        block = block.replace(cold, ' E0.2')
+        if enable:
+            block = block.replace(' E0.2 F800', cold + ' F800')
         floor = ' NOZZLE_MIN={[(params.RECOVERY_NOZZLE_TARGET|default(0)|float) - 2, 0]|max}'
         block = block.replace(floor, '')
         recovery_setpoint = 'M104 S{params.RECOVERY_NOZZLE_TARGET|default(preheat_temp)|float}'
@@ -293,7 +302,9 @@ def dock_temperature_actions(text, enable):
         suffix = ('{% if params.RECOVERY_NOZZLE_TARGET is defined %}'
                   ' RECOVERY_NOZZLE_TARGET={params.RECOVERY_NOZZLE_TARGET|float}{% endif %}'
                   ' RECOVERY_TRAVEL={params.RECOVERY_TRAVEL|default(0)|int}')
-        block = resume[0].replace(suffix, '')
+        flag = ' CONTACT_REDOCK={params.CONTACT_REDOCK|default(0)|int}'
+        block = resume[0].replace(suffix + flag, '').replace(suffix, '')
+        suffix += flag
         if enable:
             call = 'DOCK_TOOL_%d {dp}' % slot
             block = block.replace(call, call + suffix)

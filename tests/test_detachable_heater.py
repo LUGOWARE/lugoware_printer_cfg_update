@@ -163,7 +163,7 @@ class Tests(unittest.TestCase):
   self.print_state='printing'
   self.a.callback=Mock()
   self.a.sample(10.,'connected',110.)
-  self.a.inspect_intermediate(10.1,95.)
+  self.a.inspect_intermediate(10.1,90.)
   self.assertTrue(self.shutdown)
   self.assertEqual(self.a.callback.call_count,1)
 
@@ -212,7 +212,7 @@ class Tests(unittest.TestCase):
   for j in range(11):
    self.assertIsNone(watch.observe(20.+j/10.,200.-j,210.,.3,1.))
   self.assertIsNone(watch.observe(21.1,186.,210.,.3,1.))
-  self.assertIn('drop',watch.observe(21.2,180.,210.,.3,1.))
+  self.assertIn('drop',watch.observe(21.2,178.,210.,.3,1.))
 
  def test_first_sample_off(self):
   self.detach();self.assertEqual((self.h.target_temp,self.h.last_pwm_value),(0,0));self.assertFalse(self.shutdown)

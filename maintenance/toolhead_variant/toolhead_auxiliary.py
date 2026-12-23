@@ -11,6 +11,11 @@ class ToolheadAuxiliary:
         self.reactor = self.printer.get_reactor()
         self.gcode = self.printer.lookup_object('gcode')
         self.heater_adapter = None
+        # Experimental. Logging is independent of automatic recovery.
+        self.drop_recovery = config.getboolean('drop_recovery', False)
+        self.drop_observe_seconds = config.getfloat('drop_observe_seconds', 10., minval=2., maxval=10.)
+        if not isfinite(self.drop_observe_seconds):
+            raise config.error('Invalid drop observation interval')
         self.sync_manual_preheat = config.getboolean('sync_manual_preheat', True)
         self.prime_temperature_margin = config.getfloat(
             'prime_temperature_margin', 5., minval=0., maxval=20.)
