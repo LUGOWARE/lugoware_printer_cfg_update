@@ -1307,8 +1307,9 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
 def desired_mode(path):
     # Only these public web assets require nginx access. Never relax secrets,
     # printer configs, backups or the company's restrictive process umask.
-    if path.parent.name == 'mainsail' and path.name in (
-            'index.html', 'lugoware-toolhead-temperature.js'):
+    if (path.parent.name == 'mainsail' or (os.environ.get('MAINSAIL_DIR') and
+            path.parent == Path(os.environ['MAINSAIL_DIR']))) and path.name in (
+            'index.html', 'lugoware-toolhead-temperature.js', 'lugoware-xy.js'):
         return 0o644
     return stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o600
 

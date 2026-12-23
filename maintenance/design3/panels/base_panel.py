@@ -880,7 +880,9 @@ class BasePanel(ScreenPanel):
         details_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         details_scroll.set_size_request(-1, 190)
         self.labels["update_log_scroll"] = details_scroll
-        details_scroll.get_vadjustment().connect("changed", self.scroll_update_details)
+        adjustment = details_scroll.get_vadjustment()
+        if adjustment is not None:
+            adjustment.connect("changed", self.scroll_update_details)
         self.labels['update_log'] = Gtk.TextView(editable=False, cursor_visible=False,
                                                    wrap_mode=Gtk.WrapMode.WORD_CHAR)
         details_scroll.add(self.labels['update_log'])
@@ -905,6 +907,7 @@ class BasePanel(ScreenPanel):
         dialog.get_widget_for_response(Gtk.ResponseType.OK).hide()
         dialog.close_blocked = True
         self.update_dialog = dialog
+        dialog.connect("destroy", self.release_update_dialog)
         dialog.connect("destroy", self.stop_update_animation)
         dialog.connect("destroy", self.stop_update_gauge)
         self.stop_update_animation()
@@ -966,10 +969,19 @@ class BasePanel(ScreenPanel):
             GLib.source_remove(timer)
             self.update_gauge_timer = None
 
+    def release_update_dialog(self, dialog):
+        if self.update_dialog is not dialog:
+            return
+        self.update_dialog = None
+        if self.close_update_timer is not None:
+            GLib.source_remove(self.close_update_timer)
+            self.close_update_timer = None
+
     def scroll_update_details(self, adjustment=None):
         if self.labels['update_details'].get_expanded():
             adjustment = self.labels['update_log_scroll'].get_vadjustment()
-            adjustment.set_value(max(adjustment.get_lower(), adjustment.get_upper() - adjustment.get_page_size()))
+            if adjustment is not None:
+                adjustment.set_value(max(adjustment.get_lower(), adjustment.get_upper() - adjustment.get_page_size()))
 
     def animate_update_progress(self):
         if self.update_dialog is None or self.update_meter.state != 'running' or not self._screen.state.updating:

@@ -279,6 +279,7 @@ python3 "$COMMON_REPO/maintenance/verify_multi_pin.py" "$HOME/klipper"
 python3 "$COMMON_REPO/maintenance/verify_recovery_factory.py"
 
 python3 "$COMMON_REPO/maintenance/install_update_channels.py" "$BRANCH"
+python3 "$COMMON_REPO/maintenance/install_mainsail_xy.py"
 
 # Hide managed components only after all installation checks succeeded.
 echo 'Klipper / KlipperScreen / mainsail-config / Moonraker 업데이트 항목 주석 처리 중...'

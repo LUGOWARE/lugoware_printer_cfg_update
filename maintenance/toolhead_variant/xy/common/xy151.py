@@ -1058,14 +1058,30 @@ def calibrate(d,selected_tool=None,mounted=None,confirm=False,prior=None,notes=N
     if selected_tool:result['parked_tool']=target
     return result
 
+def stop_epoch():
+    try:
+        return (ROOT/'stop.epoch').read_text(encoding='ascii')
+    except FileNotFoundError:
+        return ''
+
 def cli(cmd,args=()):
     selected=None if mounted_args(args)[0] else request(args)
     if cmd in xy_focus.MODES and mounted_args(args)[0]!='T1':raise ValueError('T1 장착 확인 필요')
     if args and cmd!='start' and cmd not in xy_focus.MODES:raise ValueError('잘못된 옵션')
+    if cmd=='stop':
+        # A waiting launcher may not have acquired run.lock yet.
+        try:
+            save(ROOT/'stop.epoch',os.urandom(16).hex())
+        except OSError:
+            STOP.touch()
+            raise
+    epoch=os.environ.get('FLEX_XY_EPOCH')
+    if epoch is None and cmd not in ('stop','status'):
+        epoch=stop_epoch()
     with (ROOT/'run.lock').open('a') as lock:
-        return locked_cli(lock,cmd,args,selected)
+        return locked_cli(lock,cmd,args,selected,epoch)
 
-def locked_cli(lock,cmd,args,selected):
+def locked_cli(lock,cmd,args,selected,epoch):
     import fcntl
     try:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -1075,6 +1091,8 @@ def locked_cli(lock,cmd,args,selected):
             result=info('stopping','현재 동작 후 중지')
             if STATUS.exists():result['target_tool']=json.loads(STATUS.read_text()).get('target_tool')
             return result
+        if cmd!='status':
+            return info('blocked','보정 작업 중')
         if STOP.exists() and STATUS.exists():return dict(info('stopping','복원 대기'),target_tool=json.loads(STATUS.read_text()).get('target_tool'))
         return json.loads(STATUS.read_text()) if STATUS.exists() else info('starting','시작 중')
     if cmd not in ("stop","status"):
@@ -1085,6 +1103,13 @@ def locked_cli(lock,cmd,args,selected):
         result=json.loads(STATUS.read_text())
         if result['state'] in ('done','focus_done','stopped','error'): return result
     if cmd not in ('status','start') and cmd not in xy_focus.MODES: raise ValueError('status/start/stop')
+    if cmd!='status':
+        if stop_epoch()!=epoch:
+            return info('stopped','중지 요청으로 확인 취소')
+        STOP.unlink(missing_ok=True)
+        if stop_epoch()!=epoch:
+            STOP.touch()
+            return info('stopped','중지 요청으로 확인 취소')
     import device as d
     try:
         mounted,confirm=mounted_args(args)
@@ -1117,10 +1142,15 @@ def locked_cli(lock,cmd,args,selected):
         if mode=='empty' and not choices:
             result.update(state='blocked',enabled=False,message='검증된 장착 및 파킹 경로 없음')
         return result
-    STOP.unlink(missing_ok=True)
+    if STOP.exists() or stop_epoch()!=epoch:
+        return info('stopped','시작 전 중지 요청으로 확인 취소')
+    marker=os.environ.get('LUGO_WEB_START') if cmd=='start' else None
+    if marker and not (ROOT/marker).is_file():
+        return info('stopped','중지 요청으로 확인 취소')
     result=dict(info('starting','시작 조건 재확인'),target_tool=selected or mounted or 'T1',return_to_origin=bool(selected))
     result.update(paths.Workflow(bool(selected)).fields())
     if cmd in xy_focus.MODES:result.update(focus=cmd,estimated_seconds=xy_focus.BASE_SECONDS[cmd])
+    result['start_id']=marker or os.urandom(16).hex()
     save(STATUS,result)
     with (ROOT/'worker.log').open('a') as log:
         subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'_worker',str(lock.fileno()),*args,*([cmd] if cmd in xy_focus.MODES else [])],
@@ -1150,6 +1180,7 @@ def worker(prior=None):
     held=False
     try:
         import device
+        cancel()
         guard_ready(device)
         result=calibrate(device,selected,mounted,confirm,prior,notes,focus)
     except InsufficientSamples as e:
