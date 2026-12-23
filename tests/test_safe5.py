@@ -75,7 +75,7 @@ class Safe5(unittest.TestCase):
     def test_mid_warmup_drop(self):
         f=self.rig()
         f.a.source.drop_recovery=False
-        f.a.sample(9.9,'connected',145.)
+        f.a.sample(9.9,'connected',155.)
         f.a.inspect_intermediate(10.,125.)
         self.assertTrue(f.sd.must_pause_work)
         f.v.print_state='paused'

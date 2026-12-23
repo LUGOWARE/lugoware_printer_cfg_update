@@ -99,7 +99,7 @@ class ReturnTests(unittest.TestCase):
         f=self.rig()
         self.warn(f,20)
         f.a.sample(f.t,'connected',200.)
-        f.a.sample(f.t+.1,'connected',180.)
+        f.a.sample(f.t+.1,'connected',170.)
         self.assertEqual(f.v.h.target_temp,0.)
         self.assertTrue(f.h.locked())
         self.assertFalse(f.events)

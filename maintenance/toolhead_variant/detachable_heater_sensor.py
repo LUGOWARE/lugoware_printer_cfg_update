@@ -35,7 +35,7 @@ def stalled_preheat(samples, now, temp, target, pwm):
 class AuxiliaryHeatWatch:
     """Use MCU sample timestamps and commanded PWM, not estimated contact power."""
     # Preserve the stricter secondary fault threshold during a hold or travel.
-    drop_limit = 20.
+    drop_limit = 30.
 
     def __init__(self):
         self.recent = deque(maxlen=24)
@@ -49,7 +49,7 @@ class AuxiliaryHeatWatch:
         self.high.clear()
         self.cold_since = None
 
-    def observe(self, t, temp, target, pwm, maximum):
+    def observe(self, t, temp, target, pwm, maximum, *, rebound=None):
         if target <= 0.:
             self.reset()
             return
@@ -61,10 +61,14 @@ class AuxiliaryHeatWatch:
                 self.reset()
         while self.recent and t - self.recent[0][0] > 1.0:
             self.recent.popleft()
+        # During a verified rebound only, compare against the unchanged
+        # setpoint. Keep all samples for fresh drops and high-duty checks.
+        if rebound is not None and temp - target >= 20.:
+            return 'rapid temperature rise'
         for _, prior in self.recent:
             if prior - temp >= self.drop_limit:
                 return 'rapid temperature drop'
-            if temp - prior >= 20.:
+            if rebound is None and temp - prior >= 20.:
                 return 'rapid temperature rise'
         self.recent.append((t, temp))
 
@@ -96,6 +100,48 @@ class AuxiliaryHeatWatch:
                 return 'temperature falling at high PWM (early)'
 
 
+class PrintDropBand:
+    """Secondary warning for an uninterrupted print, sampled on the MCU clock."""
+    def __init__(self):
+        self.recent = deque(maxlen=24)
+        self.reset()
+
+    def reset(self):
+        self.recent.clear()
+        self.key = self.file = self.last = self.since = None
+        self.seen = False
+        self.first_drop = None
+        self.rebound_allowed = False
+
+    def observe(self, key, job, stamp, temp):
+        if self.key != key or self.file is not job or (
+                self.last is not None and stamp - self.last > .35):
+            self.reset()
+            self.key, self.file = key, job
+        if self.last is not None and stamp <= self.last:
+            return
+        self.last = stamp
+        if self.since is not None:
+            # Freeze the pre-drop peak. An overlapping window is not a new event.
+            if self.peak - temp >= 20.:
+                if stamp - self.since >= 5.:
+                    return 'persistent'
+                return
+            self.since = None
+            self.recent.clear()
+        while self.recent and stamp - self.recent[0][0] > 1.:
+            self.recent.popleft()
+        peak = max((v for _, v in self.recent), default=temp)
+        self.recent.append((stamp, temp))
+        if 20. <= peak - temp < 30.:
+            self.peak = peak
+            self.since = stamp
+            if self.seen:
+                return 'repeated'
+            self.seen = True
+            self.first_drop = stamp
+
+
 class DetachableHeaterSensor:
     def __init__(self, source, config):
         self.source = source
@@ -104,6 +150,7 @@ class DetachableHeaterSensor:
         self.callback = None
         self.failed = False
         self.heat_watch = AuxiliaryHeatWatch()
+        self.print_band = PrintDropBand()
         self.trace = DropTrace()
         self.drop_hold = DropHold(self)
         self.start_time = None
@@ -1548,9 +1595,49 @@ class DetachableHeaterSensor:
                 return hold.stop('intermittent intermediate temperature')
             self.check_heat_response(self.source.reactor.monotonic(), read_time, temperature)
 
+    def print_drop_warning(self, now, stamp, temp):
+        band = self.print_band
+        if self.heater.target_temp <= 0. or self.drop_hold.active:
+            band.reset()
+            return
+        fast = self.printer.lookup_object('fast_cancel', None)
+        if not fast or getattr(fast, 'phase', None) != 'docked':
+            band.reset()
+            return
+        tool, state, name, blocked = self.context(now)
+        sd = getattr(fast, 'sd', None)
+        job = getattr(sd, 'current_file', None)
+        nozzle = getattr(self, 'nozzle_heater', None)
+        if (blocked or state != 'printing' or not name or job is None
+                or getattr(fast, 'slot', None) != tool or type(tool) != int or tool not in range(4)
+                or self.dock_pending or self.dock_stage is not None or self.dock_exit
+                or not nozzle or nozzle.target_temp <= 0. or getattr(sd, 'must_pause_work', False)):
+            band.reset()
+            return
+        key = (tool, name, self.heater.target_temp, nozzle.target_temp, self.heat_off_sequence)
+        return band.observe(key, job, stamp, temp)
+
     def check_heat_response(self, now, read_time, temperature):
+        warning = self.print_drop_warning(now, read_time, temperature)
+        band = self.print_band
+        rebound = None
+        if band.first_drop is not None and read_time - band.first_drop < 5.:
+            tool, filename, target, nozzle, _ = band.key
+            # Only a previously heated, unchanged print may use this exception.
+            if band.first_drop == read_time:
+                band.rebound_allowed = self.print_heat_ready
+            if (self.print_heat_key != (filename, tool, target, nozzle)
+                    or not self.print_heat_ready or self.pending_print_fault
+                    or self.valid_samples < 9 or self.failed or self.drop_hold.locked()
+                    or getattr(self.printer.lookup_object('fast_cancel', None), 'critical', True)):
+                band.rebound_allowed = False
+        if (not warning and band.rebound_allowed
+                and 0. < read_time - band.first_drop < 5.
+                and self.source.get_status(now).get('state') == 'connected'):
+            rebound = band.first_drop
         reason = self.heat_watch.observe(read_time, temperature, self.heater.target_temp,
-                                         self.heater.last_pwm_value, self.heater.max_power)
+                                         self.heater.last_pwm_value, self.heater.max_power,
+                                         rebound=rebound)
         # The normal heater watch resets when target=0. Cover even a brief
         # off-target sample during travel, without feeding it into the PID.
         hold = self.drop_hold
@@ -1564,11 +1651,15 @@ class DetachableHeaterSensor:
             hold.stop('second thermal transient during pause')
             return True
         if reason:
+            warning = None
+        if warning:
+            reason = warning + ' temperature drop'
+        if reason:
             context = self.context(now)
             target, pwm = self.heater.target_temp, self.heater.last_pwm_value
             self.valid_samples = 0
             self.stop_aux_output(now)
-            if (reason == 'rapid temperature drop' or (context[1] == 'printing'
+            if (warning or reason == 'rapid temperature drop' or (context[1] == 'printing'
                     and reason in ('temperature falling at high PWM (early)',
                                    'temperature falling at high PWM (20C)',
                                    'insufficient temperature gain at high PWM'))):
@@ -1577,14 +1668,18 @@ class DetachableHeaterSensor:
                 try:
                     peak = max((r[2] for r in self.trace.rows if r[2] is not None
                                 and read_time - r[0] <= 1.), default=temperature)
+                    if warning:
+                        event_peak = self.print_band.peak
+                        self.print_band.reset()
                     nozzle_target = getattr(nozzle,'target_temp',None)
-                    recovering = self.drop_hold.begin(now, context, target, peak, temperature)
+                    recovering = self.drop_hold.begin(now, context, target, event_peak if warning else peak, temperature)
                     if recovering:
                         self.drop_hold.reason = reason
                     self.trace.save(self, now, context, dict(
                         reason=reason, mcu_time=read_time, temp_C=temperature, target_C=target,
                         adc_ratio=getattr(self.source, 'raw', None), command_pwm=pwm,
-                        peak_1s_C=peak, nozzle_target_C=nozzle_target,
+                        peak_1s_C=peak, band_peak_C=event_peak if warning else None,
+                        nozzle_target_C=nozzle_target,
                         nozzle_temp_C=getattr(nozzle,'last_temp',None)))
                 except Exception:
                     logging.exception('Cannot save auxiliary trace')
@@ -1595,6 +1690,9 @@ class DetachableHeaterSensor:
             if reason == 'rapid temperature drop' and self.manual_removal_allowed(context):
                 self.start_manual_check(now, read_time, target, context)
                 return True
+            # Keep detailed band reason in the trace and use the localized fault key.
+            if warning:
+                reason = 'rapid temperature drop'
             self.fault('Auxiliary %s (%.1f/%.1f C, PWM %.3f)' %
                        (reason, temperature, target, pwm))
             return True

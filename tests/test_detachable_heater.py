@@ -163,7 +163,7 @@ class Tests(unittest.TestCase):
   self.print_state='printing'
   self.a.callback=Mock()
   self.a.sample(10.,'connected',110.)
-  self.a.inspect_intermediate(10.1,90.)
+  self.a.inspect_intermediate(10.1,80.)
   self.assertTrue(self.shutdown)
   self.assertEqual(self.a.callback.call_count,1)
 
@@ -212,7 +212,30 @@ class Tests(unittest.TestCase):
   for j in range(11):
    self.assertIsNone(watch.observe(20.+j/10.,200.-j,210.,.3,1.))
   self.assertIsNone(watch.observe(21.1,186.,210.,.3,1.))
-  self.assertIn('drop',watch.observe(21.2,178.,210.,.3,1.))
+  self.assertIsNone(watch.observe(21.2,178.,210.,.3,1.))
+  self.assertIn('drop',watch.observe(21.3,166.,210.,.3,1.))
+
+ def test_primary_drop_window(self):
+  for delta,elapsed,trip in [(20.,.1,False),(29.99,1.,False),(30.,1.,True),
+                             (30.01,.1,True),(30.,1.001,False)]:
+   with self.subTest(delta=delta,elapsed=elapsed):
+    w=m.AuxiliaryHeatWatch()
+    w.observe(0.,250.,250.,.5,1.)
+    self.assertEqual(w.observe(elapsed,250.-delta,250.,.5,1.),
+                     'rapid temperature drop' if trip else None)
+
+ def test_rise_and_high_pwm_are_independent(self):
+  for before,after,pwm,reason in [(210.,230.,.4,'rapid temperature rise'),
+                                 (250.,235.,1.,'temperature falling at high PWM (early)'),
+                                 (250.,230.,1.,'temperature falling at high PWM (20C)')]:
+   w=m.AuxiliaryHeatWatch()
+   w.observe(0.,before,250.,pwm,1.)
+   self.assertEqual(w.observe(.5,after,250.,pwm,1.),reason)
+
+ def test_trace_21_86_drop(self):
+  w=m.AuxiliaryHeatWatch()
+  for i,temp in enumerate([257.65,249.95,248.47,252.27,244.45,235.79]):
+   self.assertIsNone(w.observe(i*.1,temp,250.,1.,1.))
 
  def test_first_sample_off(self):
   self.detach();self.assertEqual((self.h.target_temp,self.h.last_pwm_value),(0,0));self.assertFalse(self.shutdown)

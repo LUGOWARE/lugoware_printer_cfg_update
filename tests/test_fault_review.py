@@ -14,18 +14,19 @@ class Review(unittest.TestCase):
             w = AuxiliaryHeatWatch()
             w.observe(0, 200, 220, pwm, 1)
             return w.observe(dt, temp, 220, pwm, 1)
-        for sign, label, limit in [(1,'rise',20),(-1,'drop',20)]:
+        for sign, label, limit in [(1,'rise',20),(-1,'drop',30)]:
             self.assertIn(label, sample(1, 200+sign*limit))
             self.assertIsNone(sample(1.01, 200+sign*limit))
             self.assertIsNone(sample(.9, 200+sign*(limit-.1)))
 
     def test_distinct_drop_guards(self):
         for duty in (.2, .89, .90, 1.):
-            for delta in (14.9,15.,16.,19.9,20.,21.):
+            for delta in (14.9,15.,16.,19.9,20.,21.,29.99,30.):
                 w=AuxiliaryHeatWatch()
                 w.observe(0.,200.,200.,duty,1.)
                 reason=w.observe(.2,200.-delta,200.,duty,1.)
-                expected=('rapid temperature drop' if delta>=20 else
+                expected=('rapid temperature drop' if delta>=30 else
+                          'temperature falling at high PWM (20C)' if duty>=.9 and delta>=20 else
                           'temperature falling at high PWM (early)' if duty>=.9 and delta>=15 else None)
                 self.assertEqual(reason,expected,(delta,duty))
 
@@ -241,7 +242,7 @@ class ToolSetpointTests(unittest.TestCase):
             for i in range(1,5):
                 self.assertIsNone(watch.observe(5+i,225-3*i,target,1,1))
             self.assertIn('falling',watch.observe(10,210,target,1,1))
-        for temp,reason in [(180,'drop'),(220,'rise')]:
+        for temp,reason in [(170,'drop'),(220,'rise')]:
             watch=AuxiliaryHeatWatch()
             watch.observe(0,200,210,1,1)
             self.assertIn(reason,watch.observe(.8,temp,230,1,1))

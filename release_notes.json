@@ -10,40 +10,40 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.51",
+    "version": "1.3.52",
     "date": "2026/12/23",
     "notes": {
       "ko": [
-        "메인세일 온도 카드 아래에 XY 모터 보정을 추가했습니다. 툴 선택, 진행 상태 확인, 중지, 이전 결과 조회가 가능합니다. 화면에 나타나지 않으면 브라우저를 새로고침하세요.",
-        "보정 시작 중에도 중지 요청을 유지하고, 프린터 화면에서 업데이트 창을 닫은 뒤 다시 시작할 수 없던 문제를 수정했습니다."
+        "메인세일에서 출력 시작 후 선택한 파일의 분석 상태와 실제 출력 여부를 확인합니다. 변경 사항을 적용하려면 새로고침하세요.",
+        "툴헤드 보조형은 1초 내 30°C 이상 급락 시 즉시 가열을 차단합니다. 출력 중 20°C 이상 30°C 미만 급락이 5초간 지속되거나 재발하면 보호 정지합니다. 다른 보호 조건은 먼저 작동할 수 있습니다."
       ],
       "en": [
-        "XY motor calibration is available below the temperature panel in Mainsail. Select a tool, track progress, stop calibration or view the previous result. Refresh your browser if the panel is missing.",
-        "Stop requests are preserved during calibration startup. Fixed an issue that prevented starting another update after closing the update dialog on the printer screen."
+        "Mainsail checks analysis and print status for the selected file. Refresh your browser after updating.",
+        "The auxiliary toolhead heater cuts out on a drop of at least 30°C within one second. During printing, a drop of 20°C to under 30°C triggers a protective stop if it lasts five seconds or recurs. Other protections may act sooner."
       ],
       "zh_CN": [
-        "在 Mainsail 温度面板下方新增 XY 电机校准功能。可选择工具头、查看进度、停止校准或查看上次结果。若未显示，请刷新浏览器。",
-        "校准启动期间也会保留停止请求。修复了在打印机屏幕上关闭更新窗口后无法再次启动更新的问题。"
+        "Mainsail 会检查所选文件的分析和打印状态。更新后请刷新浏览器。",
+        "辅助工具头在一秒内降温至少 30°C 时立即停止加热。打印时降温达到 20°C 且低于 30°C，持续五秒或再次发生时触发保护停止。其他保护可能更早触发。"
       ],
       "zh_TW": [
-        "在 Mainsail 溫度面板下方新增 XY 馬達校正功能。可選擇工具頭、查看進度、停止校正或查看上次結果。若未顯示，請重新整理瀏覽器。",
-        "校正啟動期間也會保留停止請求。修正了在印表機螢幕上關閉更新視窗後無法再次啟動更新的問題。"
-      ],
-      "jp": [
-        "Mainsail の温度パネルの下に XY モーター補正を追加しました。ツールの選択、進捗の確認、補正の停止、前回の結果の確認ができます。表示されない場合はブラウザーを再読み込みしてください。",
-        "補正の開始処理中も停止要求が保持されます。プリンター画面で更新ウィンドウを閉じた後、再度更新を開始できない問題を修正しました。"
-      ],
-      "es": [
-        "La calibración de los motores XY está disponible debajo del panel de temperatura de Mainsail. Permite seleccionar una herramienta, seguir el progreso, detener la calibración y consultar el resultado anterior. Si no aparece, recarga la página.",
-        "Se conservan las solicitudes de parada durante el inicio de la calibración. Se corrigió un fallo que impedía iniciar otra actualización tras cerrar la ventana de actualización en la pantalla de la impresora."
+        "Mainsail 會檢查所選檔案的分析與列印狀態。更新後請重新整理瀏覽器。",
+        "輔助工具頭在一秒內降溫至少 30°C 時立即停止加熱。列印時降溫達 20°C 且低於 30°C，持續五秒或再次發生時觸發保護停止。其他保護可能更早觸發。"
       ],
       "ja": [
-        "Mainsail の温度パネルの下に XY モーター補正を追加しました。ツールの選択、進捗の確認、補正の停止、前回の結果の確認ができます。表示されない場合はブラウザーを再読み込みしてください。",
-        "補正の開始処理中も停止要求が保持されます。プリンター画面で更新ウィンドウを閉じた後、再度更新を開始できない問題を修正しました。"
+        "Mainsail で選択したファイルの解析と印刷状況を確認します。更新後にブラウザーを再読み込みしてください。",
+        "補助型では1秒以内に30°C以上低下すると直ちに加熱を遮断します。印刷中に20°C以上30°C未満の低下が5秒続くか再発すると保護停止します。他の保護が先に作動する場合があります。"
+      ],
+      "es": [
+        "Mainsail comprueba el análisis y la impresión del archivo seleccionado. Recarga el navegador tras actualizar.",
+        "El cabezal auxiliar corta el calor si la temperatura baja al menos 30°C en un segundo. Durante la impresión, una caída de 20°C a menos de 30°C activa una parada de protección si dura cinco segundos o se repite. Otras protecciones pueden actuar antes."
+      ],
+      "jp": [
+        "Mainsail で選択したファイルの解析と印刷状況を確認します。更新後にブラウザーを再読み込みしてください。",
+        "補助型では1秒以内に30°C以上低下すると直ちに加熱を遮断します。印刷中に20°C以上30°C未満の低下が5秒続くか再発すると保護停止します。他の保護が先に作動する場合があります。"
       ],
       "zh": [
-        "在 Mainsail 温度面板下方新增 XY 电机校准功能。可选择工具头、查看进度、停止校准或查看上次结果。若未显示，请刷新浏览器。",
-        "校准启动期间也会保留停止请求。修复了在打印机屏幕上关闭更新窗口后无法再次启动更新的问题。"
+        "Mainsail 会检查所选文件的分析和打印状态。更新后请刷新浏览器。",
+        "辅助工具头在一秒内降温至少 30°C 时立即停止加热。打印时降温达到 20°C 且低于 30°C，持续五秒或再次发生时触发保护停止。其他保护可能更早触发。"
       ]
     }
   }

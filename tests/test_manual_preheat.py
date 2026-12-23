@@ -27,7 +27,7 @@ class ManualHeat(unittest.TestCase):
         self.a.sample(t, state, temp)
         f.state = state
 
-    def trigger(self, temp=155.):
+    def trigger(self, temp=150.):
         self.sample(10., temp)
         self.assertEqual((self.h.target_temp,self.h.last_pwm_value), (0,0))
 

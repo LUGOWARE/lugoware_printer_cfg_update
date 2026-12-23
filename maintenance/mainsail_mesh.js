@@ -22,6 +22,49 @@
     es: ['Malla de cama', 'Comprueba la ruta del archivo.', 'Iniciando impresión…', 'No se pudo iniciar. Revisa la conexión y la consola.', 'Sin confirmación. Comprueba la impresora antes de reintentar.']
   };
 
+  const progress = {
+    ko: ['파일 분석 중입니다. 다시 시작하지 마세요.', '파일 분석에 실패했습니다. 콘솔을 확인하세요.', '선택한 파일의 출력이 완료됐습니다.', '이전 요청이 있습니다. 프린터 상태를 먼저 확인하세요.'],
+    en: ['Analyzing file. Do not start again.', 'File analysis failed. Check the console.', 'The selected print is complete.', 'Previous request detected. Check printer status first.'],
+    ja: ['ファイルを解析中です。再度開始しないでください。', '解析に失敗しました。コンソールを確認してください。', '選択した印刷が完了しました。', '前の要求があります。先にプリンターの状態を確認してください。'],
+    zh: ['正在分析文件。请勿重复启动。', '文件分析失败。请检查控制台。', '所选文件已打印完成。', '已有请求。请先检查打印机状态。'],
+    es: ['Analizando el archivo. No inicies otra impresión.', 'Error de análisis. Revisa la consola.', 'La impresión seleccionada ha terminado.', 'Hay una solicitud previa. Comprueba el estado de la impresora.']
+  };
+  function snapshot(vm) {
+    const p = vm.$store?.state?.printer;
+    const job = p?.print_stats, analysis = p?.lugo_preanalysis;
+    return {state:job?.state, file:job?.filename, active:p?.virtual_sdcard?.is_active,
+      generation:analysis?.generation, analysis:analysis?.state, name:analysis?.filename};
+  }
+  const busy = s => ['printing','paused'].includes(s.state) || s.active ||
+    ['reading','finishing'].includes(s.analysis);
+
+  // Mainsail already subscribes to printer objects. No extra RPC or retry.
+  async function verify(vm, ui, socket, filename, before) {
+    const path = selectedPath(vm, filename);
+    if (!path || path !== ui.path) return 4;
+    for (let tick=0; tick<=490; tick++) {
+      if (vm.$socket !== socket || vm.__lugoMeshUI !== ui || !ui.row.isConnected ||
+          !ui.dialog.matches('.v-dialog--active') || selectedPath(vm, filename) !== path) return 4;
+      const now = snapshot(vm);
+      const same = typeof now.file === 'string' &&
+        now.file.replace(/^\//, '') === ui.rawPath;
+      const fresh = Number.isInteger(before.generation) && now.generation > before.generation &&
+        now.name === path.split('/').pop();
+      if (fresh && now.analysis === 'error') return 6;
+      if (now.state === 'error' && before.state !== 'error') return 3;
+      if (now.state === 'printing' && same && now.active === true && before.state) return 0;
+      if (same && now.state === 'complete' && before.state && before.state !== 'complete') return 7;
+      if (fresh && ['reading','finishing'].includes(now.analysis)) {
+        ui.note.textContent = ui.words[5];
+        if (tick === 490) return 4;
+      } else if (tick >= 40) {
+        return 4;
+      }
+      await new Promise(resolve => setTimeout(resolve, tick < 40 ? 250 : 2000));
+    }
+    return 4;
+  }
+
   function selectedPath(vm, name) {
     const selected = vm.file?.filename;
     if (name === undefined || name === '') name = selected;
@@ -39,11 +82,11 @@
     if (socket.instance && socket.instance.readyState !== 1) throw Error('Socket closed');
     if (typeof socket.emitAndWait === 'function') return socket.emitAndWait(method, params);
     if (typeof socket.emit !== 'function') throw Error('No supported socket API');
-    // Older emit returns void. Use its own success action; never equate enqueue with success.
+    // Older emit returns void. Wait for its RPC response when available.
     const ws = socket.instance;
     const id = socket.messageId;
     if (!Number.isSafeInteger(id) || typeof ws?.addEventListener !== 'function')
-      return socket.emit(method, params, {action: 'switchToDashboard'});
+      return socket.emit(method, params, {});
     return new Promise((resolve) => {
       const finish = (result) => {
         clearTimeout(expiry);
@@ -61,7 +104,7 @@
       ws.addEventListener('message', read);
       ws.addEventListener('close', lost);
       try {
-        if (socket.emit(method, params, {action:'switchToDashboard'}) === false) finish(false);
+        if (socket.emit(method, params, {}) === false) finish(false);
       } catch { finish(false); }
     });
   }
@@ -70,13 +113,23 @@
     if (vm.__lugoMeshWrapped) return;
     vm.__lugoMeshWrapped = true;
     vm.startPrint = async function(filename) {
+      if (!this.__lugoMeshUI?.row.isConnected) install();
       const ui = this.__lugoMeshUI;
-      if (pending || ui.sent || !ui.row.isConnected || !ui.dialog.matches('.v-dialog--active')) return;
+      if (!ui.row.isConnected || !ui.dialog.matches('.v-dialog--active')) {
+        window.alert(ui.words[4]); return;
+      }
+      if (pending || ui.sent) {
+        if (!ui.sent) ui.note.textContent = ui.words[8];
+        return;
+      }
       const {input, note, words} = ui;
       const path = selectedPath(this, filename);
       if (!path) { note.textContent = words[1]; return; }
+      const before = snapshot(this);
+      if (busy(before)) { note.textContent = words[8]; return; }
+      ui.path = path;
+      ui.rawPath = path.replaceAll(String.fromCharCode(92, 34), '"');
       const socket = this.$socket;
-      const legacy = typeof socket?.request !== 'function' && typeof socket?.emitAndWait !== 'function';
       const script = 'SCREEN_MESH_SELECT ENABLE=' + Number(input.checked) +
         '\nSDCARD_PRINT_FILE FILENAME="' + path + '"';
       note.textContent = words[2];
@@ -97,6 +150,8 @@
         const result = await Promise.race([reply, timeout]);
         if (result == null) { notify(4); return; }
         if (result === false || result.error) throw Error('RPC rejected');
+        const verdict = await verify(this, ui, socket, filename, before);
+        if (verdict) { notify(verdict); return; }
       } catch (error) {
         console.error('[LUGOWARE] Print start failed', error);
         notify(3);
@@ -110,10 +165,8 @@
       note.textContent = '';
       if (this.__lugoMeshUI !== ui || selectedPath(this, filename) !== path || this.$socket !== socket) return;
       this.closeDialog();
-      if (!legacy) {
-        try { await this.$store.dispatch('switchToDashboard'); }
-        catch (error) { console.error('[LUGOWARE] Dashboard navigation failed', error); }
-      }
+      try { await this.$store.dispatch('switchToDashboard'); }
+      catch (error) { console.error('[LUGOWARE] Dashboard navigation failed', error); }
     };
   }
   function install() {
@@ -132,7 +185,8 @@
       if (!actions) return;
       const locale = String(vm.$i18n?.locale || 'en').toLowerCase();
       const lang = locale.slice(0,2);
-      const words = notices[lang === 'jp' ? 'ja' : lang] || notices.en;
+      const key = lang === 'jp' ? 'ja' : lang;
+      const words = [...(notices[key] || notices.en), ...(progress[key] || progress.en)];
       const label = words[0];
       const row = document.createElement('label'); row.dataset.lugoMesh = '1';
       row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 24px;gap:16px;cursor:pointer';
@@ -150,6 +204,11 @@
       wrap(vm);
     });
   }
+  // Install before Vue handles a click, including a reopen before the next frame.
+  document.addEventListener?.('click', event => {
+    const actions = event.target.closest?.('.v-dialog--active .v-card__actions');
+    if (actions) install();
+  }, true);
   let scheduled = false;
   new MutationObserver(() => {
     if (scheduled) return;

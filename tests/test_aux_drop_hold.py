@@ -76,7 +76,7 @@ class DropTests(TestCase):
         for i in range(60):
             self.a.sample(4.+i*.1,'connected',201.)
         self.a.source.raw=.051
-        self.a.inspect_intermediate(10.,181.)
+        self.a.inspect_intermediate(10.,171.)
         self.assertEqual(self.v.h.last_pwm_value,0.)
         self.assertEqual(self.v.h.target_temp,0.)
         self.v.print_state='paused'
@@ -100,19 +100,20 @@ class DropTests(TestCase):
         data=json.loads(next(Path(self.tmp.name).glob('*.json')).read_bytes())
         self.assertEqual(len(data['samples']),51)
         self.assertEqual(data['samples'][0][0],5.)
-        self.assertEqual(data['samples'][-1],[10.,.051,181.,'connected',200,.7,False])
+        self.assertEqual(data['samples'][-1],[10.,.051,171.,'connected',200,.7,False])
         self.assertEqual(data['trigger']['command_pwm'],.7)
         self.assertEqual(data['position'],self.pos)
 
     def test_recovery_stays_paused(self):
         self.trigger()
         self.step(49)
+        self.assertEqual(self.h.monitor.drop_limit,15.)
         self.assertEqual(self.h.phase,'observing')
         self.assertIsNone(self.h.trend_result)
         self.assertEqual(self.v.h.target_temp,0.)
         self.step(2)
         self.assertEqual(self.h.trend_result,'recovered')
-        self.assertEqual((self.h.low,self.h.high),(181.,200.))
+        self.assertEqual((self.h.low,self.h.high),(171.,200.))
         self.assertEqual(self.h.phase,'inspection')
         self.step(150)
         self.v.pause.cmd_RESUME.assert_not_called()
