@@ -248,8 +248,9 @@ class ToolSetpointTests(unittest.TestCase):
             self.assertIn(reason,watch.observe(.8,temp,230,1,1))
 
     def make(self,slot):
-        from detachable_heater_sensor import DetachableHeaterSensor
+        from detachable_heater_sensor import DetachableHeaterSensor, PrintDropBand
         a=object.__new__(DetachableHeaterSensor)
+        a.print_band=PrintDropBand()
         a.print_heat_key=None
         a.context=lambda now:(slot,'printing','job',False)
         a.printer=NS(lookup_object={'fast_cancel':NS(phase='docked',slot=slot)}.get)

@@ -49,7 +49,7 @@ class AuxiliaryHeatWatch:
         self.high.clear()
         self.cold_since = None
 
-    def observe(self, t, temp, target, pwm, maximum, *, rebound=None):
+    def observe(self, t, temp, target, pwm, maximum, *, rebound=None, recovery=None):
         if target <= 0.:
             self.reset()
             return
@@ -63,13 +63,14 @@ class AuxiliaryHeatWatch:
             self.recent.popleft()
         # During a verified rebound only, compare against the unchanged
         # setpoint. Keep all samples for fresh drops and high-duty checks.
-        if rebound is not None and temp - target >= 20.:
+        if (rebound is not None or recovery is not None) and temp >= target + 20.:
             return 'rapid temperature rise'
-        for _, prior in self.recent:
+        for sample_time, prior in self.recent:
             if prior - temp >= self.drop_limit:
                 return 'rapid temperature drop'
-            if rebound is None and temp - prior >= 20.:
-                return 'rapid temperature rise'
+            if temp >= prior + 20.:
+                if recovery is None or not recovery.covers(sample_time):
+                    return 'rapid temperature rise'
         self.recent.append((t, temp))
 
         # The effective heater target may change via the screen, G-code or
@@ -104,6 +105,7 @@ class PrintDropBand:
     """Secondary warning for an uninterrupted print, sampled on the MCU clock."""
     def __init__(self):
         self.recent = deque(maxlen=24)
+        self.recovery_ranges = deque(maxlen=24)
         self.reset()
 
     def reset(self):
@@ -112,6 +114,50 @@ class PrintDropBand:
         self.seen = False
         self.first_drop = None
         self.rebound_allowed = False
+        self.clear_recovery()
+
+    def clear_recovery(self):
+        self.recovery_start = None
+        self.near_since = None
+        self.qualified_since = None
+        self.recovered_at = self.recovery_start_completed = None
+        self.recovery_ranges.clear()
+
+    def covers(self, sample_time):
+        return any(start < sample_time <= end for start, end in self.recovery_ranges)
+
+    def track_recovery(self, stamp, temp, target):
+        # Never change the larger drop monitor's seen/since or restart its timer.
+        if self.qualified_since is None:
+            self.qualified_since = stamp
+        if self.recovery_start is not None and stamp - self.recovery_start >= 5.:
+            self.recovery_start = None
+            self.recovery_ranges.clear()
+        if temp < target and self.recovery_start is None:
+            lower = max(stamp - 1., self.qualified_since, self.recovered_at or self.qualified_since)
+            peak, when = max(((v, t) for t, v in self.recent
+                              if lower <= t < stamp), default=(temp, stamp))
+            if 5. <= peak - temp < 30.:
+                self.near_since = None
+                self.recovery_start = stamp
+                self.recovery_ranges.append((when, stamp))
+                self.recovered_at = None
+        if self.recovery_start is not None:
+            self.recovery_ranges[-1] = (self.recovery_ranges[-1][0], stamp)
+            # A full comparison window back inside the noise band also
+            # ends the descent. Later samples must qualify independently.
+            if temp <= target - 5.:
+                self.near_since = None
+            elif self.near_since is None:
+                self.near_since = stamp
+            if temp >= target or (self.near_since is not None
+                                  and stamp - self.near_since >= 1.):
+                self.recovered_at = stamp
+                self.recovery_start_completed = self.recovery_start
+                self.recovery_start = None
+            return self
+        if self.recovery_start_completed is not None and stamp - self.recovery_start_completed < 5.:
+            return self
 
     def observe(self, key, job, stamp, temp):
         if self.key != key or self.file is not job or (
@@ -1412,6 +1458,13 @@ class DetachableHeaterSensor:
             return
         temp = status['temperature']
         if temp >= target:
+            # The first ready check runs after the ADC callback. Count only
+            # its latest matching, at-temperature sample as a starting peak.
+            band = self.print_band
+            if (not self.print_heat_ready and band.key and band.recent
+                    and band.key[:4] == (tool, filename, target, nozzle)
+                    and band.recent[-1][1] >= target):
+                band.qualified_since = band.recent[-1][0]
             self.print_heat_ready = True
         dropped = self.print_heat_ready and temp <= target - 15.
         overheated = temp >= target + 15.
@@ -1635,9 +1688,24 @@ class DetachableHeaterSensor:
                 and 0. < read_time - band.first_drop < 5.
                 and self.source.get_status(now).get('state') == 'connected'):
             rebound = band.first_drop
+        recovery = None
+        if (not warning and band.key is not None and band.last == read_time
+                and (band.first_drop is None or read_time - band.first_drop >= 5.
+                     or band.rebound_allowed)
+                and self.print_heat_ready and not self.pending_print_fault
+                and self.valid_samples >= 9 and not self.failed and not self.drop_hold.locked()
+                and not getattr(self.printer.lookup_object('fast_cancel', None), 'critical', True)
+                and self.source.get_status(now).get('state') == 'connected'):
+            tool, filename, target, nozzle, _ = band.key
+            if self.print_heat_key == (filename, tool, target, nozzle):
+                recovery = band.track_recovery(read_time, temperature, target)
+            else:
+                band.clear_recovery()
+        else:
+            band.clear_recovery()
         reason = self.heat_watch.observe(read_time, temperature, self.heater.target_temp,
                                          self.heater.last_pwm_value, self.heater.max_power,
-                                         rebound=rebound)
+                                         rebound=rebound, recovery=recovery)
         # The normal heater watch resets when target=0. Cover even a brief
         # off-target sample during travel, without feeding it into the PID.
         hold = self.drop_hold

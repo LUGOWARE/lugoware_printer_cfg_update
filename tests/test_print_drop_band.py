@@ -286,3 +286,75 @@ class Band(unittest.TestCase):
         self.feed(c,171.,1,1.)
         self.trip(c)
         self.assertIn('high PWM',c.f.h.reason)
+
+    def test_small_drop_rebound(self):
+        for low in (230.01,231.,235.,240.,245.):
+            for end in (250.,255.,269.99,270.,280.):
+                for path in ((low,), (low,low+1.), (low,249.,250.), (low,249.,260.)):
+                    with self.subTest(path=path,end=end):
+                        self.check_target_case(path,end,end>=270.)
+
+    def test_overlapping_recoveries(self):
+        for end in (260.,269.99,270.):
+            self.check_target_case((257.65,249.95,248.47,252.27,244.45,238.65),end,end>=270.)
+
+    def test_small_drop_without_continuity(self):
+        for change in ('job','phase','target','tool','gap','pause','cancel','off','critical','sensor','warmup','fault'):
+            with self.subTest(change=change):
+                c=self.rig()
+                self.feed(c,200.,12)
+                if change=='warmup': c.a.print_heat_ready=False
+                self.feed(c,181.)
+                if change=='job': c.f.sd.current_file=object()
+                if change=='phase': c.v.cancel.phase='docking'
+                if change=='target': c.v.h.target_temp=210.
+                if change=='tool': c.v.tool=c.v.cancel.slot=0
+                if change=='gap': c.f.t+=.4
+                if change=='pause': c.v.print_state='paused'
+                if change=='cancel': c.v.cancel.requested=True
+                if change=='off': c.a.heat_off_sequence+=1
+                if change=='critical': c.v.cancel.critical=True
+                if change=='sensor': c.a.valid_samples=0
+                if change=='fault': c.a.pending_print_fault=('unsafe',)
+                self.feed(c,205.)
+                self.assertTrue(c.v.shutdown)
+
+    def test_small_drop_unrelated_rise(self):
+        self.check_target_case((231.,250.)+(249.,)*12,269.,True)
+        self.check_target_case((245.01,),266.,True)
+        self.check_target_case((249.,),269.,True)
+
+    def test_small_drop_no_band_or_delay(self):
+        c=self.rig()
+        self.feed(c,200.,12)
+        self.feed(c,181.)
+        self.assertFalse(c.a.print_band.seen)
+        self.feed(c,205.)
+        self.assertFalse(c.v.shutdown)
+        self.feed(c,183.)
+        self.assertTrue(c.a.print_band.seen)
+        self.assertFalse(c.f.sd.must_pause_work or c.v.shutdown)
+
+    def test_small_drop_pwm_priority(self):
+        c=self.rig()
+        self.feed(c,200.,12,1.)
+        self.feed(c,181.,1,1.)
+        self.trip(c)
+        self.assertIn('high PWM',c.f.h.reason)
+
+    def test_new_rise_after_large_drop(self):
+        for count in (1, 12, 45):
+            with self.subTest(n=count):
+                self.check_target_case((229.,250.)+(249.,)*count,269.,True)
+
+    def test_decimal_boundary(self):
+        self.check_target_case((249.9,),269.9,True)
+        self.check_target_case((249.9,),269.899,False)
+
+    def test_new_rise_after_partial_recovery(self):
+        self.check_target_case((229.,249.)+(249.,)*12,269.,True)
+
+    def test_multistep(self):
+        self.check_target_case((231.,232.,249.),255.,False)
+        self.check_target_case((229.,232.,249.),255.,False)
+        self.check_target_case((229.,249.,260.),270.,True)

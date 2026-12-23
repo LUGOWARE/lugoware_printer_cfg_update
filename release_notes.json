@@ -10,40 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.52",
+    "version": "1.3.53",
     "date": "2026/12/23",
     "notes": {
       "ko": [
-        "메인세일에서 출력 시작 후 선택한 파일의 분석 상태와 실제 출력 여부를 확인합니다. 변경 사항을 적용하려면 새로고침하세요.",
-        "툴헤드 보조형은 1초 내 30°C 이상 급락 시 즉시 가열을 차단합니다. 출력 중 20°C 이상 30°C 미만 급락이 5초간 지속되거나 재발하면 보호 정지합니다. 다른 보호 조건은 먼저 작동할 수 있습니다."
+        "보조형에서 정상 출력 중 1초 내 5°C 이상 하락한 뒤 회복할 때, 해당 구간의 급상승은 목표 온도보다 20°C 이상 높을 때 감지합니다. 회복과 무관한 급상승과 기존 고출력·센서 보호는 유지됩니다."
       ],
       "en": [
-        "Mainsail checks analysis and print status for the selected file. Refresh your browser after updating.",
-        "The auxiliary toolhead heater cuts out on a drop of at least 30°C within one second. During printing, a drop of 20°C to under 30°C triggers a protective stop if it lasts five seconds or recurs. Other protections may act sooner."
+        "During normal printing with the auxiliary toolhead, a rebound after a drop of at least 5°C within one second triggers rapid-rise protection at 20°C or more above target. Unrelated rapid rises, high power and sensor faults retain their existing protections."
       ],
       "zh_CN": [
-        "Mainsail 会检查所选文件的分析和打印状态。更新后请刷新浏览器。",
-        "辅助工具头在一秒内降温至少 30°C 时立即停止加热。打印时降温达到 20°C 且低于 30°C，持续五秒或再次发生时触发保护停止。其他保护可能更早触发。"
+        "辅助型正常打印时，若一秒内降温至少 5°C，回升期间温度比目标高出至少 20°C时触发快速升温保护。与回升无关的快速升温、高功率和传感器故障保护保持不变。"
       ],
       "zh_TW": [
-        "Mainsail 會檢查所選檔案的分析與列印狀態。更新後請重新整理瀏覽器。",
-        "輔助工具頭在一秒內降溫至少 30°C 時立即停止加熱。列印時降溫達 20°C 且低於 30°C，持續五秒或再次發生時觸發保護停止。其他保護可能更早觸發。"
+        "輔助型正常列印時，若一秒內降溫至少 5°C，回升期間溫度高於目標至少 20°C 時觸發快速升溫保護。與回升無關的快速升溫、高功率和感測器故障保護維持不變。"
       ],
       "ja": [
-        "Mainsail で選択したファイルの解析と印刷状況を確認します。更新後にブラウザーを再読み込みしてください。",
-        "補助型では1秒以内に30°C以上低下すると直ちに加熱を遮断します。印刷中に20°C以上30°C未満の低下が5秒続くか再発すると保護停止します。他の保護が先に作動する場合があります。"
+        "補助型の通常印刷中に1秒以内に5°C以上低下した後、回復中の急上昇は目標温度を20°C以上上回ると検知します。回復と無関係な急上昇、高出力、センサー異常の保護は維持します。"
       ],
       "es": [
-        "Mainsail comprueba el análisis y la impresión del archivo seleccionado. Recarga el navegador tras actualizar.",
-        "El cabezal auxiliar corta el calor si la temperatura baja al menos 30°C en un segundo. Durante la impresión, una caída de 20°C a menos de 30°C activa una parada de protección si dura cinco segundos o se repite. Otras protecciones pueden actuar antes."
+        "Durante la impresión normal con el cabezal auxiliar, tras una caída de al menos 5°C en un segundo, la protección por subida rápida se activa al recuperar la temperatura si se supera el objetivo en 20°C o más. Se mantienen las protecciones por otras subidas rápidas, alta potencia y fallos del sensor."
       ],
       "jp": [
-        "Mainsail で選択したファイルの解析と印刷状況を確認します。更新後にブラウザーを再読み込みしてください。",
-        "補助型では1秒以内に30°C以上低下すると直ちに加熱を遮断します。印刷中に20°C以上30°C未満の低下が5秒続くか再発すると保護停止します。他の保護が先に作動する場合があります。"
+        "補助型の通常印刷中に1秒以内に5°C以上低下した後、回復中の急上昇は目標温度を20°C以上上回ると検知します。回復と無関係な急上昇、高出力、センサー異常の保護は維持します。"
       ],
       "zh": [
-        "Mainsail 会检查所选文件的分析和打印状态。更新后请刷新浏览器。",
-        "辅助工具头在一秒内降温至少 30°C 时立即停止加热。打印时降温达到 20°C 且低于 30°C，持续五秒或再次发生时触发保护停止。其他保护可能更早触发。"
+        "辅助型正常打印时，若一秒内降温至少 5°C，回升期间温度比目标高出至少 20°C时触发快速升温保护。与回升无关的快速升温、高功率和传感器故障保护保持不变。"
       ]
     }
   }
