@@ -234,7 +234,8 @@ class DetachableHeaterSensor:
         def status(eventtime):
             result = original_status(eventtime)
             sensor = self.source.get_status(eventtime)
-            state = 'checking' if self.manual_detach is not None else sensor['state']
+            result['manual_inspection'] = self.manual_inspection is not None
+            state = 'checking' if self.manual_detach is not None or self.manual_inspection is not None else sensor['state']
             if state != 'connected':
                 result['temperature'] = None
             result['sensor_state'] = state
@@ -1389,6 +1390,137 @@ class DetachableHeaterSensor:
             self.queue_print_fault(tool, filename,
                                    'Toolhead overheating' if overheated else 'Toolhead temperature dropped')
 
+    manual_inspection = None
+    manual_window = None
+
+    def manual_idle(self, now, context):
+        # Require explicit idle evidence. context() defaults to standby when
+        # print_stats is missing, which is not enough for this exception.
+        obj = self.printer.lookup_object
+        stats = obj('print_stats', None)
+        sd = obj('virtual_sdcard', None)
+        pause = obj('pause_resume', None)
+        tools = obj('gcode_macro TOOL_STATE', None)
+        fast = obj('fast_cancel', None)
+        temps = obj('lugo_tool_temperature', None)
+        return (self.source.sync_manual_preheat and self.manual_removal_allowed(context)
+                and stats and stats.get_status(now).get('state') == context[1]
+                and self.context(now) == context and not self.failed
+                and sd and not sd.is_active() and sd.current_file is None
+                and pause and not pause.is_paused and not getattr(pause, 'pause_command_sent', False)
+                and fast and fast.phase in ('normal', 'idle', 'empty', 'docked')
+                and tools and not tools.get_status(now).get('changing', 0)
+                and not (temps and (temps.depth or temps.changing or temps.start_tool is not None))
+                and not self.drop_hold.locked() and not self.dock_exit
+                and not self.pending_print_fault and not self.preheat_dock_unchecked()
+                and not getattr(self, 'dock_recovery_travel', False))
+
+    def start_manual_check(self, now, stamp, target, context):
+        self.manual_detach = (now + .5, target, context)
+        self.manual_window = None
+        if target <= 0 or not self.manual_idle(now, context):
+            return
+        # Only a return to a known, recent pre-event reading qualifies.
+        previous = [row for row in self.trace.rows if row[6] and 0 < stamp-row[0] <= .35]
+        if not previous:
+            return
+        _, _, temp, state, _, _, _ = previous[-1]
+        if state == 'connected' and temp is not None and self.minimum <= temp <= self.maximum:
+            self.manual_window = (temp, stamp, None, 0)
+
+    def manual_sample(self, now, stamp, temp, latest):
+        if self.manual_window is None:
+            return
+        ref, last, first, count = self.manual_window
+        if (not self.manual_idle(now, self.manual_detach[2])
+                or self.heater.target_temp or self.heater.last_pwm_value
+                or not math.isfinite(temp) or not self.minimum <= temp <= self.maximum
+                or abs(temp-ref) > 4. or not 0 < stamp-last <= .25):
+            self.manual_window = None
+        elif latest:
+            self.manual_window = (ref, stamp, now if first is None else first, count+1)
+
+    def finish_manual_check(self, now):
+        deadline, _, context = self.manual_detach
+        window = self.manual_window
+        self.manual_window = None
+        reason = 'Toolhead low temperature without confirmed detachment'
+        if window is None:
+            return self.fault(reason)
+        ref, stamp, first, count = window
+        src = self.source
+        if (not self.manual_idle(now, context) or count < 3 or now-first < .18
+                or now-deadline > .2 or src.get_status(now)['state'] != 'connected'
+                or not 0 <= now-src.last <= .2
+                or not 0 <= self.heater.mcu_pwm.get_mcu().estimated_print_time(now)-stamp <= .25
+                or self.heater.target_temp or self.heater.last_pwm_value):
+            return self.fault(reason)
+        # No automatic reheat. Keep both heaters off until stable removal.
+        try:
+            self.drop_hold.cut()
+            if any(h.target_temp or h.last_pwm_value for h in (self.nozzle_heater,self.heater)):
+                return self.fault(reason)
+            self.manual_inspection = []
+            self.manual_detach = None
+            self.manual_targets = None
+            self.valid_samples = 0
+            self.manual_open = None
+            self.manual_recent = deque([(stamp, ref)], maxlen=24)
+            nozzle = self.nozzle_heater
+            sd = self.printer.lookup_object('virtual_sdcard')
+            def protect(obj, key):
+                original = getattr(obj, key)
+                def guarded(*args, **kwargs):
+                    if key != 'do_resume' and (args[0] if args else kwargs.get('degrees', kwargs.get('target_temp'))) == 0:
+                        return original(*args, **kwargs)
+                    raise self.printer.command_error('Inspect tool contacts and remove tool before heating or printing')
+                self.manual_inspection.append((obj,key,original,guarded))
+                setattr(obj,key,guarded)
+            protect(nozzle,'set_temp')
+            protect(nozzle,'alter_target')
+            protect(sd,'do_resume')
+            logging.warning('Manual preheat cancelled: unconfirmed tool removal, heaters commanded off')
+            src.gcode.respond_info('Manual preheat off. Inspect tool contacts after cooling. Remove tool fully before reheating.')
+        except Exception:
+            logging.exception('Cannot secure manual preheat inspection')
+            self.fault(reason)
+
+    def inspect_manual_sample(self, now, stamp, state, temperature):
+        self.valid_samples = 0
+        if state == 'disconnected' and temperature is None:
+            if self.manual_open is None or not 0 < stamp-self.manual_open[1] <= .25:
+                self.manual_open = (now, stamp, 1)
+            else:
+                first, _, count = self.manual_open
+                self.manual_open = (first, stamp, count+1)
+            return
+        self.manual_open = None
+        if (state != 'connected' or temperature is None
+                or not self.minimum <= temperature <= self.maximum):
+            return self.fault('Toolhead sensor %s during detachment check' % state)
+        if any(0 <= stamp-t <= 1. and abs(temperature-v) >= 20.
+               for t,v in self.manual_recent):
+            return self.fault('Repeated temperature transient during manual inspection')
+        self.manual_recent.append((stamp,temperature))
+
+    def inspect_manual_off(self, now):
+        if (self.dock_pending or self.drop_hold.locked()
+                or self.context(now)[1] in ('printing','paused')
+                or any(h.target_temp or h.last_pwm_value for h in (self.nozzle_heater,self.heater))):
+            return self.fault('Unexpected activity during manual tool inspection')
+        if (self.manual_open is not None and self.manual_open[2] >= 3
+                and now-self.manual_open[0] >= .18
+                and 0 <= self.heater.mcu_pwm.get_mcu().estimated_print_time(now)-self.manual_open[1] <= .25
+                and self.source.get_status(now)['state'] == 'disconnected'
+                and 0 <= now-self.source.last <= .2 and not self.failed):
+            if any(getattr(obj,key) is not guard for obj,key,_,guard in self.manual_inspection):
+                return self.fault('Manual tool inspection guard changed')
+            for obj,key,original,_ in self.manual_inspection:
+                setattr(obj,key,original)
+            self.manual_inspection = None
+            self.manual_targets = None
+            self.source.gcode.respond_info('Tool removed. Recheck contacts and request preheat again.')
+
     def manual_removal_allowed(self, context):
         diagnostics = self.printer.lookup_object('lugo_diagnostics', None)
         return (context[1] in ('standby', 'complete', 'cancelled')
@@ -1398,6 +1530,12 @@ class DetachableHeaterSensor:
                 and (self.nozzle_heater.control, self.heater.control) == self.manual_controls)
 
     def inspect_intermediate(self, read_time, temperature):
+        if self.manual_detach is not None:
+            self.manual_sample(self.source.reactor.monotonic(), read_time, temperature, False)
+            return
+        if self.manual_inspection is not None:
+            return self.inspect_manual_sample(self.source.reactor.monotonic(), read_time,
+                                              'connected', temperature)
         # Safety only: never run the PID or advance presence debounce for a burst.
         if self.heater is not None and not self.failed and self.manual_detach is None:
             self.trace.add(read_time, getattr(self.source,'raw',None), temperature,
@@ -1455,7 +1593,7 @@ class DetachableHeaterSensor:
             # A separating manual contact may traverse valid cold temperatures.
             # Stop first. Only a confirmed open within 0.5s counts as removal.
             if reason == 'rapid temperature drop' and self.manual_removal_allowed(context):
-                self.manual_detach = (now + .5, target, context)
+                self.start_manual_check(now, read_time, target, context)
                 return True
             self.fault('Auxiliary %s (%.1f/%.1f C, PWM %.3f)' %
                        (reason, temperature, target, pwm))
@@ -1496,15 +1634,19 @@ class DetachableHeaterSensor:
                      or temperature < self.minimum)):
             self.drop_hold.stop('contact lost')
             return
+        if self.manual_inspection is not None:
+            return self.inspect_manual_sample(now, read_time, state, temperature)
         if self.manual_detach is not None:
             deadline, target, context = self.manual_detach
-            if now >= deadline:
-                self.fault('Toolhead low temperature without confirmed detachment')
-            elif state == 'disconnected':
-                self.manual_detach = None
+            if state == 'disconnected' and now < deadline and temperature is None:
+                self.manual_detach = self.manual_window = None
                 self.detached(now, target if self.context(now) == context else 0.)
             elif state != 'connected' or temperature is None:
                 self.fault('Toolhead sensor %s during detachment check' % state)
+            else:
+                self.manual_sample(now, read_time, temperature, True)
+                if now >= deadline:
+                    self.finish_manual_check(now)
             return
         if state == 'disconnected':
             self.valid_samples = 0
@@ -1519,8 +1661,9 @@ class DetachableHeaterSensor:
                         and math.isfinite(temperature) and self.manual_removal_allowed(context)):
                     # A separating contact can pass through a cold reading before
                     # it reaches the raw open-circuit range. No heat during that check.
-                    self.manual_detach = (now + .5, self.heater.target_temp, context)
+                    target = self.heater.target_temp
                     self.stop_aux_output(now)
+                    self.start_manual_check(now, read_time, target, context)
                     return
                 self.fault('Sensor %s, temperature %s during heating/cooldown guard' % (state, temperature))
             # Idle detachment/contact transitions must not feed the heater PID.
@@ -1566,7 +1709,7 @@ class DetachableHeaterSensor:
         self.heater.set_temp(target)
 
     def sync_manual_targets(self, now):
-        if self.manual_detach is not None:
+        if self.manual_detach is not None or self.manual_inspection is not None:
             return
         nozzle, aux = self.nozzle_heater, self.heater
         observed = (nozzle.target_temp, aux.target_temp)
@@ -1622,8 +1765,17 @@ class DetachableHeaterSensor:
         self.manual_targets = (nozzle.target_temp, aux.target_temp, True)
 
     def watchdog(self, eventtime):
-        if self.manual_detach is not None and eventtime >= self.manual_detach[0]:
-            self.fault('Toolhead low temperature without confirmed detachment')
+        if self.manual_detach is not None:
+            if eventtime >= self.manual_detach[0]:
+                self.finish_manual_check(eventtime)
+            elif self.manual_window and not self.manual_idle(eventtime, self.manual_detach[2]):
+                self.manual_window = None
+        if self.manual_inspection is not None:
+            if self.source.get_status(eventtime)['state'] == 'stale':
+                self.fault('No recent temperature samples')
+            else:
+                self.inspect_manual_off(eventtime)
+            return eventtime + .1
         hold = getattr(self, 'drop_hold', None)
         if hold and hold.active and not self.failed:
             self.drop_hold.tick(eventtime)
