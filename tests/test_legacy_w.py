@@ -77,10 +77,34 @@ class LegacyW(unittest.TestCase):
         assets = M / 'toolhead_variant'
         macros = installer.legacy_payload(assets)
         for n in ['DOCK_2','DOCK_TOOL_2','Prime_Calibrate_2','_TOOL_RETRY_DOCK_XY_T3']:
-            self.assertIn('Y108.5 ', macros[n])
-            self.assertNotIn('Y107', macros[n])
-        self.assertIn('variable_retry_y: 108.5', macros['_TOOL_RETRY_DOCK_XY_T3'])
-        self.assertIn('Y107 ', macros['_TOOL_RETRY_PARK_XY_T3'])
+            self.assertIn('Y109 ', macros[n])
+
+        self.assertIn('variable_retry_y: 109.0', macros['_TOOL_RETRY_DOCK_XY_T3'])
+        self.assertIn('Y97 ', macros['_TOOL_RETRY_PARK_XY_T3'])
         (self.home / 'legacy_w.json').write_bytes(b'{}')
         with self.assertRaises(ValueError):
             installer.legacy_payload(self.home)
+
+    def test_legacy_prime_targets(self):
+        import re
+        macros = installer.legacy_payload(M / 'toolhead_variant')
+        for i, y in enumerate((249, 179, 109, 39)):
+            dock = macros['DOCK_TOOL_' + str(i)]
+            retry = macros['_TOOL_RETRY_DOCK_XY_T' + str(i + 1)]
+            for block in (dock, retry):
+                self.assertEqual(re.findall(r'G1 Y([\d.]+) F', block)[-1], str(y))
+            self.assertIn('variable_retry_y: %d.0' % y, retry)
+            check = macros['Prime_Calibrate_' + str(i)]
+            self.assertEqual(len(re.findall(r'G1 Y%d F\d+\s+G1 X367\.8 ' % y, check)), 2)
+            self.assertNotIn('H_D', dock)
+            self.assertEqual(dock.count('FAST_CANCEL_WAIT P=5000'), 1)
+            self.assertIn('G1 E{12 if first_use == 1 else 7.5} F50' if i>=2 else 'G1 E7.5 F50', dock)
+            self.assertIn('G1 E1 F20', dock)
+            self.assertIn('G1 E-1.5 F1000', dock)
+            self.assertIn('EXIT_X=367.8', dock)
+            self.assertIn('variable_retry_x: 367.8', retry)
+            self.assertNotRegex(retry, r'(?m)^\s*G1 .*?\bE[-.0-9]+')
+            self.assertIn('Y%d F1000' % (y-12), macros['PARK_TOOL_'+str(i)])
+            self.assertIn('Y%d F{' % (y-12), macros['_TOOL_RETRY_PARK_XY_T'+str(i+1)])
+            self.assertIn('[normal_temp + 25, 298]|min', dock)
+            self.assertEqual(dock.count(', 298]|min'), 2)

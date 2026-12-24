@@ -6,14 +6,14 @@ import math
 import glob
 
 LEGACY_PINS = {
-    "PARK_XY_T1": "bf4f944d564c31907d784956ab120d97a08f853c6c8fcf928d9a301bba254d2b",
-    "DOCK_XY_T1": "1a4b2ba7005d65fb2883781da37078248e73742b04ab01ac60161a8768783dac",
-    "PARK_XY_T2": "db7f314fc53e06add7cce7ca038de43ac71c6e7c0009e6b9f2c288b2595237ca",
-    "DOCK_XY_T2": "a24abce960c7b2a62959d534e2b4bfbfa9087c270349358c716d9899a46d9cd0",
-    "PARK_XY_T3": "a34cca1ee1ca65f8075d4d91c412e963cc4337f2c48725594026444e5545833e",
-    "DOCK_XY_T3": "288274f084cff62fa72633795c3673ac8fbf880086070238c26e1788762e3fe5",
-    "PARK_XY_T4": "b231d32fc6a836d6c178fbd06436983d8d292f197c84761d41ce1039f34904ad",
-    "DOCK_XY_T4": "537a5862e17ac8dc236c1593bbece11d936669743a1d099162e7a1d1907032cb"
+    "DOCK_XY_T1": "864698ca3247317a6d3f896f2af8586daa1fa178240528fc1294850a5faf191a",
+    "PARK_XY_T1": "8e2bf2c21847869efdc3ca5798f3952efb500a9e2ca289ed0d72d84841eb7fe7",
+    "DOCK_XY_T2": "0d4fff4e65d343a151da37a1ea4e7e80f6d2333e709d60baf447a7907ae68c17",
+    "PARK_XY_T2": "22d3f10b8008066c8f16c900d22d209a5840b8ab615ca58d1a4f23a9a63f8f53",
+    "DOCK_XY_T3": "1de5ce04c881f7e1ed8bcd630736624cda1d716f44d24a232f7944d29be7f23e",
+    "PARK_XY_T3": "90e88f4d58c9838a1d8f94e20a5f03f96a3d4f71012a048fb200c17f555a99bd",
+    "DOCK_XY_T4": "827405693715604590096be242643a880f924bcf0cdbcfedd944bb9341fdae49",
+    "PARK_XY_T4": "db29a391b87bf5a8b905c9685eb5cd323a03ebe488ece1d3d6ab3ed4ee73bb81"
 }
 ASSETS = Path(__file__).with_name('toolhead_variant')/'xy'
 SECTION = re.compile(r'(?mi)^\[([^\]\r\n]+)\][^\n]*(?:\n|$)')
@@ -217,6 +217,8 @@ def integrate(home, changes, model, auxiliary, *, legacy=False):
             raise ValueError('W standard required')
         # Ship only this machine's reviewed whitelist; never learn hashes from live config.
         files['route_pins.py'] = b"PINS = "+repr(LEGACY_PINS).encode()+b"\nAUX_PINS = {}\n"
+        files['xy_policy.py'] += (
+            b"\nINDIA_RACK = True\nDOCK, EXIT, PARK = 367.8, (367.8, 361, 333), 334.5\n")
         key = b'595ff410ff1331008bad9fa1b6171b323a92e4b8e48e25fef3e39f7c6f53af94'
         if files['skip_w.py'].count(key) != 1:
             raise ValueError('Unknown W layout')

@@ -10,31 +10,39 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.58",
+    "version": "1.3.59",
     "date": "2026/12/24",
     "notes": {
       "ko": [
+        "W 표준형(구버전)에 인도 슬라이서용 도킹·파킹·툴 교체 경로를 적용했습니다. T0~T3 프라임은 X367.8, Y249/179/109/39 mm입니다. 파킹과 초기 도킹은 목표 +25°C, 상한 298°C이며 프라임 전 5초 고정 대기합니다. 첫 압출은 7.5/7.5/12/12 mm, 이후 7.5 mm입니다. 출력 전 툴 순서와 거치대 간섭을 확인하세요.",
         "베드 메시 OFF 시 출력 중 Z 미세조정만 자동 저장됐다면 이전 메시를 재사용합니다. 재측정 시 사유를 표시합니다."
       ],
       "en": [
+        "Legacy standard W uses docking, parking and tool changes for the Indian slicer. T0–T3 prime at X367.8, Y249/179/109/39 mm. Parking and initial dock preheat use target +25°C, capped at 298°C. Fixed 5 s wait before priming. First extrusion 7.5/7.5/12/12 mm, then 7.5 mm. Check tool order and rack clearance before printing.",
         "With bed mesh OFF, reuse the mesh when only a live print Z adjustment was saved automatically. Show the reason for remeasuring."
       ],
       "ja": [
+        "W 標準型（旧仕様）のドッキング・格納・ツール交換をインドのスライサーに合わせました。T0～T3のプライムは X367.8、Y249/179/109/39 mm。格納時とドッキング開始時の予熱は目標 +25°C、上限298°C。プライム前は5秒固定待機。初回押出量は7.5/7.5/12/12 mm、以降7.5 mm。印刷前にツール順とラックとの干渉を確認してください。",
         "ベッドメッシュがオフの場合、印刷中の Z 微調整だけが自動保存されていれば前回のメッシュを再利用します。再測定時には理由を表示します。"
       ],
       "zh_CN": [
+        "W 标准型（旧版）采用适配印度切片软件的对接、停放和换头路径。T0–T3 预挤出位置为 X367.8、Y249/179/109/39 mm。停放及初始对接预热为目标 +25°C，上限 298°C。预挤出前固定等待 5 秒。首次挤出 7.5/7.5/12/12 mm，之后 7.5 mm。打印前请检查工具顺序及支架间隙。",
         "关闭热床网格测量时，若仅自动保存了打印中的 Z 微调，则复用原网格。重新测量时显示原因。"
       ],
       "zh_TW": [
+        "W 標準型（舊版）採用適用於印度切片軟體的對接、停放及換頭路徑。T0–T3 預擠出位置為 X367.8、Y249/179/109/39 mm。停放及初始對接預熱為目標 +25°C，上限 298°C。預擠出前固定等待 5 秒。首次擠出 7.5/7.5/12/12 mm，之後 7.5 mm。列印前請檢查工具順序及支架間隙。",
         "關閉熱床網格測量時，若僅自動儲存了列印中的 Z 微調，則重用原網格。重新測量時顯示原因。"
       ],
       "es": [
+        "W estándar anterior con rutas de acoplamiento, estacionamiento y cambio para el laminador de India. Purga T0–T3 en X367.8, Y249/179/109/39 mm. Precalentamiento al estacionar y al iniciar el acoplamiento al objetivo +25°C, máximo 298°C. Espera fija de 5 s antes de purgar. Primera extrusión de 7.5/7.5/12/12 mm, después 7.5 mm. Compruebe el orden de las herramientas y la holgura del soporte antes de imprimir.",
         "Con la malla desactivada, se reutiliza la anterior si solo se guardó automáticamente el ajuste fino de Z durante la impresión. Se indica el motivo de una nueva medición."
       ],
       "jp": [
+        "W 標準型（旧仕様）のドッキング・格納・ツール交換をインドのスライサーに合わせました。T0～T3のプライムは X367.8、Y249/179/109/39 mm。格納時とドッキング開始時の予熱は目標 +25°C、上限298°C。プライム前は5秒固定待機。初回押出量は7.5/7.5/12/12 mm、以降7.5 mm。印刷前にツール順とラックとの干渉を確認してください。",
         "ベッドメッシュがオフの場合、印刷中の Z 微調整だけが自動保存されていれば前回のメッシュを再利用します。再測定時には理由を表示します。"
       ],
       "zh": [
+        "W 标准型（旧版）采用适配印度切片软件的对接、停放和换头路径。T0–T3 预挤出位置为 X367.8、Y249/179/109/39 mm。停放及初始对接预热为目标 +25°C，上限 298°C。预挤出前固定等待 5 秒。首次挤出 7.5/7.5/12/12 mm，之后 7.5 mm。打印前请检查工具顺序及支架间隙。",
         "关闭热床网格测量时，若仅自动保存了打印中的 Z 微调，则复用原网格。重新测量时显示原因。"
       ]
     }
