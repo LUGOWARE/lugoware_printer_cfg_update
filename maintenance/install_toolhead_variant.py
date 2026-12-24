@@ -386,9 +386,9 @@ def legacy_selected(home, variant, model):
         custom = home / 'printer_data/config/printer_custom.cfg'
         if custom.is_file():
             pins = sensor_pins(custom)
-            if pins.get('extruder', 'PA1') not in ('PA1', 'mcu:PA1') or any(
-                    pin in ('PA1', 'mcu:PA1') for key, pin in pins.items() if key != 'extruder'):
-                raise ValueError(PROFILE_ERROR + ' · printer_custom.cfg · PT1000 → PA1')
+            if pins.get('extruder', 'PA2') not in ('PA2', 'mcu:PA2') or any(
+                    pin in ('PA2', 'mcu:PA2') for key, pin in pins.items() if key != 'extruder'):
+                raise ValueError(PROFILE_ERROR + ' · printer_custom.cfg · PT1000 → PA2')
     return choice == 'w_legacy'
 
 
@@ -399,10 +399,27 @@ def legacy_payload(assets):
     return json.loads(raw)['macros']
 
 
+LEGACY_NOZZLE = dict(min_temp='0', max_temp='300',
+                     pid_kp='17.427', pid_ki='1.117', pid_kd='67.965')
+
+
+def legacy_header(text):
+    # Align existing overrides, including SAVE_CONFIG, without adding duplicate keys.
+    def patch(match):
+        return re.sub(r'(?im)^((?:#\*# )?[ \t]*(' + '|'.join(LEGACY_NOZZLE) +
+                      r')[ \t]*[:=][ \t]*)[^ \t;#\r\n]+',
+                      lambda m: m[1] + LEGACY_NOZZLE[m[2].lower()], match[0])
+    return re.sub(r'(?ims)^(?:#\*# )?\[extruder\][^\n]*\n.*?(?=^(?:#\*# )?\[|\Z)', patch, text)
+
+
 def legacy_electrical(base, legacy):
+    if legacy:
+        for key, value in LEGACY_NOZZLE.items():
+            base = option_profile(base, 'extruder', key, value)
     for name, key, old, stock in (
-        ('stepper_y', 'dir_pin', 'PB11', '!PB11'),
-        ('extruder', 'sensor_pin', 'PA1', 'PA1'),
+        ('stepper_x', 'dir_pin', '!PB1', 'PB1'),
+        ('stepper_y', 'dir_pin', '!PB11', '!PB11'),
+        ('extruder', 'sensor_pin', 'PA2', 'PA1'),
         ('adc_temperature pt1000_cal', 'resistance2', '1909.47', '1875.46'),
         ('adc_temperature pt1000_cal', 'resistance3', '2034.41', '2000.40'),
         ('adc_temperature pt1000_cal', 'resistance4', '2159.35', '2125.34'),
@@ -1283,7 +1300,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if legacy:
         legacy_payload(assets)
     elif os.environ.get('LUGOWARE_PROFILE') == 'default' and stored_profile(home) == 'w_legacy':
-        # Restore the stock Y direction, PT1000 curve and extruder current.
+        # Restore the stock XY directions, PT1000 curve and extruder current.
         base = legacy_electrical(base, False)
         if LEGACY_TAG in base:
             raise ValueError(PROFILE_ERROR)
@@ -1302,7 +1319,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             ast.parse(updated_verifier)
             changes[verifier] = updated_verifier.encode()
     if variant == 'standard' and not is_auxiliary(previous) and not experimental:
-        organized = organize_printer_header(header, order, model)
+        organized = organize_printer_header(legacy_header(header) if legacy else header, order, model)
         if organized != original_header:
             changes[header_path] = organized.encode()
         changes[marker] = json.dumps({'variant': variant}).encode()
@@ -1349,6 +1366,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         header = '[include toolhead_auxiliary.cfg]\n' + header
     changes[header_path] = organize_printer_header(
         nozzle_header_profile(header, variant, nozzle_pid, toolhead_pid), order, model).encode()
+    if legacy:
+        changes[header_path] = legacy_header(changes[header_path].decode()).encode()
     if variant == 'toolhead':
         names = [m[1] for m in HEADER_SECTION.finditer(changes[header_path].decode().partition('#*#')[0])]
         if names.count(AUXILIARY_INCLUDE) != 1:

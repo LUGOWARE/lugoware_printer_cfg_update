@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.56",
+    "version": "1.3.57",
     "date": "2026/12/24",
     "notes": {
       "ko": [
-        "구형 표준 W의 노즐 온도센서 핀이 PA2에서 PA1로 변경됩니다. 업데이트 전에 실제 PT1000 배선이 PA1인지 확인하세요. W는 2번이 구형 표준, 3번이 툴헤드 히터입니다. M과 L은 2번이 툴헤드 히터입니다."
+        "W 표준형(구버전)만 X !PB1, Y !PB11, 노즐 PT1000 PA2, 0~300°C 및 새 PID를 적용합니다. 업데이트 전 모터 방향과 센서 배선을 확인하세요."
       ],
       "en": [
-        "The legacy standard W nozzle sensor changes from PA2 to PA1. Check that the PT1000 is wired to PA1 before updating. On W, select 2 for legacy standard or 3 for the toolhead heater. On M and L, select 2 for the toolhead heater."
+        "Legacy standard W only. X !PB1, Y !PB11, nozzle PT1000 PA2, 0–300°C and updated PID. Check motor directions and sensor wiring before updating."
       ],
       "ja": [
-        "W 標準型（旧仕様）のノズル温度センサーは PA2 から PA1 に変わります。更新前に PT1000 の配線が PA1 であることを確認してください。W は 2 が旧仕様、3 がツールヘッドヒーターです。M と L は 2 がツールヘッドヒーターです。"
+        "W 標準型（旧仕様）のみ、X !PB1、Y !PB11、ノズル PT1000 PA2、0～300°C と新しい PID を適用します。更新前にモーターの方向とセンサー配線を確認してください。"
       ],
       "zh_CN": [
-        "W 标准型（旧版）的喷嘴温度传感器引脚从 PA2 改为 PA1。更新前请确认 PT1000 已接至 PA1。W 选择 2 为旧版标准型，3 为工具头加热器。M 和 L 选择 2 为工具头加热器。"
+        "仅 W 标准型（旧版）采用 X !PB1、Y !PB11、喷嘴 PT1000 PA2、0–300°C 和新 PID。更新前请检查电机方向和传感器接线。"
       ],
       "zh_TW": [
-        "W 標準型（舊版）的噴嘴溫度感測器接腳從 PA2 改為 PA1。更新前請確認 PT1000 已接至 PA1。W 選擇 2 為舊版標準型，3 為工具頭加熱器。M 和 L 選擇 2 為工具頭加熱器。"
+        "僅 W 標準型（舊版）採用 X !PB1、Y !PB11、噴嘴 PT1000 PA2、0–300°C 和新 PID。更新前請檢查馬達方向和感測器接線。"
       ],
       "es": [
-        "El sensor de temperatura de la boquilla del W estándar anterior cambia de PA2 a PA1. Antes de actualizar, compruebe que el PT1000 esté conectado a PA1. En W, elija 2 para el modelo estándar anterior o 3 para el calentador del cabezal. En M y L, elija 2 para el calentador del cabezal."
+        "Solo W estándar anterior. X !PB1, Y !PB11, PT1000 de la boquilla PA2, 0–300°C y nuevo PID. Compruebe el sentido de los motores y el cableado del sensor antes de actualizar."
       ],
       "jp": [
-        "W 標準型（旧仕様）のノズル温度センサーは PA2 から PA1 に変わります。更新前に PT1000 の配線が PA1 であることを確認してください。W は 2 が旧仕様、3 がツールヘッドヒーターです。M と L は 2 がツールヘッドヒーターです。"
+        "W 標準型（旧仕様）のみ、X !PB1、Y !PB11、ノズル PT1000 PA2、0～300°C と新しい PID を適用します。更新前にモーターの方向とセンサー配線を確認してください。"
       ],
       "zh": [
-        "W 标准型（旧版）的喷嘴温度传感器引脚从 PA2 改为 PA1。更新前请确认 PT1000 已接至 PA1。W 选择 2 为旧版标准型，3 为工具头加热器。M 和 L 选择 2 为工具头加热器。"
+        "仅 W 标准型（旧版）采用 X !PB1、Y !PB11、喷嘴 PT1000 PA2、0–300°C 和新 PID。更新前请检查电机方向和传感器接线。"
       ]
     }
   }

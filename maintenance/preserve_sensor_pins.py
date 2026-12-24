@@ -131,7 +131,7 @@ def preserve(template, current):
     if (os.environ.get('LUGOWARE_PROFILE') == 'w_legacy'
             and os.environ.get('LUGOWARE_BRANCH') == 'FLEX4_W'
             and os.environ.get('LUGOWARE_VARIANT') == 'standard'):
-        pins['extruder'] = 'PA1'
+        pins['extruder'] = 'PA2'
     section, output = None, []
     for line in template.splitlines(keepends=True):
         match = HEADER.match(line.rstrip('\r\n'))

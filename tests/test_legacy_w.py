@@ -41,26 +41,34 @@ class LegacyW(unittest.TestCase):
         with self.assertRaises(ValueError):
             installer.legacy_selected(self.home, 'standard', 'W')
 
-    def test_pa1_on_install_and_reinstall(self):
+    def test_pa2_on_install_and_reinstall(self):
         from preserve_sensor_pins import preserve
         os.environ.update(LUGOWARE_PROFILE='w_legacy', LUGOWARE_BRANCH='FLEX4_W',
                           LUGOWARE_VARIANT='standard')
         current = self.base.parent / 'printer.cfg'
-        base = ('[stepper_y]\ndir_pin: !PB11\n[extruder]\nsensor_pin: PA1\n'
+        base = ('[stepper_x]\ndir_pin: PB1\n[stepper_y]\ndir_pin: !PB11\n[extruder]\nsensor_pin: PA1\n'
+                'min_temp: -10\nmax_temp: 350\npid_kp = 1\npid_ki = 2\npid_kd = 3\n'
                 '[adc_temperature pt1000_cal]\nresistance2: 1\nresistance3: 2\nresistance4: 3\n'
                 '[tmc2209 extruder]\nrun_current: 0.7\nhold_current: 0.35\n')
         for previous in ('', '[extruder]\nsensor_pin: PA1\n', '[extruder]\nsensor_pin: PA2\n'):
             current.write_text('[mcu]\nserial: /dev/example\n' + previous)
-            self.assertIn('sensor_pin: PA1', preserve(base, current))
-        self.assertIn('sensor_pin: PA1', installer.legacy_electrical(base.replace('PA1','PA2'), True))
+            self.assertIn('sensor_pin: PA2', preserve(base, current))
+        self.assertIn('sensor_pin: PA2', installer.legacy_electrical(base, True))
         os.environ['LUGOWARE_PROFILE'] = 'default'
         self.assertIn('sensor_pin: PA2', preserve(base, current))
+
+    def test_legacy_nozzle_overrides(self):
+        for prefix in ('', '#*# '):
+            header = prefix + '[extruder]\n' + prefix + 'pid_kp = 24.053\n'
+            bed = prefix + '[heater_bed]\n' + prefix + 'pid_kp = 62.067\n'
+            self.assertEqual(installer.legacy_header(header + bed),
+                             header.replace('24.053', '17.427') + bed)
 
     def test_custom_sensor_conflict(self):
         os.environ['LUGOWARE_PROFILE'] = 'w_legacy'
         custom = self.base.parent / 'printer_custom.cfg'
         custom.write_text('[include local.cfg]\n')
-        for name, pin in [('extruder','PA2'),('temperature_sensor chamber','PA1')]:
+        for name, pin in [('extruder','PA1'),('temperature_sensor chamber','PA2')]:
             (custom.parent/'local.cfg').write_text(f'[{name}]\nsensor_pin: {pin}\n')
             with self.assertRaisesRegex(ValueError, 'printer_custom.cfg'):
                 installer.legacy_selected(self.home, 'standard', 'W')

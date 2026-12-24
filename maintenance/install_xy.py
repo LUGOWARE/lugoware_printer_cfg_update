@@ -217,10 +217,10 @@ def integrate(home, changes, model, auxiliary, *, legacy=False):
             raise ValueError('W standard required')
         # Ship only this machine's reviewed whitelist; never learn hashes from live config.
         files['route_pins.py'] = b"PINS = "+repr(LEGACY_PINS).encode()+b"\nAUX_PINS = {}\n"
-        key = b'eb838747feff98e30580ce705e946a953b016b6ffd9b71813964f299870ce9f8'
+        key = b'595ff410ff1331008bad9fa1b6171b323a92e4b8e48e25fef3e39f7c6f53af94'
         if files['skip_w.py'].count(key) != 1:
             raise ValueError('Unknown W layout')
-        files['skip_w.py'] = files['skip_w.py'].replace(key, b'75049da9e206d4fe244cc7417ad1799c77cf31df1d0ae1dab537562f0de794f7')
+        files['skip_w.py'] = files['skip_w.py'].replace(key, b'e057e271705ca8aa13d44711f5892e64a7b51a58840ef6add17698ccd94cfd96')
     required = {'xy151','xy_policy','xy_paths','route_pins','xy_rehome','xy_focus','xy_finish',
                 'xy_unlock','xy_complex','device','engine','load_protection','health151','recovery',
                 'xy_retention','xy_query','xy_unit','skip_w' if model=='W' else 'skip_m'}
