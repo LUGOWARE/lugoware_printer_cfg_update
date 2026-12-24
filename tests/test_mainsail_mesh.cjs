@@ -29,7 +29,7 @@ function setup(socket,name='a.gcode',path='',locale='ko'){
   await page.startPrint(name);await first;await page.startPrint(name);
   assert.equal(calls.length,1);
   assert.equal(calls[0][0],'printer.gcode.script');
-  assert.equal(calls[0][1].script,'SCREEN_MESH_SELECT ENABLE='+Number(mesh)+'\nSDCARD_PRINT_FILE FILENAME="'+out+'"');
+  assert.equal(calls[0][1].script,'SCREEN_MESH_SELECT ENABLE='+Number(mesh)+(mesh?'':' LANG=ko')+'\nSDCARD_PRINT_FILE FILENAME="'+out+'"');
   assert.equal(logs[0],'close');
   assert.equal(logs[1],'switchToDashboard');
   tests++;

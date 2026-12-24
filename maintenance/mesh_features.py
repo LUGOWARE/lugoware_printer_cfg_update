@@ -39,4 +39,5 @@ def config(text):
     # Mesh completion is followed by remaining preheat, not printing yet.
     block = re.sub(r'(SCREEN_MESH_PREPARE\s*\n\s*M117 )PRINTING\.\.\.',
                    r'\1Heating...', block, flags=re.I)
-    return text[:match.start()] + block + text[match.end():]
+    from patch_print_controls import end_print_autosave
+    return end_print_autosave(text[:match.start()] + block + text[match.end():])

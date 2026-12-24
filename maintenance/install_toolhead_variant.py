@@ -1089,6 +1089,9 @@ gcode:
 
 
 def plan_paused_tools(home, assets, base, variant, screen_override, changes):
+    if 'SCREEN_MESH_PREPARE' in base:
+        from patch_print_controls import end_print_autosave
+        base = end_print_autosave(base)
     config = home / 'printer_data/config'
     available = all(section(base, 'gcode_macro _TOOL_RETRY_%s_XY_T%d' % (action, slot))
                     for slot in range(1, 5) for action in ('DOCK', 'PARK'))

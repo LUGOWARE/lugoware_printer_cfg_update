@@ -380,7 +380,7 @@ class FastCancel:
             now = self.reactor.pause(min(deadline, now + .05))
         raise cmd.error('Printer shut down during cancel parking')
 
-    def save_print_offset(self, cmd=None):
+    def save_print_offset(self, cmd=None, cancelled_file=None):
         # Save and request a single MCU restart after end/cancel cleanup.
         if self.printer.is_shutdown():
             return
@@ -396,6 +396,10 @@ class FastCancel:
         if self.printer.is_shutdown():
             return
         logging.info('Saving print Z offset: initial=%s final=%s', initial, offset)
+        mesh = self.printer.lookup_object('screen_mesh', None)
+        if cancelled_file is not None and hasattr(mesh, 'auto_save'):
+            mesh.auto_save(cancelled_file=cancelled_file)
+            return
         self.gcode.run_script_from_command('Z_OFFSET_APPLY_PROBE')
         self.gcode.run_script_from_command('SAVE_CONFIG LUGO_FIRMWARE_RESTART=1')
 
@@ -467,6 +471,7 @@ class FastCancel:
                     return
                 self.reactor.pause(self.reactor.monotonic() + .01)
             self.cleaning = True
+            cancelled_file = getattr(self.sd, "current_file", None)
             cleanup_complete = False
             verified_return = False
             try:
@@ -565,7 +570,7 @@ class FastCancel:
                     self.inline_prime_skip = False
             if cleanup_complete:
                 try:
-                    self.save_print_offset()
+                    self.save_print_offset(cancelled_file=cancelled_file)
                 except Exception as exc:
                     logging.exception('Print Z offset auto-save failed')
                     self.gcode.respond_info('Z offset auto-save failed: ' + str(exc))

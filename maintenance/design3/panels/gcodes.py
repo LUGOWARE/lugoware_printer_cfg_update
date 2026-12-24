@@ -684,7 +684,7 @@ class Panel(ScreenPanel):
                     return
                 self._screen._ws.api.print_start(filename)
             if not self._screen._ws.send_method('printer.gcode.script',
-                    {'script': 'SCREEN_MESH_SELECT ENABLE=%d' % mesh_enabled}, mesh_selected):
+                    {'script': 'SCREEN_MESH_SELECT ENABLE=%d' % mesh_enabled + mesh_language(self._screen, mesh_enabled)}, mesh_selected):
                 self._screen.show_popup_message('Printer connection unavailable')
         elif response_id == Gtk.ResponseType.REJECT:
             self.confirm_delete_file(None, f"gcodes/{filename}")
@@ -931,3 +931,15 @@ class Panel(ScreenPanel):
 
     def close_fullscreen_thumbnail(self, dialog, response_id):
         self._gtk.remove_dialog(dialog)
+
+
+def mesh_language(screen, enabled):
+    if enabled:
+        return ''
+    try:
+        lang = screen._config.get_main_config().get('language', 'en')
+        if lang.isascii() and lang.replace('_', '').replace('-', '').isalpha():
+            return ' LANG=' + lang
+    except Exception:
+        pass
+    return ''

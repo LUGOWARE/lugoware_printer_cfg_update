@@ -54,7 +54,7 @@ class Tests(unittest.TestCase):
         source = ('[gcode_macro END_PRINT]\ngcode:\n  Z_OFFSET_APPLY_PROBE\n  SAVE_CONFIG\n'
                   '[gcode_macro MANUAL_SAVE]\ngcode:\n  Z_OFFSET_APPLY_PROBE\n  SAVE_CONFIG\n')
         result = end_print_autosave(source)
-        self.assertIn('  SAVE_CONFIG LUGO_FIRMWARE_RESTART=1\n[gcode_macro MANUAL_SAVE]', result)
+        self.assertIn('  SCREEN_MESH_SAVE_OFFSET\n  {% else %}\n  Z_OFFSET_APPLY_PROBE\n  SAVE_CONFIG LUGO_FIRMWARE_RESTART=1\n  {% endif %}\n[gcode_macro MANUAL_SAVE]', result)
         self.assertTrue(result.endswith('  SAVE_CONFIG\n'))
         self.assertEqual(end_print_autosave(result), result)
 

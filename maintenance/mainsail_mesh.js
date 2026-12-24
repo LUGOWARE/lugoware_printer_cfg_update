@@ -131,6 +131,7 @@
       ui.rawPath = path.replaceAll(String.fromCharCode(92, 34), '"');
       const socket = this.$socket;
       const script = 'SCREEN_MESH_SELECT ENABLE=' + Number(input.checked) +
+        (input.checked ? '' : ' LANG=' + (String(this.$i18n?.locale || 'en').match(/^[a-zA-Z_-]{2,16}$/)?.[0] || 'en')) +
         '\nSDCARD_PRINT_FILE FILENAME="' + path + '"';
       note.textContent = words[2];
       pending = ui.sent = input.disabled = true;

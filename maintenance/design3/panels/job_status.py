@@ -609,7 +609,7 @@ class Panel(ScreenPanel):
                 failed()
                 return
             if not socket.send_method("printer.gcode.script",
-                                      {"script": f"SCREEN_MESH_SELECT ENABLE={enabled}"}, mesh_selected):
+                                      {"script": f"SCREEN_MESH_SELECT ENABLE={enabled}" + mesh_language(self._screen, enabled)}, mesh_selected):
                 failed(_("Printer connection unavailable"))
 
         def policy_finished(result=None):
@@ -1381,3 +1381,15 @@ def _elapsed_clock(seconds):
     hours,rem=divmod(seconds,3600)
     minutes,seconds=divmod(rem,60)
     return f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"
+
+
+def mesh_language(screen, enabled):
+    if enabled:
+        return ''
+    try:
+        lang = screen._config.get_main_config().get('language', 'en')
+        if lang.isascii() and lang.replace('_', '').replace('-', '').isalpha():
+            return ' LANG=' + lang
+    except Exception:
+        pass
+    return ''

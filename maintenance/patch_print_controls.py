@@ -142,8 +142,13 @@ def end_print_autosave(text):
                         text, re.S)
     if not section:
         return text
-    block = re.sub(r'(?m)^([ \t]*Z_OFFSET_APPLY_PROBE[ \t]*\n[ \t]*SAVE_CONFIG)[ \t]*$',
-                   r'\1 LUGO_FIRMWARE_RESTART=1', section[0], count=1)
+    if 'SCREEN_MESH_SAVE_OFFSET' in section[0]:
+        return text
+    block = re.sub(
+        r'(?m)^([ \t]*)Z_OFFSET_APPLY_PROBE[ \t]*\n[ \t]*SAVE_CONFIG(?: LUGO_FIRMWARE_RESTART=1)?[ \t]*$',
+        r'\1{% if printer.screen_mesh is defined and printer.screen_mesh.offset_save|default(false) %}\n\1SCREEN_MESH_SAVE_OFFSET\n'
+        r'\1{% else %}\n\1Z_OFFSET_APPLY_PROBE\n\1SAVE_CONFIG LUGO_FIRMWARE_RESTART=1\n\1{% endif %}',
+        section[0], count=1)
     return text[:section.start()] + block + text[section.end():]
 SAVE_CONFIG_START = '    def cmd_SAVE_CONFIG(self, gcmd):\n'
 SAVE_CONFIG_RESTART = "        gcode.request_restart('restart')\n"

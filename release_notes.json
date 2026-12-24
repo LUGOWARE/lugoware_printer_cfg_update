@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.57",
+    "version": "1.3.58",
     "date": "2026/12/24",
     "notes": {
       "ko": [
-        "W 표준형(구버전)만 X !PB1, Y !PB11, 노즐 PT1000 PA2, 0~300°C 및 새 PID를 적용합니다. 업데이트 전 모터 방향과 센서 배선을 확인하세요."
+        "베드 메시 OFF 시 출력 중 Z 미세조정만 자동 저장됐다면 이전 메시를 재사용합니다. 재측정 시 사유를 표시합니다."
       ],
       "en": [
-        "Legacy standard W only. X !PB1, Y !PB11, nozzle PT1000 PA2, 0–300°C and updated PID. Check motor directions and sensor wiring before updating."
+        "With bed mesh OFF, reuse the mesh when only a live print Z adjustment was saved automatically. Show the reason for remeasuring."
       ],
       "ja": [
-        "W 標準型（旧仕様）のみ、X !PB1、Y !PB11、ノズル PT1000 PA2、0～300°C と新しい PID を適用します。更新前にモーターの方向とセンサー配線を確認してください。"
+        "ベッドメッシュがオフの場合、印刷中の Z 微調整だけが自動保存されていれば前回のメッシュを再利用します。再測定時には理由を表示します。"
       ],
       "zh_CN": [
-        "仅 W 标准型（旧版）采用 X !PB1、Y !PB11、喷嘴 PT1000 PA2、0–300°C 和新 PID。更新前请检查电机方向和传感器接线。"
+        "关闭热床网格测量时，若仅自动保存了打印中的 Z 微调，则复用原网格。重新测量时显示原因。"
       ],
       "zh_TW": [
-        "僅 W 標準型（舊版）採用 X !PB1、Y !PB11、噴嘴 PT1000 PA2、0–300°C 和新 PID。更新前請檢查馬達方向和感測器接線。"
+        "關閉熱床網格測量時，若僅自動儲存了列印中的 Z 微調，則重用原網格。重新測量時顯示原因。"
       ],
       "es": [
-        "Solo W estándar anterior. X !PB1, Y !PB11, PT1000 de la boquilla PA2, 0–300°C y nuevo PID. Compruebe el sentido de los motores y el cableado del sensor antes de actualizar."
+        "Con la malla desactivada, se reutiliza la anterior si solo se guardó automáticamente el ajuste fino de Z durante la impresión. Se indica el motivo de una nueva medición."
       ],
       "jp": [
-        "W 標準型（旧仕様）のみ、X !PB1、Y !PB11、ノズル PT1000 PA2、0～300°C と新しい PID を適用します。更新前にモーターの方向とセンサー配線を確認してください。"
+        "ベッドメッシュがオフの場合、印刷中の Z 微調整だけが自動保存されていれば前回のメッシュを再利用します。再測定時には理由を表示します。"
       ],
       "zh": [
-        "仅 W 标准型（旧版）采用 X !PB1、Y !PB11、喷嘴 PT1000 PA2、0–300°C 和新 PID。更新前请检查电机方向和传感器接线。"
+        "关闭热床网格测量时，若仅自动保存了打印中的 Z 微调，则复用原网格。重新测量时显示原因。"
       ]
     }
   }
