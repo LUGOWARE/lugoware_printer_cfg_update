@@ -394,7 +394,7 @@ def legacy_selected(home, variant, model):
 
 def legacy_payload(assets):
     raw = (assets / 'legacy_w.json').read_text(encoding='utf-8').encode()
-    if hashlib.sha256(raw).hexdigest() != '6bef1cb6c1f9e23925dd2aa91d58a96c7fda15ec4d5dd9e6f8833db179e9aa63':
+    if hashlib.sha256(raw).hexdigest() != '84c3ca461a1a4828dff51686e2b711092d4aa25432bb92ac916e1d0478827deb':
         raise ValueError(PROFILE_ERROR)
     return json.loads(raw)['macros']
 
@@ -441,7 +441,7 @@ def apply_legacy(base, assets):
         block = '[' + key + ']\n' + body
         if original:
             base = base[:original.start()] + block + base[original.end():]
-        elif name.startswith(('TOOLCHANGE_STRESS_TEST_', '_TOOL_RETRY_', 'FIRST_DOCK_ACTION_T', 'DRY_TOOL_PARK_')):
+        elif name.startswith(('TOOLCHANGE_STRESS_TEST_', '_TOOL_RETRY_')):
             base = base.rstrip() + '\n\n' + block
         else:
             raise ValueError(PROFILE_ERROR + ' ' + name)
@@ -450,7 +450,7 @@ def apply_legacy(base, assets):
             or base.count('[gcode_macro _DOCK_PRIME_ROUTE_ERROR]') != 1
             or base.count('_DOCK_CHECK_BEFORE_EXIT TOOL=') != 4):
         raise ValueError(PROFILE_ERROR)
-    if dock_motion_signature(base) != '0714f84db836759a8aa29ff2cad9c2c54a737eabc9bac54f7cc787dac535aac8':
+    if dock_motion_signature(base) != 'fda69f79de015cd5c4d2d70e1c60723ce90d1e58f847366d145ea463b5bf25b8':
         raise ValueError(PROFILE_ERROR)
     if LEGACY_TAG not in base:
         base = base.replace('\n', '\n' + LEGACY_TAG + '\n', 1)

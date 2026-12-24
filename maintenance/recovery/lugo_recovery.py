@@ -196,13 +196,6 @@ class Recovery(RecoveryExecution):
                             self.capture_checkpoint(sd.file_position, now, 'interval')
                 except Exception:
                     logging.exception('Recovery checkpoint capture failed; print continues')
-                tracked = outer and script.strip().split(' ', 1)[0].upper() == 'CHANGE_TOOL'
-                prior = None
-                if tracked:
-                    try:
-                        prior = self.status('gcode_macro TOOL_STATE', self.reactor.monotonic()).get('tc_count')
-                    except Exception:
-                        logging.exception('Cannot read previous tool count')
                 before_e = gm.last_position[3] if outer else 0
                 result = original(script)
                 try:
@@ -212,13 +205,7 @@ class Recovery(RecoveryExecution):
                             self.retract_debt = max(0., self.retract_debt - (gm.last_position[3] - before_e))
                         elif command in ('START_PRINT', 'CHANGE_TOOL'):
                             state = self.status('gcode_macro TOOL_STATE', self.reactor.monotonic())
-                            if state.get('india_fixed_prime'):
-                                if command == 'START_PRINT':
-                                    self.retract_debt = 0.  # startup restores the full 1.5 mm
-                                elif prior != state.get('tc_count'):
-                                    self.retract_debt = 1.5
-                            else:
-                                self.retract_debt = float(state.get('toolchange_retract', 0)) * float(state.get('extrude_factor', 1))
+                            self.retract_debt = float(state.get('toolchange_retract', 0)) * float(state.get('extrude_factor', 1))
                 except Exception:
                     logging.exception('Recovery retraction observation failed')
                 return result

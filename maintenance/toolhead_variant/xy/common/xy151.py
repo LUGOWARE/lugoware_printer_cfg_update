@@ -55,12 +55,6 @@ def route(d,tool,*,parking=False):
         raise ValueError(tool+' 도킹 경로 불일치')
     exit_path=st[names[1]].get('park_exit')
     tail=moves(names[1])[-4:]
-    if getattr(policy, 'INDIA_RACK', False):
-        # The verified two-stage park descends at X374 before the final dip.
-        full=moves(names[1])[-5:]
-        if [axis for axis,_,_ in full]!=['X','Y','Y','X','X']:
-            raise ValueError(tool+' 파킹 경로 불일치')
-        tail=full[:1]+full[2:]
     if (not isinstance(exit_path,(list,tuple)) or len(exit_path)!=4
             or [axis for axis,_,_ in tail]!=['X','Y','X','X']
             or any(not isinstance(pair,(list,tuple)) or len(pair)!=2
