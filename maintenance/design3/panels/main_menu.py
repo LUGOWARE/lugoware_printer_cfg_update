@@ -124,4 +124,5 @@ class Panel(PreparePanel):
                 card.temperature.set_text(f'{current:.0f}°C')
 
     def process_update(self,action,data):
+        super().process_update(action, data)
         if action=='notify_status_update':self.refresh_heaters()

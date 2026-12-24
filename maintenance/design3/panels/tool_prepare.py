@@ -24,6 +24,9 @@ class Panel(ScreenPanel):
         self._generation = 0
         self._pending = False
         self._requested_at = 0
+        self._job_active = False
+        self._switch_revision = 0
+        self._switch_level = None
         self._socket = None
         self.tool_buttons = {}
         self._status = {}
@@ -255,8 +258,11 @@ class Panel(ScreenPanel):
             return
         key = (self._generation, slot)
         previous = getattr(self, '_empty_sample', None)
-        self._empty_sample = (key, now)
-        if (previous and previous[0] == key and .5 <= now - previous[1] <= 5
+        if not previous or previous[0] != key or now - previous[1] > 5:
+            self._empty_sample = (key, now)
+            return
+        # A request issued before the second sample window cannot confirm it.
+        if (self._requested_at >= previous[1] + .150
                 and getattr(self, '_empty_notified', None) != key
                 and self._confirm_dialog is None and self._popup_slot is None):
             self._auto_reset_slot = slot
@@ -533,7 +539,8 @@ class Panel(ScreenPanel):
             self._timer = None
 
     def _unknown(self, message):
-        self._empty_sample = None
+        self._manual_empty_notice({})
+        self._switch_level = None
         self._status = {}
         self._status_time = 0
         self._display_pending_tool = None
@@ -542,11 +549,49 @@ class Panel(ScreenPanel):
         self.labels["temperature"].set_text(_('Nozzle temperature: — / — ℃'))
         self.nozzle_button.set_label("— / — ℃")
 
+    def process_update(self, action, data):
+        if not self._active or action != 'notify_status_update' or not isinstance(data, dict):
+            return
+        stats = data.get('print_stats')
+        if isinstance(stats, dict) and 'state' in stats:
+            busy = stats['state'] not in ('standby', 'complete', 'cancelled')
+            if busy != self._job_active:
+                self._job_active = busy
+                self._switch_revision += 1
+                self._manual_empty_notice({})
+        if self._job_active:
+            return
+        switch = data.get('filament_switch_sensor toolhead_sensor')
+        if (not isinstance(switch, dict) or 'filament_detected' not in switch
+                or self._printer.get_config_section('temperature_toolhead_sensor toolhead_sensor')
+                or not self._printer.get_config_section('filament_switch_sensor toolhead_sensor')):
+            return
+        level = switch['filament_detected']
+        if type(level) is bool and level is self._switch_level:
+            return
+        self._switch_level = level
+        self._switch_revision += 1
+        self._empty_sample = None
+        if level is not False:
+            self._manual_empty_notice({})
+            return
+        # Only request a fresh snapshot. Never infer an empty mount from an event.
+        if not self._pending and not self._action_pending and self._action_query is None:
+            self._poll()
+
+    def _confirm_empty_sample(self, sample, socket):
+        if (self._active and self._empty_sample is sample and sample[0][0] == self._generation
+                and socket is self._screen._ws and not self._action_pending
+                and self._action_query is None and not self._pending):
+            self._poll()
+        return False
+
     def _poll(self):
         if not self._active:
             return False
         socket = getattr(self._screen, "_ws", None)
         if socket is not self._socket:
+            self._manual_empty_notice({})
             self._socket = socket
             self._generation += 1
             self._pending = False
@@ -586,7 +631,7 @@ class Panel(ScreenPanel):
         try:
             sent = socket.send_method(
                 "printer.objects.query", {"objects": objects},
-                self._status_received, self._generation,
+                self._status_received, self._generation, socket, self._switch_revision,
             )
             if sent is False:
                 self._pending = False
@@ -597,10 +642,14 @@ class Panel(ScreenPanel):
             self._unknown(_('Status query failed'))
         return True
 
-    def _status_received(self, response, method, params, generation):
+    def _status_received(self, response, method, params, generation, socket, revision):
         if not self._active or generation != self._generation:
             return False
         self._pending = False
+        if socket is not self._screen._ws or revision != self._switch_revision:
+            if not self._action_pending:
+                self._poll()
+            return False
         status = response.get("result", {}).get("status", {})
         if "error" in response or status.get("webhooks", {}).get("state") != "ready":
             self._unknown(_('Check printer readiness'))
@@ -619,8 +668,16 @@ class Panel(ScreenPanel):
         if error and not self._reported_error:
             self._notify(_('No nozzle detected.\nCheck the toolhead.'))
         self._reported_error = error
-        if 'fast_cancel' in status and not self._printer.get_config_section('temperature_toolhead_sensor toolhead_sensor'):
+        self._job_active = status.get('print_stats', {}).get('state') not in ('standby', 'complete', 'cancelled')
+        if not self._printer.get_config_section('temperature_toolhead_sensor toolhead_sensor'):
+            self._switch_level = status.get('filament_switch_sensor toolhead_sensor', {}).get('filament_detected')
+            previous = getattr(self, '_empty_sample', None)
             self._manual_empty_notice(status)
+            sample = self._empty_sample
+            if sample and getattr(self, '_empty_notified', None) != sample[0] and self._confirm_dialog is None:
+                if sample is not previous or self._requested_at < sample[1] + .150:
+                    wait = max(1, math.ceil((sample[1] + .150 - time.monotonic()) * 1000))
+                    GLib.timeout_add(wait, self._confirm_empty_sample, sample, socket)
         return False
 
     @staticmethod

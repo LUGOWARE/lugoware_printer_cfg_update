@@ -169,3 +169,48 @@ class ResetTests(unittest.TestCase):
         sample.assert_called_once()
         sample.call_args[0][0](42.)
         self.assertFalse(self.fx.log)
+
+    def test_print_transition_invalidates_pending_empty_check(self):
+        source = Path(__file__).resolve().parents[1]/'maintenance/design3/panels/tool_prepare.py'
+        methods = [n for n in ast.walk(ast.parse(source.read_bytes()))
+                   if isinstance(n, ast.FunctionDef) and n.name in
+                   ('process_update', '_confirm_empty_sample', '_manual_empty_notice')]
+        ns = {'time': mock.Mock()}
+        exec(compile(ast.Module(body=methods, type_ignores=[]),str(source),'exec'),ns)
+        panel = type('Panel', (), {f.name: ns[f.name] for f in methods})()
+        panel._active = True
+        panel._switch_revision = 1
+        panel._gtk = mock.Mock()
+        panel._poll = mock.Mock()
+        for state in ('printing', 'paused', 'error'):
+            panel._job_active = False
+            panel._auto_reset_slot = 0
+            panel._confirm_dialog = object()
+            panel._empty_sample = sample = ((1,0), 1.)
+            panel.process_update('notify_status_update', {'print_stats': {'state': state}})
+            self.assertIsNone(panel._confirm_dialog)
+            self.assertIsNone(panel._empty_sample)
+            self.assertFalse(panel._confirm_empty_sample(sample, None))
+            panel.process_update('notify_status_update', {
+                'filament_switch_sensor toolhead_sensor': {'filament_detected': False}})
+        panel._poll.assert_not_called()
+
+    def test_confirmation_requires_second_request_after_150ms(self):
+        source = Path(__file__).resolve().parents[1]/'maintenance/design3/panels/tool_prepare.py'
+        methods = [n for n in ast.walk(ast.parse(source.read_bytes()))
+                   if isinstance(n, ast.FunctionDef) and n.name in
+                   ('_reset_candidate','_manual_empty_notice')]
+        ns = {'time': mock.Mock()}
+        exec(compile(ast.Module(body=methods,type_ignores=[]),str(source),'exec'),ns)
+        panel = type('Panel', (), {f.name: ns[f.name] for f in methods})()
+        panel._action_pending = False
+        panel._action_query = panel._confirm_dialog = panel._popup_slot = None
+        panel._generation = 1
+        panel._offer_reset = mock.Mock()
+        self.states['fast_cancel'] = dict(requested=False,cleaning=False,phase='normal')
+        self.states['gcode_macro TOOL_STATE']['changing'] = 0
+        for sent, received in [(0.,.010), (.159,.170), (.175,.180), (.250,.260)]:
+            panel._requested_at = sent
+            ns['time'].monotonic.return_value = received
+            panel._manual_empty_notice(self.states)
+            self.assertEqual(panel._offer_reset.call_count, int(sent >= .160))

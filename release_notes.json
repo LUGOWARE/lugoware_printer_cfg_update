@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.61",
+    "version": "1.3.62",
     "date": "2026/12/24",
     "notes": {
       "ko": [
-        "표준형과 W 구버전에서 수동 분리 후 장착 상태가 남으면 점검을 안내합니다. 마운트가 비어 있고 모든 툴이 거치된 경우에만 초기화하세요. 이탈 위치 검사 실패 시 좌표와 스위치 상태를 기록합니다."
+        "표준형과 W 구버전에서 수동 툴 분리 시 스위치 알림을 받으면 즉시 상태를 조회하고 0.15초 뒤 다시 확인합니다. 마운트가 비어 있고 모든 툴이 거치된 경우에만 초기화하세요."
       ],
       "en": [
-        "Standard and legacy W now prompt for a reset after manual removal if a tool still shows as mounted. Confirm only with an empty mount and all tools parked. Failed exit checks log coordinates and switch state."
+        "On standard and legacy W models, a manual tool removal signal triggers an immediate status check and another after 0.15 s. Reset only when the mount is empty and all tools are parked."
       ],
       "ja": [
-        "標準型と旧型Wでは手動で外した後も装着状態が残ると確認を求めます。マウントが空で全ツールを格納した場合のみリセットしてください。離脱位置の確認失敗時に座標とスイッチ状態を記録します。"
+        "標準型と旧型Wでは、手動でツールを外した信号を受けると直ちに状態を確認し、0.15秒後に再確認します。マウントが空で全ツールが格納された場合のみリセットしてください。"
       ],
       "zh_CN": [
-        "标准型及旧版 W 手动取下工具后若仍显示已安装，将提示检查。仅在安装座为空且所有工具均已归位后重置。退出位置检查失败时记录坐标和开关状态。"
+        "标准型和旧版 W 收到手动取下工具的开关信号后会立即检查状态，并在 0.15 秒后复查。仅在安装座为空且所有工具均已归位时重置。"
       ],
       "zh_TW": [
-        "標準型及舊版 W 手動取下工具後若仍顯示已安裝，將提示檢查。僅在安裝座為空且所有工具均已歸位後重設。退出位置檢查失敗時記錄座標和開關狀態。"
+        "標準型和舊版 W 收到手動取下工具的開關訊號後會立即檢查狀態，並於 0.15 秒後複查。僅在安裝座為空且所有工具均已歸位時重設。"
       ],
       "es": [
-        "En el modelo estándar y el W antiguo se solicita revisar el estado si la herramienta sigue figurando como montada tras retirarla a mano. Restablezca solo con el soporte vacío y todas las herramientas en sus estaciones. Si falla la comprobación de salida, se registran las coordenadas y el estado del interruptor."
+        "En el modelo estándar y el W antiguo, la señal de retirada manual activa una comprobación inmediata y otra tras 0,15 s. Restablezca solo con el soporte vacío y todas las herramientas en sus estaciones."
       ],
       "jp": [
-        "標準型と旧型Wでは手動で外した後も装着状態が残ると確認を求めます。マウントが空で全ツールを格納した場合のみリセットしてください。離脱位置の確認失敗時に座標とスイッチ状態を記録します。"
+        "標準型と旧型Wでは、手動でツールを外した信号を受けると直ちに状態を確認し、0.15秒後に再確認します。マウントが空で全ツールが格納された場合のみリセットしてください。"
       ],
       "zh": [
-        "标准型及旧版 W 手动取下工具后若仍显示已安装，将提示检查。仅在安装座为空且所有工具均已归位后重置。退出位置检查失败时记录坐标和开关状态。"
+        "标准型和旧版 W 收到手动取下工具的开关信号后会立即检查状态，并在 0.15 秒后复查。仅在安装座为空且所有工具均已归位时重置。"
       ]
     }
   }
