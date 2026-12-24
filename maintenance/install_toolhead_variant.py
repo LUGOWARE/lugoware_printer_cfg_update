@@ -942,6 +942,7 @@ gcode:
         {% else %}
             TURN_OFF_HEATERS
             BASE_PAUSE
+            LUGO_EXIT_TRACE TOOL={slot} EX={route.retry_exit[0]} EY={route.retry_y} PX={head.position.x} PY={head.position.y} AXES={head.homed_axes or "none"} OX={origin.x} OY={origin.y}
             _DOCK_PRIME_ROUTE_ERROR
         {% endif %}
     {% endif %}

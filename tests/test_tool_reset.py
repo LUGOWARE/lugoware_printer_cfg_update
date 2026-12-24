@@ -12,7 +12,7 @@ class ResetTests(unittest.TestCase):
         self.fast = o = f.obj
         o.requested = False
         o.mesh_active = o.homing_active = o.dock_abort = False
-        self.cmd = Obj(error=ValueError, get_int=lambda *a, **kw: 1)
+        self.cmd = Obj(error=ValueError, get_int=lambda key, default, **kw: 1 if key == "CONFIRM_EMPTY" else default)
         self.states = {
             'gcode_macro TOOL_STATE': dict(changing=1, active_tool=0, is_parked=1, parked_tool=1),
             'gcode_macro PREPARE_STATE': dict(busy=0, last_tool=1, prime_tool=1),
@@ -117,3 +117,55 @@ class ResetTests(unittest.TestCase):
             ns['_reset_response'](ui, None, choice, generation, socket)
         socket.send_method.assert_called_once_with('printer.gcode.script',
             {'script': 'LUGO_RESET_TOOL_STATE CONFIRM_EMPTY=1'}, ui._action_done)
+
+    def test_slot_change_and_switch_bounce(self):
+        self.cmd.get_int = lambda key, *a, **kw: 1
+        with self.assertRaises(ValueError):
+            self.fast.reset_tool_state(self.cmd)
+        self.assertFalse(self.fx.log)
+        self.cmd.get_int = lambda key,*a,**kw: int(key == 'CONFIRM_EMPTY')
+        self.fast.reactor.pause = lambda t: self.states['gcode_macro TOOL_STATE'].update(active_tool=2)
+        with self.assertRaises(ValueError):
+            self.fast.reset_tool_state(self.cmd)
+        self.assertFalse(self.fx.log)
+
+    def test_standard_empty_prompt(self):
+        p=Path(__file__).resolve().parents[1]/'maintenance/design3/panels/tool_prepare.py'
+        defs=[n for n in ast.walk(ast.parse(p.read_bytes())) if isinstance(n,ast.FunctionDef) and n.name in ('_manual_empty_notice','_reset_candidate')]
+        clock=mock.Mock()
+        ns={'time':clock}
+        exec(compile(ast.Module(body=defs,type_ignores=[]),str(p),'exec'),ns)
+        panel=Obj(_reset_candidate=ns['_reset_candidate'], _action_pending=False,_action_query=None,
+                  _generation=1,_confirm_dialog=None,_popup_slot=None,_offer_reset=mock.Mock(),_gtk=mock.Mock())
+        st=self.states
+        st['gcode_macro TOOL_STATE'].update(changing=0,active_tool=2)
+        st['filament_switch_sensor toolhead_sensor']=dict(filament_detected=False)
+        st['fast_cancel']=dict(requested=False,cleaning=False,phase='normal')
+        def poll(t):
+            clock.monotonic.return_value=panel._requested_at=t
+            ns['_manual_empty_notice'](panel,st)
+        for key,flag,v in [('pause_resume','is_paused',True),('print_stats','state','printing'),
+                           ('fast_cancel','requested',True),('extruder','target',220),
+                           ('filament_switch_sensor toolhead_sensor','filament_detected',True),
+                           ('gcode_macro PREPARE_STATE','busy',1),('idle_timeout','state','Printing')]:
+            old=st[key][flag]
+            st[key][flag]=v
+            poll(0);poll(2)
+            st[key][flag]=old
+        poll(4)
+        panel._offer_reset.assert_not_called()
+        poll(6);poll(8)
+        panel._offer_reset.assert_called_once()
+        panel._confirm_dialog=object()
+        st['filament_switch_sensor toolhead_sensor']['filament_detected']=True
+        poll(10)
+        panel._gtk.remove_dialog.assert_called_once()
+        self.assertIsNone(panel._confirm_dialog)
+
+    def test_exit_trace_no_motion(self):
+        sample=mock.Mock()
+        self.fast.reactor.register_callback=sample
+        self.fast.exit_trace(Obj(get_int=lambda *a,**kw:0,get=lambda k:'0'))
+        sample.assert_called_once()
+        sample.call_args[0][0](42.)
+        self.assertFalse(self.fx.log)

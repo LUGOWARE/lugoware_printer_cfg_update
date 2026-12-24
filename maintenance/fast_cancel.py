@@ -37,6 +37,7 @@ class FastCancel:
         self.gcode.register_command('FAST_CANCEL_HOME', self.home_checkpoint)
         self.gcode.register_command('FAST_CANCEL_PRIME', self.inline_prime)
         self.gcode.register_command('FAST_CANCEL_DOCK_FAILURE', self.dock_failure)
+        self.gcode.register_command('LUGO_EXIT_TRACE', self.exit_trace)
         self.gcode.register_command('FAST_CANCEL_SAVE_PRINT_OFFSET', self.save_print_offset)
         self.printer.register_event_handler('klippy:ready', self.connect)
         self.printer.register_event_handler('klippy:shutdown', self.shutdown)
@@ -185,6 +186,24 @@ class FastCancel:
                 self.gcode.run_script_from_command('G1 X%.4f F3000' % x)
         else:
             raise cmd.error('Unknown inline prime checkpoint')
+
+    def exit_trace(self, cmd):
+        # Called only after heater cut and BASE_PAUSE. Never authorize travel.
+        try:
+            slot = cmd.get_int('TOOL', minval=0, maxval=3)
+            logging.warning('Dock exit veto T%d sensor=0 expected=(%s,%s) commanded=(%s,%s) '
+                            'homed=%s origin=(%s,%s)', slot + 1,
+                            *(cmd.get(k) for k in ('EX','EY','PX','PY','AXES','OX','OY')))
+            switch = self.printer.lookup_object('filament_switch_sensor toolhead_sensor')
+            def sample(now):
+                try:
+                    logging.warning('Dock exit T%d switch recheck=%s', slot + 1,
+                                    switch.get_status(now).get('filament_detected'))
+                except Exception:
+                    logging.exception('Dock switch trace unavailable')
+            self.reactor.register_callback(sample, self.reactor.monotonic() + .35)
+        except Exception:
+            logging.exception('Dock exit trace unavailable')
 
     def dock_failure(self, cmd):
         # Pause without raising a G-code error (which ends virtual SD prints).
@@ -416,6 +435,8 @@ class FastCancel:
         # physically check the rack and mount. No travel, heater or motor commands.
         if cmd.get_int('CONFIRM_EMPTY', 0) != 1:
             raise cmd.error('Confirm empty mount and parked tools first.')
+        expected = cmd.get_int('EXPECTED_TOOL', -2, minval=-2, maxval=3)
+        snapshot = None
         for sample in range(7):
             now = self.reactor.monotonic()
             def status(name):
@@ -436,6 +457,11 @@ class FastCancel:
                 raise cmd.error('Empty mount not confirmed. Check the tool and sensor.')
             tool = status('gcode_macro TOOL_STATE')
             prep = status('gcode_macro PREPARE_STATE')
+            identity = (tool.get('active_tool'), tool.get('changing'), prep.get('busy'))
+            if ((expected != -2 and identity[0] != expected)
+                    or (snapshot is not None and snapshot != identity)):
+                raise cmd.error('Tool state changed or reset unnecessary.')
+            snapshot = identity
             if ('changing' not in tool or 'active_tool' not in tool or 'busy' not in prep
                     or not (tool['changing'] or prep['busy'] or tool['active_tool'] in range(4))):
                 raise cmd.error('Tool state changed or reset unnecessary.')
@@ -444,12 +470,14 @@ class FastCancel:
         lines = []
         for macro, values, fields in (
                 ('TOOL_STATE', tool, [('active_tool', -1), ('is_parked', 0), ('parked_tool', -1)]),
-                ('PREPARE_STATE', prep, [('prime_tool', -1), ('last_tool', -1), ('busy', 0)]),
+                ('PREPARE_STATE', prep, [('prime_tool', -1), ('last_tool', -1), ('error', 0), ('busy', 0)]),
                 ('TOOL_STATE', tool, [('changing', 0)])):
             for field, value in fields:
                 if field in values:
                     lines.append('SET_GCODE_VARIABLE MACRO=%s VARIABLE=%s VALUE=%d' % (macro, field, value))
         self.gcode.run_script_from_command('\n'.join(lines))
+        if getattr(self, 'toolhead_adapter', None) is None and self.phase in ('normal', 'empty', 'docked'):
+            self.phase, self.slot = 'empty', -1
         logging.info('Operator confirmed empty mount. Tool state reset without motion.')
 
     def _clear_finished_change(self):
