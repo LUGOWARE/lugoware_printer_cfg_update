@@ -16,6 +16,8 @@ const xyText={"XY 모터 보정": ["XY motor calibration", "XYモーター補正
 "● 보정 필요": ["● Calibration required", "● 補正が必要です", "● 需要校准", "● Se requiere calibración"],
 "● 보정 기준 있음": ["● Calibration saved", "● 補正基準あり", "● 已保存校准基准", "● Calibración guardada"],
 "툴헤드 보조형": ["Auxiliary heater", "補助ヒーター搭載", "辅助加热型", "Calentador auxiliar"],
+"표준형(구버전)": ["Standard (legacy)", "標準型（旧仕様）", "标准型（旧版）", "Estándar (versión anterior)"],
+"프로필 확인 필요": ["Check machine profile", "プロファイルを確認してください", "请检查设备配置", "Revisa el perfil de la máquina"],
 "표준형": ["Standard", "標準型", "标准型", "Estándar"],
 "X축": ["X axis", "X軸", "X 轴", "Eje X"],
 "Y축": ["Y axis", "Y軸", "Y 轴", "Eje Y"],
@@ -321,7 +323,7 @@ function renderXY(host, api, name) {
     const need=s.guard==='needs_calibration'
     set('badge',tr(!state?'연결 확인 필요':busy?'보정 진행 중':s.blocked?'시작 불가':need?'● 보정 필요':'● 보정 기준 있음'))
     $('badge').className=state&&!busy&&!s.blocked&&!need?'good':''
-    set('model',state?`FLEX4 ${s.model} · ${tr(s.aux?'툴헤드 보조형':'표준형')}`:'')
+    set('model',state?`FLEX4 ${s.model} · ${tr(s.profile==='invalid'?'프로필 확인 필요':s.profile==='w_legacy'?'표준형(구버전)':s.aux?'툴헤드 보조형':'표준형')}`:'')
     $('motors').innerHTML=['X','Y'].map((a,i)=>{
       const m=s.currents?.[i]||{}
       return `<div><b>${tr(a+'축')}</b><span><small>${tr('구동 전류')}</small> <em>${amp(m.run_current)}</em></span><span><small>${tr('유지 전류')}</small> <em>${amp(m.hold_current)}</em></span></div>`

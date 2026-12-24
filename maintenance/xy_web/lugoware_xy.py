@@ -15,6 +15,28 @@ motors = ('tmc5160 stepper_x','tmc5160 stepper_y')
 TERMINAL = ('done','focus_done','stopped','error')
 
 
+
+def w_profile(home, model='W', auxiliary=False):
+    marker = home / '.local/share/lugoware/variant.json'
+    base = home / 'printer_data/config/printer_base.cfg'
+    try:
+        data = json.loads(marker.read_bytes()) if marker.exists() else {}
+        tagged = False
+        if base.exists():
+            with base.open(encoding='utf-8-sig') as f:
+                tagged = '# LUGOWARE_W_LEGACY' in f.read(2048).splitlines()
+        if not isinstance(data, dict):
+            return 'invalid'
+        if 'profile' not in data and not tagged:
+            return 'default'
+        if tagged and model == 'W' and not auxiliary and data == {
+                'model':'W', 'variant':'standard', 'profile':'w_legacy'}:
+            return 'w_legacy'
+    except (OSError, ValueError):
+        pass
+    return 'invalid'
+
+
 def read(path):
     try:
         data = json.loads(path.read_text(encoding='utf8'))
@@ -155,7 +177,10 @@ class XY:
             blocked = '히터와 센서를 확인하고 충분히 식혀 주세요.'
         elif job and time.time()-(self.root/'status.json').stat().st_mtime < 30:
             blocked = (str(job.get('message') or '작업 종료')+' · 종료 후 30초 동안 재시작 대기')
-        return dict(model=model,aux=auxiliary,guard=guard,idle=idle,cold=cold,
+        profile = w_profile(self.root.parent, model, auxiliary)
+        if profile == 'invalid':
+            blocked = '프로필 확인 필요'
+        return dict(model=model,aux=auxiliary,profile=profile,guard=guard,idle=idle,cold=cold,
                     mounted=mounted,currents=[d.get(m,{}) for m in motors],
                     blocked=blocked,busy=busy,job=job)
 
@@ -168,7 +193,7 @@ class XY:
         if s['blocked'] or s['mounted'] not in (None,tool):
             raise self.server.error(s['blocked'] or '장착 툴이 다릅니다.',409)
         user = request.get_current_user()
-        return (request.get_ip_address(),getattr(user,'username',None),tool,s['mounted'],s['model'],s['aux'])
+        return (request.get_ip_address(),getattr(user,'username',None),tool,s['mounted'],s['model'],s['aux'],s.get('profile'))
 
     async def prepare(self, request):
         if self.gate.locked():

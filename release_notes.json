@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.53",
-    "date": "2026/12/23",
+    "version": "1.3.54",
+    "date": "2026/12/24",
     "notes": {
       "ko": [
-        "보조형에서 정상 출력 중 1초 내 5°C 이상 하락한 뒤 회복할 때, 해당 구간의 급상승은 목표 온도보다 20°C 이상 높을 때 감지합니다. 회복과 무관한 급상승과 기존 고출력·센서 보호는 유지됩니다."
+        "FLEX4 W 설치 시 표준모델(구버전)을 선택할 수 있습니다. Y축 방향(PB11)과 온도센서 배선(PA2)을 확인한 후 W2를 입력하세요. 구버전은 T3 프라임·점검·재시도에 Y108.5를 사용하며 업데이트 시 선택을 유지합니다."
       ],
       "en": [
-        "During normal printing with the auxiliary toolhead, a rebound after a drop of at least 5°C within one second triggers rapid-rise protection at 20°C or more above target. Unrelated rapid rises, high power and sensor faults retain their existing protections."
+        "FLEX4 W installation now offers Standard (legacy). Check the Y direction (PB11) and temperature sensor wiring (PA2) before entering W2. This profile uses Y108.5 for T3 priming, checks and retries and is retained during updates."
       ],
       "zh_CN": [
-        "辅助型正常打印时，若一秒内降温至少 5°C，回升期间温度比目标高出至少 20°C时触发快速升温保护。与回升无关的快速升温、高功率和传感器故障保护保持不变。"
+        "安装 FLEX4 W 时可选择标准型（旧版）。输入 W2 前，请确认 Y 轴方向（PB11）和温度传感器接线（PA2）。旧版 T3 预挤出、检查及重试均使用 Y108.5，更新时保留该配置。"
       ],
       "zh_TW": [
-        "輔助型正常列印時，若一秒內降溫至少 5°C，回升期間溫度高於目標至少 20°C 時觸發快速升溫保護。與回升無關的快速升溫、高功率和感測器故障保護維持不變。"
+        "安裝 FLEX4 W 時可選擇標準型（舊版）。輸入 W2 前，請確認 Y 軸方向（PB11）和溫度感測器接線（PA2）。舊版 T3 預擠出、檢查及重試均使用 Y108.5，更新時保留該設定。"
       ],
       "ja": [
-        "補助型の通常印刷中に1秒以内に5°C以上低下した後、回復中の急上昇は目標温度を20°C以上上回ると検知します。回復と無関係な急上昇、高出力、センサー異常の保護は維持します。"
+        "FLEX4 W のインストール時に標準型（旧仕様）を選べます。Y 軸の方向（PB11）と温度センサーの配線（PA2）を確認してから W2 を入力してください。旧仕様では T3 のプライム・点検・再試行に Y108.5 を使用し、更新後も選択を保持します。"
       ],
       "es": [
-        "Durante la impresión normal con el cabezal auxiliar, tras una caída de al menos 5°C en un segundo, la protección por subida rápida se activa al recuperar la temperatura si se supera el objetivo en 20°C o más. Se mantienen las protecciones por otras subidas rápidas, alta potencia y fallos del sensor."
+        "La instalación de FLEX4 W permite elegir Estándar (versión anterior). Compruebe el sentido del eje Y (PB11) y el cableado del sensor de temperatura (PA2) antes de introducir W2. El perfil usa Y108.5 para el cebado, la comprobación y los reintentos de T3 y se conserva al actualizar."
       ],
       "jp": [
-        "補助型の通常印刷中に1秒以内に5°C以上低下した後、回復中の急上昇は目標温度を20°C以上上回ると検知します。回復と無関係な急上昇、高出力、センサー異常の保護は維持します。"
+        "FLEX4 W のインストール時に標準型（旧仕様）を選べます。Y 軸の方向（PB11）と温度センサーの配線（PA2）を確認してから W2 を入力してください。旧仕様では T3 のプライム・点検・再試行に Y108.5 を使用し、更新後も選択を保持します。"
       ],
       "zh": [
-        "辅助型正常打印时，若一秒内降温至少 5°C，回升期间温度比目标高出至少 20°C时触发快速升温保护。与回升无关的快速升温、高功率和传感器故障保护保持不变。"
+        "安装 FLEX4 W 时可选择标准型（旧版）。输入 W2 前，请确认 Y 轴方向（PB11）和温度传感器接线（PA2）。旧版 T3 预挤出、检查及重试均使用 Y108.5，更新时保留该配置。"
       ]
     }
   }

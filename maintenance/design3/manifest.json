@@ -23,7 +23,7 @@
     "ks_includes/KlippyGtk.py": "e7423658b36ff1638e3aa080ebcb8321d5a1fe0d5eea0b138b9a1f0d24b607b0",
     "ks_includes/KlippyUDS.py": "94ef954d83572b7f3f6a376c10b9cf33abe4b2424dd7c4e8a9421df1ff1e342c",
     "ks_includes/KlippyWebsocket.py": "8630c2f33dca2f3b513f0e1f6cc4293714efa8ad3af78d9476c12ecfdb0c90c3",
-    "ks_includes/lugoware_release_notes.py": "70d5eb9af97018f85a94084fc254ad6b75fdae8b170a3d083a6a9f50df59f621",
+    "ks_includes/lugoware_release_notes.py": "693b99e7eed9d4e27d7f21b1201812c96b08577d4614a122a7e6f9bae6f37016",
     "ks_includes/lugoware_update_progress.py": "52ca8339497e4eed1954e0c97e8eaa0382a33a5bd2eedc312a8577cd2e157ee9",
     "ks_includes/lugo_i18n.py": "02120292b33aa8df2e8dce902852c50340c8ab16eeb3c8b891f1102fe7038bbb",
     "ks_includes/lugo_interface_selector.py": "bbed3622cbe738128a8f64a02efc3a97adc5e5c7946d58b1c3b03f3231913533",
@@ -62,7 +62,7 @@
     "panels/design3_print_speed.py": "ad4d8da165fa79221c1faf55c96082c99f38cf9dea60a0a736e4bb91516924b7",
     "panels/design3_screen_advanced.py": "e7d079e54253f219c74b6e16ec51c995dccc359542ab0fca151a62cdc64c08ef",
     "panels/design3_z_offset.py": "13ad4fbfaaaaf816b3cc53d314340bed4c977577b2a6370b25f05bc0d3645348",
-    "panels/diagnostics.py": "36b653b19ab3f1e36341612f9e357aec9f53eb5c7795221cfa75fdc614ac41b0",
+    "panels/diagnostics.py": "e510854b174028057ab12ad31dc7160072f84a9710bdaf8cd731ebcf5c211737",
     "panels/example.py": "720d2de3dd775658f2f13f734d50c4f522616b646c231130645fc649c4d3758f",
     "panels/exclude.py": "d7e97ede337f3a1dcf460784d1f835a109354ed5c731c9c8b36f483eb5d1a138",
     "panels/extrude.py": "4ee0369837d0b37120a999a48847c376305f8c47ca8a6b5454cda14f5733015d",
@@ -98,7 +98,7 @@
     "panels/splash_screen.py": "e474f15fdb46b572bdff9cd99f792ff07dcaeef03ad31e6639601d6cf13add64",
     "panels/spoolman.py": "3b337a459f952e2976b606e8d65827bcac5540383c259f63b5ce49ecca9eece3",
     "panels/spool_editor.py": "24c44db11c87fc53be06040f12f479d7d7c8cde5e0f58fffc11b31b306b624fc",
-    "panels/system.py": "2149ad8aaa68a3dbca8090b7526ac8d8e79010fd17b642330b2841cf3d7c33cd",
+    "panels/system.py": "625f3a3c142f1127bfe4275afa5201fb6cfac131b35e4b86aa57810f91ebaa0f",
     "panels/temperature.py": "fe6e6e6b8e392d9e9db98eff7a8fbe7fce2934657e3e92c339052bc5e832aa5f",
     "panels/timezone.py": "ec8d484b18aa0891ae25d08351713f95d4f13d69791d94b0576cba88f1b6568c",
     "panels/tool_prepare.py": "f3458b2f6c97aaca69a4860ada5a15eda2f3e63cc4921fa5e4e4705bc4af8cae",
@@ -884,6 +884,7 @@
     "panels/toolhead_temperature.py": "907b432b2b8efa18e3b359ad7a95beca562abdd6a6f50471cb1122af23b9aec2",
     "panels/xy151_panel.py": "564288739486468e27857cdbb02e33af6dfa98a288dbb338c7bd8f210dbb987f",
     "panels/xy_model.py": "2f097e2a71aaa831d6a491a5b4f46357eda9640a0f036409f2100bf866983939",
-    "ks_includes/lugo_fault.py": "123e79d3f9c1f0c16a5695c3d78f82bdb615f7345bab19bfdff215d9a96e87af"
+    "ks_includes/lugo_fault.py": "123e79d3f9c1f0c16a5695c3d78f82bdb615f7345bab19bfdff215d9a96e87af",
+    "ks_includes/w_profile.py": "4167b95156458ddf027b7aaf1ad579de44c5ab89ed77bffdc4aec89193872f2a"
   }
 }

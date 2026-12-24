@@ -195,6 +195,12 @@ class Panel(ScreenPanel):
         self.current_row += 1
         self.populate_info()
         identity=self.card(_('Machine information'))
+        from ks_includes.w_profile import profile_label
+        profile = profile_label(self)
+        if profile:
+            label = Gtk.Label(label=profile, xalign=0)
+            label.set_line_wrap(True)
+            identity.pack_start(label,False,False,0)
         identity.pack_start(Gtk.Label(label=_('Serial number · Not available'),xalign=0),False,False,0)
         identity.pack_start(Gtk.Label(label=_('QC history · Not available'),xalign=0),False,False,0)
         self.grid.attach(identity,0,self.current_row,2,1)

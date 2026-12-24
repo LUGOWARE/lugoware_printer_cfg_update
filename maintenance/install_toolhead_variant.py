@@ -354,6 +354,85 @@ def model_cfg_path(repo, variant, standard, auxiliary=None):
     return repo / standard if standard is not None else None
 
 
+LEGACY_MARK = b'{"variant":"standard","model":"W","profile":"w_legacy"}'
+LEGACY_TAG = '# LUGOWARE_W_LEGACY'
+PROFILE_ERROR = ('기기 프로필 확인 필요 / Check machine profile / 请检查设备配置 / '
+                 '機種プロファイルを確認してください / Revisa el perfil de la máquina')
+
+
+def stored_profile(home):
+    marker = home / '.local/share/lugoware/variant.json'
+    data = json.loads(marker.read_bytes()) if marker.exists() else {}
+    if 'profile' in data:
+        if data != json.loads(LEGACY_MARK):
+            raise ValueError(PROFILE_ERROR)
+        return 'w_legacy'
+    return 'default'
+
+
+def legacy_selected(home, variant, model):
+    stored = stored_profile(home)
+    choice = os.environ.get('LUGOWARE_PROFILE', stored)
+    if choice not in ('default', 'w_legacy'):
+        raise ValueError(PROFILE_ERROR)
+    if 'LUGOWARE_PROFILE' not in os.environ:
+        active = home / 'printer_data/config/printer_base.cfg'
+        if active.exists() and (LEGACY_TAG in active.read_text(encoding='utf-8-sig')) != (stored == 'w_legacy'):
+            raise ValueError(PROFILE_ERROR)
+    if choice == 'w_legacy' and (variant != 'standard' or model != 'W'):
+        raise ValueError(PROFILE_ERROR)
+    return choice == 'w_legacy'
+
+
+def legacy_payload(assets):
+    raw = (assets / 'legacy_w.json').read_text(encoding='utf-8').encode()
+    if hashlib.sha256(raw).hexdigest() != '84c3ca461a1a4828dff51686e2b711092d4aa25432bb92ac916e1d0478827deb':
+        raise ValueError(PROFILE_ERROR)
+    return json.loads(raw)['macros']
+
+
+def legacy_electrical(base, legacy):
+    for name, key, old, stock in (
+        ('stepper_y', 'dir_pin', 'PB11', '!PB11'),
+        ('extruder', 'sensor_pin', 'PA2', 'PA1'),
+        ('adc_temperature pt1000_cal', 'resistance2', '1909.47', '1875.46'),
+        ('adc_temperature pt1000_cal', 'resistance3', '2034.41', '2000.40'),
+        ('adc_temperature pt1000_cal', 'resistance4', '2159.35', '2125.34'),
+        ('tmc2209 extruder', 'run_current', '0.6', '0.7'),
+        ('tmc2209 extruder', 'hold_current', '0.2', '0.35'),
+    ):
+        base = option_profile(base, name, key, old if legacy else stock, required=legacy)
+    return base
+
+
+def apply_legacy(base, assets):
+    from home_lighting import printer_config
+    from patch_print_controls import cancel_return_wait, end_print_autosave
+    base = printer_config(legacy_electrical(base, True))
+    base = cancel_return_wait(end_print_autosave(base))
+    for name, body in legacy_payload(assets).items():
+        key = 'gcode_macro ' + name
+        original = section(base, key)
+        block = '[' + key + ']\n' + body
+        if original:
+            base = base[:original.start()] + block + base[original.end():]
+        elif name.startswith(('TOOLCHANGE_STRESS_TEST_', '_TOOL_RETRY_')):
+            base = base.rstrip() + '\n\n' + block
+        else:
+            raise ValueError(PROFILE_ERROR + ' ' + name)
+    base = prime_exit_checkpoint(base, False)
+    if (base.count('[gcode_macro _DOCK_CHECK_BEFORE_EXIT]') != 1
+            or base.count('[gcode_macro _DOCK_PRIME_ROUTE_ERROR]') != 1
+            or base.count('_DOCK_CHECK_BEFORE_EXIT TOOL=') != 4):
+        raise ValueError(PROFILE_ERROR)
+    if dock_motion_signature(base) != 'fda69f79de015cd5c4d2d70e1c60723ce90d1e58f847366d145ea463b5bf25b8':
+        raise ValueError(PROFILE_ERROR)
+    if LEGACY_TAG not in base:
+        base = base.replace('\n', '\n' + LEGACY_TAG + '\n', 1)
+    return base
+
+
+
 def selected(home):
     value = os.environ.get('LUGOWARE_VARIANT')
     if not value:
@@ -1192,6 +1271,14 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     base_path = config / 'printer_base.cfg'
     base = base_override if base_override is not None else base_path.read_text(encoding='utf-8')
     order, model = header_layout(base, variant, header_template)
+    legacy = legacy_selected(home, variant, model)
+    if legacy:
+        legacy_payload(assets)
+    elif os.environ.get('LUGOWARE_PROFILE') == 'default' and stored_profile(home) == 'w_legacy':
+        # Leaving a legacy machine must not carry its PA2 or extruder overrides into stock.
+        base = legacy_electrical(base, False)
+        if LEGACY_TAG in base:
+            raise ValueError(PROFILE_ERROR)
     marker = home / '.local/share/lugoware/variant.json'
     previous = json.loads(marker.read_text())['variant'] if marker.exists() else None
     if previous is not None and previous not in VARIANTS:
@@ -1215,12 +1302,18 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         new = add_dock_retry(standard_park_preheat(guarded_home_profile(new, False)), assets)
         new = prime_exit_checkpoint(new, False)
         new = pause_return_profile(new, False)
+        if legacy:
+            new = apply_legacy(new, assets)
+            changes[marker] = LEGACY_MARK
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
-        if new != base:
+        if new != base or legacy or stored_profile(home) == 'w_legacy':
             changes[base_path] = new.encode()
         changes.update(install_design3.plan(home / 'KlipperScreen'))
         from install_xy import integrate
-        integrate(home, changes, model, False)
+        if legacy:
+            integrate(home, changes, model, False, legacy=True)
+        else:
+            integrate(home, changes, model, False)
         return changes
     auxiliary = config / 'toolhead_auxiliary.cfg'
     if variant == 'toolhead':
@@ -1272,6 +1365,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             raise ValueError('%s: %s' % (rel, exc)) from exc
         ast.parse(new)
         changes[path] = new.encode()
+    if legacy:
+        base = apply_legacy(base, assets)
     changes[base_path] = plan_paused_tools(home, assets, base, variant, screen_override, changes).encode()
     if variant == 'toolhead':
         for name in TOOLHEAD_MODULES:
@@ -1300,7 +1395,11 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     changes.update(install_design3.plan(home / 'KlipperScreen'))
     changes[marker] = json.dumps({'variant': profile}).encode()
     from install_xy import integrate
-    integrate(home, changes, model, is_auxiliary(profile))
+    if legacy:
+        changes[marker] = LEGACY_MARK
+        integrate(home, changes, model, False, legacy=True)
+    else:
+        integrate(home, changes, model, is_auxiliary(profile))
     return changes
 
 
@@ -1383,6 +1482,8 @@ def restore(backup):
 
 def preflight(home, variant, assets, screen_upgrade_pending=None):
     """Check package integrity and non-replaced UI before system mutations."""
+    if legacy_selected(home, variant, os.environ.get('LUGOWARE_BRANCH','FLEX4_W').split('_')[-1]):
+        legacy_payload(assets)
     install_design3.plan(home / 'KlipperScreen')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     json.loads((assets / 'translations.json').read_text(encoding='utf-8'))

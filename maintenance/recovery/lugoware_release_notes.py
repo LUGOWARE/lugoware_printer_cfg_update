@@ -56,9 +56,20 @@ def read_notes(home, channel, revision, language):
             config = None
             try:
                 variant_path = Path(home) / '.local/share/lugoware/variant.json'
-                variant = json.loads(variant_path.read_text(encoding='utf-8')).get('variant')
+                info = json.loads(variant_path.read_text(encoding='utf-8'))
+                variant = info.get('variant')
             except (OSError, ValueError, AttributeError):
                 variant = None
+            if variant and info.get('profile') == 'w_legacy':
+                installed = Path(home) / 'printer_data/config/printer_base.cfg'
+                with installed.open(encoding='utf-8-sig') as f:
+                    header = f.read(2048)
+                match = re.search(r'(?m)^#\s*FLEX4_W_V(\d+(?:\.\d+)+)\b', header)
+                if (match and info == {'variant':'standard','model':'W','profile':'w_legacy'}
+                        and '# LUGOWARE_W_LEGACY' in header.splitlines()):
+                    entry = entry or {'version':'', 'body':''}
+                    entry['version'] = match[1]
+                return entry
             if variant == 'toolhead':
                 config = subprocess.run(git + ['show', revision + ':printer_base_toolhead.cfg'],
                                         capture_output=True, timeout=4)

@@ -358,6 +358,10 @@ class Panel(ScreenPanel):
         elif kind == 'motor':
             if data.get('model'):
                 box = card('FLEX4 ' + data['model'])
+                from ks_includes.w_profile import profile_label
+                profile = profile_label(self, data['model'])
+                if profile:
+                    note(box, profile)
                 row(box, 'XY', '500 mm/s · 16000 mm/s²')
                 row(box, 'Z', f"{data.get('z_speed',40):g} mm/s · {data.get('z_accel',0):g} mm/s²")
             for name, values in data.get('after', {}).items():

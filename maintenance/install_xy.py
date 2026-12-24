@@ -5,6 +5,16 @@ import os
 import math
 import glob
 
+LEGACY_PINS = {
+    "PARK_XY_T1": "bf4f944d564c31907d784956ab120d97a08f853c6c8fcf928d9a301bba254d2b",
+    "DOCK_XY_T1": "1a4b2ba7005d65fb2883781da37078248e73742b04ab01ac60161a8768783dac",
+    "PARK_XY_T2": "db7f314fc53e06add7cce7ca038de43ac71c6e7c0009e6b9f2c288b2595237ca",
+    "DOCK_XY_T2": "a24abce960c7b2a62959d534e2b4bfbfa9087c270349358c716d9899a46d9cd0",
+    "PARK_XY_T3": "a34cca1ee1ca65f8075d4d91c412e963cc4337f2c48725594026444e5545833e",
+    "DOCK_XY_T3": "288274f084cff62fa72633795c3673ac8fbf880086070238c26e1788762e3fe5",
+    "PARK_XY_T4": "b231d32fc6a836d6c178fbd06436983d8d292f197c84761d41ce1039f34904ad",
+    "DOCK_XY_T4": "537a5862e17ac8dc236c1593bbece11d936669743a1d099162e7a1d1907032cb"
+}
 ASSETS = Path(__file__).with_name('toolhead_variant')/'xy'
 SECTION = re.compile(r'(?mi)^\[([^\]\r\n]+)\][^\n]*(?:\n|$)')
 KEY = re.compile(r'^[ \t]*(\w+)[ \t]*[:=][ \t]*([^#;\r\n]*)')
@@ -171,7 +181,7 @@ def checked_drivers(text, first):
     return converted
 
 
-def integrate(home, changes, model, auxiliary):
+def integrate(home, changes, model, auxiliary, *, legacy=False):
     cfg = home/'printer_data/config'
     base, header = cfg/'printer_base.cfg', cfg/'printer.cfg'
     def read(path):
@@ -202,6 +212,15 @@ def integrate(home, changes, model, auxiliary):
     bundles = [ASSETS/'common', ASSETS/('wide' if model=='W' else 'compact')]
     files = {p.name:p.read_bytes() for folder in bundles for p in sorted(folder.glob('*.py'))}
     files['xy_unit.py'] = f'MODEL={model!r}\nAUXILIARY={bool(auxiliary)!r}\n'.encode()
+    if legacy:
+        if model != 'W' or auxiliary:
+            raise ValueError('W standard required')
+        # Ship only this machine's reviewed whitelist; never learn hashes from live config.
+        files['route_pins.py'] = b"PINS = "+repr(LEGACY_PINS).encode()+b"\nAUX_PINS = {}\n"
+        key = b'eb838747feff98e30580ce705e946a953b016b6ffd9b71813964f299870ce9f8'
+        if files['skip_w.py'].count(key) != 1:
+            raise ValueError('Unknown W layout')
+        files['skip_w.py'] = files['skip_w.py'].replace(key, b'75049da9e206d4fe244cc7417ad1799c77cf31df1d0ae1dab537562f0de794f7')
     required = {'xy151','xy_policy','xy_paths','route_pins','xy_rehome','xy_focus','xy_finish',
                 'xy_unlock','xy_complex','device','engine','load_protection','health151','recovery',
                 'xy_retention','xy_query','xy_unit','skip_w' if model=='W' else 'skip_m'}
