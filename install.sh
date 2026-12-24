@@ -53,6 +53,7 @@ if (( ! SYSTEM_ONLY )); then
     echo "  1) 표준모델 / Standard / 标准型 / 標準型 / Estándar"
     if [[ "$BRANCH" == FLEX4_W ]]; then
         echo "  2) 표준모델(구버전) / Standard (legacy) / 标准型（旧版） / 標準型（旧仕様） / Estándar (versión anterior)"
+        echo "     W · Y PB11 · PT1000 PA2 · E 0.6/0.2 A · T3 Y108.5"
     fi
     echo "  3) 툴헤드 보조 / Auxiliary toolhead / 工具头辅助加热 / ツールヘッド補助加熱 / Cabezal auxiliar"
     read -r -p "> " variant_choice </dev/tty
@@ -62,11 +63,6 @@ if (( ! SYSTEM_ONLY )); then
         1) export LUGOWARE_VARIANT=standard ;;
         2)
             [[ "$BRANCH" == FLEX4_W ]] || exit 1
-            echo "W · Y PB11 (non-inverted) · PT1000 PA2 · E 0.6/0.2 A · T3 Y108.5"
-            echo "배선·모터 방향 확인 후 W2 입력 / Verify wiring and Y direction, then type W2"
-            echo "确认接线和Y轴方向后输入 W2 / 配線とY軸方向を確認し W2 を入力 / Verifique el cableado y el sentido de Y e introduzca W2"
-            read -r -p "> " legacy_confirm </dev/tty
-            [[ "$legacy_confirm" == W2 ]] || exit 1
             export LUGOWARE_VARIANT=standard LUGOWARE_PROFILE=w_legacy ;;
         3) export LUGOWARE_VARIANT=toolhead ;;
         *) echo "선택 오류 / Invalid choice / 选择无效 / 選択エラー / Opción no válida" >&2; exit 1 ;;
