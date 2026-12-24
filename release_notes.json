@@ -10,31 +10,39 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.58",
+    "version": "1.3.60",
     "date": "2026/12/24",
     "notes": {
       "ko": [
+        "W 표준형(구버전)의 파킹·도킹 초기 예열은 목표 +25°C, 상한은 298°C입니다. 기본 대기는 12초이며 프라임·보정·복구 Y를 T1~T4 순서로 249/179/109/39 mm로 통일했습니다.",
         "베드 메시 OFF 시 출력 중 Z 미세조정만 자동 저장됐다면 이전 메시를 재사용합니다. 재측정 시 사유를 표시합니다."
       ],
       "en": [
+        "Legacy standard W uses target +25°C for parking and initial docking preheat, capped at 298°C. Default wait is 12 seconds. Prime, calibration and recovery use Y 249/179/109/39 mm for T1–T4.",
         "With bed mesh OFF, reuse the mesh when only a live print Z adjustment was saved automatically. Show the reason for remeasuring."
       ],
       "ja": [
+        "W 標準型（旧仕様）のパーキング時とドッキング開始時の予熱は目標 +25°C、上限は298°Cです。標準待機は12秒で、プライム・校正・復旧時のY座標をT1～T4の順に249/179/109/39 mmに統一しました。",
         "ベッドメッシュがオフの場合、印刷中の Z 微調整だけが自動保存されていれば前回のメッシュを再利用します。再測定時には理由を表示します。"
       ],
       "zh_CN": [
+        "W 标准型（旧版）停放和对接初始预热为目标 +25°C，上限 298°C。默认等待 12 秒。预挤出、校准和恢复的 Y 坐标按 T1–T4 顺序统一为 249/179/109/39 mm。",
         "关闭热床网格测量时，若仅自动保存了打印中的 Z 微调，则复用原网格。重新测量时显示原因。"
       ],
       "zh_TW": [
+        "W 標準型（舊版）停放和對接初始預熱為目標 +25°C，上限 298°C。預設等待 12 秒。預擠出、校正和復原的 Y 座標依 T1–T4 順序統一為 249/179/109/39 mm。",
         "關閉熱床網格測量時，若僅自動儲存了列印中的 Z 微調，則重用原網格。重新測量時顯示原因。"
       ],
       "es": [
+        "En el W estándar anterior, el precalentamiento al estacionar y al iniciar el acoplamiento usa el objetivo +25°C con límite de 298°C. Espera predeterminada de 12 segundos. Y para purga, calibración y recuperación de T1 a T4 en 249/179/109/39 mm.",
         "Con la malla desactivada, se reutiliza la anterior si solo se guardó automáticamente el ajuste fino de Z durante la impresión. Se indica el motivo de una nueva medición."
       ],
       "jp": [
+        "W 標準型（旧仕様）のパーキング時とドッキング開始時の予熱は目標 +25°C、上限は298°Cです。標準待機は12秒で、プライム・校正・復旧時のY座標をT1～T4の順に249/179/109/39 mmに統一しました。",
         "ベッドメッシュがオフの場合、印刷中の Z 微調整だけが自動保存されていれば前回のメッシュを再利用します。再測定時には理由を表示します。"
       ],
       "zh": [
+        "W 标准型（旧版）停放和对接初始预热为目标 +25°C，上限 298°C。默认等待 12 秒。预挤出、校准和恢复的 Y 坐标按 T1–T4 顺序统一为 249/179/109/39 mm。",
         "关闭热床网格测量时，若仅自动保存了打印中的 Z 微调，则复用原网格。重新测量时显示原因。"
       ]
     }

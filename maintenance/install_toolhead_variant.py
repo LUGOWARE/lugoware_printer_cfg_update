@@ -394,7 +394,7 @@ def legacy_selected(home, variant, model):
 
 def legacy_payload(assets):
     raw = (assets / 'legacy_w.json').read_text(encoding='utf-8').encode()
-    if hashlib.sha256(raw).hexdigest() != '84c3ca461a1a4828dff51686e2b711092d4aa25432bb92ac916e1d0478827deb':
+    if hashlib.sha256(raw).hexdigest() != 'aa2cb020c5df7d678adca38de3aade35e22dbaf6ca8d74290df08f90a346a508':
         raise ValueError(PROFILE_ERROR)
     return json.loads(raw)['macros']
 
@@ -430,6 +430,25 @@ def legacy_electrical(base, legacy):
     return base
 
 
+def legacy_prime_routes(base):
+    base = option_profile(base, 'gcode_macro TOOL_STATE',
+                          'variable_park_nozzle_preheat_offset', '25')
+    for slot, y in enumerate((249, 179, 109, 39)):
+        # Keep normal park approach, wipes and the release stroke unchanged.
+        for name, pattern in (
+            ('DOCK_', r'(?m)^([ \t]*G1 Y)[\d.]+(?= F6000\s+G1 X320 )'),
+            ('PARK_', r'(?m)^([ \t]*G1 X367\.5 Y)[\d.]+(?= F10000\b)'),
+        ):
+            block = section(base, 'gcode_macro ' + name + str(slot))
+            if not block:
+                raise ValueError(PROFILE_ERROR)
+            updated, count = re.subn(pattern, lambda m: m[1] + str(y), block[0])
+            if count != 1:
+                raise ValueError(PROFILE_ERROR + ' ' + name + str(slot))
+            base = base[:block.start()] + updated + base[block.end():]
+    return base
+
+
 def apply_legacy(base, assets):
     from home_lighting import printer_config
     from patch_print_controls import cancel_return_wait, end_print_autosave
@@ -445,12 +464,13 @@ def apply_legacy(base, assets):
             base = base.rstrip() + '\n\n' + block
         else:
             raise ValueError(PROFILE_ERROR + ' ' + name)
+    base = legacy_prime_routes(base)
     base = prime_exit_checkpoint(base, False)
     if (base.count('[gcode_macro _DOCK_CHECK_BEFORE_EXIT]') != 1
             or base.count('[gcode_macro _DOCK_PRIME_ROUTE_ERROR]') != 1
             or base.count('_DOCK_CHECK_BEFORE_EXIT TOOL=') != 4):
         raise ValueError(PROFILE_ERROR)
-    if dock_motion_signature(base) != 'fda69f79de015cd5c4d2d70e1c60723ce90d1e58f847366d145ea463b5bf25b8':
+    if dock_motion_signature(base) != '4b82850f0a0b712471cca37b1af6287ffd763a651aefb5312a1e6821473bf26e':
         raise ValueError(PROFILE_ERROR)
     if LEGACY_TAG not in base:
         base = base.replace('\n', '\n' + LEGACY_TAG + '\n', 1)

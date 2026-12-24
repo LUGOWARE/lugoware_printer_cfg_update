@@ -77,10 +77,25 @@ class LegacyW(unittest.TestCase):
         assets = M / 'toolhead_variant'
         macros = installer.legacy_payload(assets)
         for n in ['DOCK_2','DOCK_TOOL_2','Prime_Calibrate_2','_TOOL_RETRY_DOCK_XY_T3']:
-            self.assertIn('Y108.5 ', macros[n])
+            self.assertIn('Y109 ', macros[n])
             self.assertNotIn('Y107', macros[n])
-        self.assertIn('variable_retry_y: 108.5', macros['_TOOL_RETRY_DOCK_XY_T3'])
+        self.assertIn('variable_retry_y: 109.0', macros['_TOOL_RETRY_DOCK_XY_T3'])
         self.assertIn('Y107 ', macros['_TOOL_RETRY_PARK_XY_T3'])
         (self.home / 'legacy_w.json').write_bytes(b'{}')
         with self.assertRaises(ValueError):
             installer.legacy_payload(self.home)
+
+    def test_legacy_prime_targets(self):
+        import re
+        macros = installer.legacy_payload(M / 'toolhead_variant')
+        for i, y in enumerate((249, 179, 109, 39)):
+            dock = macros['DOCK_TOOL_' + str(i)]
+            retry = macros['_TOOL_RETRY_DOCK_XY_T' + str(i + 1)]
+            for block in (dock, retry):
+                self.assertEqual(re.findall(r'G1 Y([\d.]+) F', block)[-1], str(y))
+            self.assertIn('variable_retry_y: %d.0' % y, retry)
+            check = macros['Prime_Calibrate_' + str(i)]
+            self.assertEqual(len(re.findall(r'G1 Y%d F\d+\s+G1 X367\.5 ' % y, check)), 2)
+            self.assertIn('default_h_d = 12', dock)
+            self.assertIn('[normal_temp + 25, 298]|min', dock)
+            self.assertEqual(dock.count(', 298]|min'), 5)
