@@ -1306,6 +1306,82 @@ def patch_nozzle_verifier(source, enabled):
     return source.replace(anchor, NOZZLE_DOCK_MONITOR + anchor, 1)
 
 
+DOCK_BLOCK = re.compile(
+    r'(?ms)^\[gcode_macro ((?:(?:DOCK|PARK)_(?:TOOL_)?|Prime_Calibrate_)[0-3]'
+    r'|_TOOL_RETRY_(?:DOCK|PARK)_XY_T[1-4]|CHANGE_TOOL|PARK_CURRENT|UNPARK'
+    r'|PREPARE_ACTION|_PAUSE_RETURN_XY)\][^\n]*\n.*?(?=^\[|^#\*#|\Z)')
+DOCK_GUARD = re.compile(r'(?i)\b(?:FAST_CANCEL\w*|_DOCK_CHECK_BEFORE_EXIT|_DOCK_PRIME_ROUTE_ERROR'
+                   r'|TOOLHEAD_\w+|CHECK_TOOL_STATE|TURN_OFF_HEATERS|BASE_PAUSE'
+                   r'|PRINT_SENSOR_\w+|M400|action_raise_error)\b')
+
+
+def dock_profile(text):
+    tag = re.search(r'(?m)^#\s*FLEX4_([MLW])_V([23])\.', text[:8192])
+    if not tag:
+        return None
+    model, version = tag.groups()
+    if '# LUGOWARE_W_LEGACY' in text[:8192]:
+        return 'Wlegacy' if model == 'W' and version == '2' else None
+    return model + ('standard' if version == '2' else 'toolhead')
+
+
+def dock_digest(body):
+    return hashlib.sha256(body.rstrip().encode()).hexdigest()
+
+
+def dock_guards(body):
+    return [token.upper() for line in body.splitlines()
+            for token in DOCK_GUARD.findall(line.split('#', 1)[0].split(';', 1)[0])]
+
+
+def dock_previous(home, live):
+    # Full installation replaces the live file before variant processing.
+    for env, suffix in [('LUGOWARE_COMPANY_BACKUP', 'profile-original/printer_data/config'),
+                        ('BACKUP_DIR', 'config')]:
+        root = Path(os.environ.get(env, ''))
+        if (root.parent != home/'lugoware_backups' or root.resolve() != root
+                or (env == 'LUGOWARE_COMPANY_BACKUP' and not root.name.startswith('company-'))):
+            continue
+        path = root/suffix/'printer_base.cfg'
+        if path.is_file() and path.resolve() == path:
+            return path.read_text(encoding='utf-8-sig')
+    return live
+
+
+class LocalDock:
+    def __init__(self, source, key):
+        self.key = key
+        self.stock = {}
+        self.edits = {}
+        if not key or dock_profile(source) != key or 'variable_retry_exit_feeds:' not in source:
+            return
+        db = json.loads((Path(__file__).with_name('toolhead_variant') / 'dock_retry_paths.json').read_bytes())['installed_stock']
+        self.stock = {name: db['blocks'][code] for name, code in db['profiles'][key].items()}
+        for m in DOCK_BLOCK.finditer(source):
+            name, body = m[1], m[0]
+            if name in self.stock and dock_digest(body) not in db['known'][key][name]:
+                self.edits[name] = body
+
+    def prepare(self, base):
+        # Run the normal installers on canonical inputs. Do not derive trusted
+        # calibration fingerprints from local commands or modify the originals.
+        if not self.edits or dock_profile(base) != self.key or 'variable_retry_exit_feeds:' not in base:
+            return base
+        return DOCK_BLOCK.sub(lambda m: self.stock.get(m[1], m[0]), base)
+
+    def merge(self, text):
+        if not self.edits or dock_profile(text) != self.key:
+            return text
+
+        def restore(m):
+            local = self.edits.get(m[1])
+            if local is None or dock_guards(local) != dock_guards(m[0]):
+                return m[0]
+            return local.rstrip('\n') + m[0][len(m[0].rstrip('\n')):]
+
+        return DOCK_BLOCK.sub(restore, text)
+
+
 def plan(home, variant, assets, base_override=None, screen_override=None, auxiliary_override=None,
          header_template=None):
     if variant not in VARIANTS:
@@ -1328,6 +1404,10 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         base = legacy_electrical(base, False)
         if LEGACY_TAG in base:
             raise ValueError(PROFILE_ERROR)
+    key = model and model + ('legacy' if legacy else variant)
+    live = base_path.read_text(encoding='utf-8-sig') if base_path.is_file() else ''
+    local = LocalDock(dock_previous(home, live), key)
+    base = local.prepare(base)
     marker = home / '.local/share/lugoware/variant.json'
     previous = json.loads(marker.read_text())['variant'] if marker.exists() else None
     if previous is not None and previous not in VARIANTS:
@@ -1355,7 +1435,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             new = apply_legacy(new, assets)
             changes[marker] = LEGACY_MARK
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
-        if new != base or legacy or stored_profile(home) == 'w_legacy':
+        new = local.merge(new)
+        if local.edits or new != base or legacy or stored_profile(home) == 'w_legacy':
             changes[base_path] = new.encode()
         changes.update(install_design3.plan(home / 'KlipperScreen'))
         from install_xy import integrate
@@ -1418,7 +1499,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         changes[path] = new.encode()
     if legacy:
         base = apply_legacy(base, assets)
-    changes[base_path] = plan_paused_tools(home, assets, base, variant, screen_override, changes).encode()
+    base = plan_paused_tools(home, assets, base, variant, screen_override, changes)
+    changes[base_path] = local.merge(base).encode()
     if variant == 'toolhead':
         for name in TOOLHEAD_MODULES:
             data = (assets / name).read_bytes()

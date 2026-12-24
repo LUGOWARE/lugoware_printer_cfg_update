@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.62",
+    "version": "1.3.63",
     "date": "2026/12/24",
     "notes": {
       "ko": [
-        "표준형과 W 구버전에서 수동 툴 분리 시 스위치 알림을 받으면 즉시 상태를 조회하고 0.15초 뒤 다시 확인합니다. 마운트가 비어 있고 모든 툴이 거치된 경우에만 초기화하세요."
+        "같은 모델과 형식을 업데이트할 때 기존 안전 확인 절차를 유지한 도킹·파킹 매크로의 사용자 수정 내용을 보존합니다. 먼저 시스템을 업데이트하세요."
       ],
       "en": [
-        "On standard and legacy W models, a manual tool removal signal triggers an immediate status check and another after 0.15 s. Reset only when the mount is empty and all tools are parked."
+        "Updates for the same model and profile preserve local docking and parking macro edits that retain safety checks. Update the system first."
       ],
       "ja": [
-        "標準型と旧型Wでは、手動でツールを外した信号を受けると直ちに状態を確認し、0.15秒後に再確認します。マウントが空で全ツールが格納された場合のみリセットしてください。"
+        "同じモデルと仕様の更新では、安全確認を維持したドッキング・パーキングマクロの変更を保持します。先にシステムを更新してください。"
       ],
       "zh_CN": [
-        "标准型和旧版 W 收到手动取下工具的开关信号后会立即检查状态，并在 0.15 秒后复查。仅在安装座为空且所有工具均已归位时重置。"
+        "更新相同机型和配置时，将保留未改动安全检查流程的对接和停放宏自定义内容。请先更新系统。"
       ],
       "zh_TW": [
-        "標準型和舊版 W 收到手動取下工具的開關訊號後會立即檢查狀態，並於 0.15 秒後複查。僅在安裝座為空且所有工具均已歸位時重設。"
+        "更新相同機型和設定時，將保留未變更安全檢查流程的對接和停放巨集自訂內容。請先更新系統。"
       ],
       "es": [
-        "En el modelo estándar y el W antiguo, la señal de retirada manual activa una comprobación inmediata y otra tras 0,15 s. Restablezca solo con el soporte vacío y todas las herramientas en sus estaciones."
+        "Al actualizar el mismo modelo y perfil, se conservan los cambios locales de las macros de acoplamiento y estacionamiento que mantienen las comprobaciones de seguridad. Actualice primero el sistema."
       ],
       "jp": [
-        "標準型と旧型Wでは、手動でツールを外した信号を受けると直ちに状態を確認し、0.15秒後に再確認します。マウントが空で全ツールが格納された場合のみリセットしてください。"
+        "同じモデルと仕様の更新では、安全確認を維持したドッキング・パーキングマクロの変更を保持します。先にシステムを更新してください。"
       ],
       "zh": [
-        "标准型和旧版 W 收到手动取下工具的开关信号后会立即检查状态，并在 0.15 秒后复查。仅在安装座为空且所有工具均已归位时重置。"
+        "更新相同机型和配置时，将保留未改动安全检查流程的对接和停放宏自定义内容。请先更新系统。"
       ]
     }
   }
