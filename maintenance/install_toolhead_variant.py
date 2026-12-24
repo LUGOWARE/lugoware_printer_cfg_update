@@ -381,6 +381,14 @@ def legacy_selected(home, variant, model):
             raise ValueError(PROFILE_ERROR)
     if choice == 'w_legacy' and (variant != 'standard' or model != 'W'):
         raise ValueError(PROFILE_ERROR)
+    if choice == 'w_legacy':
+        from preserve_sensor_pins import sensor_pins
+        custom = home / 'printer_data/config/printer_custom.cfg'
+        if custom.is_file():
+            pins = sensor_pins(custom)
+            if pins.get('extruder', 'PA1') not in ('PA1', 'mcu:PA1') or any(
+                    pin in ('PA1', 'mcu:PA1') for key, pin in pins.items() if key != 'extruder'):
+                raise ValueError(PROFILE_ERROR + ' · printer_custom.cfg · PT1000 → PA1')
     return choice == 'w_legacy'
 
 
@@ -394,7 +402,7 @@ def legacy_payload(assets):
 def legacy_electrical(base, legacy):
     for name, key, old, stock in (
         ('stepper_y', 'dir_pin', 'PB11', '!PB11'),
-        ('extruder', 'sensor_pin', 'PA2', 'PA1'),
+        ('extruder', 'sensor_pin', 'PA1', 'PA1'),
         ('adc_temperature pt1000_cal', 'resistance2', '1909.47', '1875.46'),
         ('adc_temperature pt1000_cal', 'resistance3', '2034.41', '2000.40'),
         ('adc_temperature pt1000_cal', 'resistance4', '2159.35', '2125.34'),
@@ -1275,7 +1283,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if legacy:
         legacy_payload(assets)
     elif os.environ.get('LUGOWARE_PROFILE') == 'default' and stored_profile(home) == 'w_legacy':
-        # Leaving a legacy machine must not carry its PA2 or extruder overrides into stock.
+        # Restore the stock Y direction, PT1000 curve and extruder current.
         base = legacy_electrical(base, False)
         if LEGACY_TAG in base:
             raise ValueError(PROFILE_ERROR)

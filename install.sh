@@ -53,12 +53,15 @@ if (( ! SYSTEM_ONLY )); then
     echo "  1) 표준모델 / Standard / 标准型 / 標準型 / Estándar"
     if [[ "$BRANCH" == FLEX4_W ]]; then
         echo "  2) 표준모델(구버전) / Standard (legacy) / 标准型（旧版） / 標準型（旧仕様） / Estándar (versión anterior)"
-        echo "     W · Y PB11 · PT1000 PA2 · E 0.6/0.2 A · T3 Y108.5"
+        heater_choice=3
+    else
+        heater_choice=2
     fi
-    echo "  3) 툴헤드 보조 / Auxiliary toolhead / 工具头辅助加热 / ツールヘッド補助加熱 / Cabezal auxiliar"
+    echo "  ${heater_choice}) 툴헤드 히터 / Toolhead heater / 工具头加热器 / ツールヘッドヒーター / Calentador del cabezal"
     read -r -p "> " variant_choice </dev/tty
     export LUGOWARE_PROFILE=default
-    if [[ "$BRANCH" != FLEX4_W && "$variant_choice" == 2 ]]; then variant_choice=3; fi
+    # Keep option 3 compatible with earlier M/L installers.
+    if [[ "$variant_choice" == "$heater_choice" ]]; then variant_choice=3; fi
     case "$variant_choice" in
         1) export LUGOWARE_VARIANT=standard ;;
         2)
