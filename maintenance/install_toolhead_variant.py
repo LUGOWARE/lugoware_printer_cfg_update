@@ -80,7 +80,13 @@ def preparation_feeds(text, action, slot, commands):
         if (not shared or len(prepared[-2][0]) != 1 or prepared[-2][0][0][0] != 'X'
                 or [move[0] for move in shared] != [move[0] for move in service[:len(shared)]]):
             return {}, None
-        return {index: move[1] for index, move in enumerate(shared) if index}, prepared[-2][1]
+        # Paused service uses this rate for multiple rack moves. The screen's
+        # faster final clearance must not propagate to that separate path.
+        exit_feed = prepared[-2][1]
+        if slot in (1, 2) and exit_feed == 15000 and prepared[-2][0] in (
+                (('X', 220.),), (('X', 320.),)):
+            exit_feed = 5000
+        return {index: move[1] for index, move in enumerate(shared) if index}, exit_feed
     normal = prepared[-8:-1]
     indices = (0, 3, 4, 6, 7, 8)
     if (len(normal) != 7 or len(service) != 9
@@ -1572,6 +1578,19 @@ class LegacyPositions:
 
 
 
+def manual_feed_block(name, body):
+    if name in ('DOCK_0', 'DOCK_1'):
+        return re.sub(r'(?m)^([ \t]*G1 X(?:220|320) )F5000(?=[ \t]*\n\s*G1 X(?:115|165) Y115 F30000\b)',
+                      r'\g<1>F15000', body)
+    if name == 'Prime_Calibrate_2':
+        return re.sub(r'(?m)^([ \t]*G1 X334 Y101 )F40000(?=[ \t]*$)', r'\g<1>F30000', body)
+    return body
+
+
+def manual_feeds(text):
+    return DOCK_BLOCK.sub(lambda m: manual_feed_block(m[1], m[0]), text)
+
+
 class LocalDock:
     def __init__(self, source, key):
         self.key = key
@@ -1583,7 +1602,8 @@ class LocalDock:
         self.stock = {name: db['blocks'][code] for name, code in db['profiles'][key].items()}
         for m in DOCK_BLOCK.finditer(source):
             name, body = m[1], m[0]
-            if name in self.stock and dock_digest(body) not in db['known'][key][name]:
+            if (name in self.stock and dock_digest(body) not in db['known'][key][name]
+                    and dock_digest(body) != dock_digest(manual_feed_block(name, self.stock[name]))):
                 self.edits[name] = body
 
     def prepare(self, base):
@@ -1666,7 +1686,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             new = apply_legacy(new, assets)
             changes[marker] = LEGACY_MARK
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
-        new = positions.render(new, changes) if legacy else local.merge(new)
+        new = positions.render(manual_feeds(new), changes) if legacy else local.merge(manual_feeds(new))
         if local.edits or new != base or legacy or stored_profile(home) == 'w_legacy':
             changes[base_path] = new.encode()
         changes.update(install_design3.plan(home / 'KlipperScreen'))
@@ -1691,6 +1711,14 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         merged = merge_auxiliary_release(content, defaults, release_defaults)
         if (heater_pin(merged) or '').lstrip('!^~') in ('PC5', 'PA7'):
             raise ValueError('Auxiliary heater pin conflicts with the dual nozzle. Check hardware before installation.')
+        # Retire only the old pilot pair on stock installations. Keep the
+        # parser and any shorter safety deadline or custom provider settings.
+        pilot = section(merged, AUX[0])
+        extras = home / 'klipper/klippy/extras'
+        if (pilot and extras.is_dir() and not list(extras.glob('lugo_verified_prime*'))
+                and 'lugo_verified_prime' not in header + base + merged):
+            pair = r'(?mi)^drop_recovery:[ \t]*true[ \t]*\ndrop_observe_seconds:[ \t]*10(?:\.0+)?[ \t]*\n'
+            merged = merged[:pilot.start()] + re.sub(pair, '', pilot[0]) + merged[pilot.end():]
         check_auxiliary_pin(merged)
         changes[auxiliary] = merged.encode()
     for name in AUX:
@@ -1732,7 +1760,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if legacy:
         base = apply_legacy(base, assets)
     base = plan_paused_tools(home, assets, base, variant, screen_override, changes)
-    changes[base_path] = (positions.render(base, changes) if legacy else local.merge(base)).encode()
+    changes[base_path] = (positions.render(manual_feeds(base), changes) if legacy else local.merge(manual_feeds(base))).encode()
     if variant == 'toolhead':
         for name in TOOLHEAD_MODULES:
             data = (assets / name).read_bytes()
