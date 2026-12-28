@@ -1,6 +1,7 @@
 import hashlib,json,os,sys,subprocess,time,math
 from pathlib import Path
 from recovery import trip
+import route_pins
 from route_pins import PINS,AUX_PINS
 import xy_paths as paths
 import xy_complex,xy_focus
@@ -27,6 +28,11 @@ def profile_for(tool):
     if tool not in TOOLS: raise ValueError('툴 번호 오류')
     return PROFILE
 
+def station(tool):
+    if hasattr(route_pins, 'STATIONS') and policy.W and not policy.AUXILIARY:
+        return route_pins.STATIONS[tool]
+    return policy.DOCK, policy.EXIT, policy.PARK
+
 def route(d,tool,*,parking=False):
     if tool not in TOOLS: raise ValueError('툴 선택 필요')
     slot=TOOLS.index(tool)
@@ -48,10 +54,18 @@ def route(d,tool,*,parking=False):
     import re
     def moves(name):
         return re.findall(r'(?m)^\s*G1 ([XY])(\d+(?:\.\d+)?) F\{?(\d+)','\n'.join(line.strip() for line in cfg[name]['gcode'].splitlines()))
+    if hasattr(route_pins, 'STATIONS'):
+        for name in names:
+            for line in cfg[name]['gcode'].splitlines():
+                if line.strip().startswith('G1 '):
+                    for axis,val in re.findall(r'\b([XY])([\d.]+)',line):
+                        i='XY'.index(axis)
+                        if not t['axis_minimum'][i] <= float(val) <= t['axis_maximum'][i]:
+                            raise ValueError('거치대 범위 확인 필요')
     dock=moves(names[0])[-2:]
     r=st[names[0]]
-    if ([axis for axis,_,_ in dock]!=['Y','X'] or float(dock[1][1])!=policy.DOCK
-            or (r.get('retry_x'),r.get('retry_y'),r.get('retry_exit'))!=(policy.DOCK,float(dock[0][1]),list(policy.EXIT))):
+    if ([axis for axis,_,_ in dock]!=['Y','X'] or float(dock[1][1])!=station(tool)[0]
+            or (r.get('retry_x'),r.get('retry_y'),r.get('retry_exit'))!=(station(tool)[0],float(dock[0][1]),list(station(tool)[1]))):
         raise ValueError(tool+' 도킹 경로 불일치')
     exit_path=st[names[1]].get('park_exit')
     tail=moves(names[1])[-4:]
@@ -60,7 +74,7 @@ def route(d,tool,*,parking=False):
             or any(not isinstance(pair,(list,tuple)) or len(pair)!=2
                    or any(type(v) not in (int,float) or not math.isfinite(v) for v in pair)
                    or tuple(pair)!=(float(move[1]),int(move[2])) for pair,move in zip(exit_path,tail))
-            or exit_path[-1][0]!=policy.PARK):
+            or exit_path[-1][0]!=station(tool)[2]):
         raise ValueError(tool+' 파킹 경로 불일치')
     return exit_path[1][0] if parking else r['retry_y']
 
@@ -234,16 +248,16 @@ def pickup(d,tool,progress=None):
         for _ in range(3):
             cancel()
             time.sleep(.2)
-            d.at(d.state(True,-1,True),(policy.DOCK,y))
+            d.at(d.state(True,-1,True),(station(tool)[0],y))
         cancel()
         d.gc(f'CHECK_TOOL_STATE STATE=ATTACHED\nSET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=active_tool VALUE={slot}')
         d.sensor_changed=False
         d.monitor(True)
-        for x,f in zip(policy.EXIT,(2400,700,5000)):
+        for x,f in zip(station(tool)[1],(2400,700,5000)):
             cancel()
             d.state(True,slot,True)
             permit(d)
-            service_move(d,'G1 X%g F%d'%(x,f))
+            service_move(d,'G1 X%s F%d'%(str(x) if hasattr(route_pins, 'STATIONS') else '%g'%x,f))
             d.at(d.state(True,slot,True),(x,y))
         cancel()
         d.state(True,slot,True)
@@ -279,12 +293,12 @@ def park(d,tool):
         for _ in range(3):
             cancel()
             time.sleep(.2)
-            d.at(d.state(False,slot,True),(policy.PARK,y))
+            d.at(d.state(False,slot,True),(station(tool)[2],y))
         cancel()
         d.gc('CHECK_TOOL_STATE STATE=DETACHED\nSET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=active_tool VALUE=-1')
         d.sensor_changed=False
         d.monitor(False)
-        d.at(d.state(False,-1,True),(policy.PARK,y))
+        d.at(d.state(False,-1,True),(station(tool)[2],y))
         permit(d)
         service_move(d,policy.CENTER_CMD+' F6000')
         d.at(d.state(False,-1),paths.CENTER)

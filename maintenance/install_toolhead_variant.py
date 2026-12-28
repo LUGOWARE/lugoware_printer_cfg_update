@@ -1348,6 +1348,230 @@ def dock_previous(home, live):
     return live
 
 
+# Data only. Never include this file in Klipper or execute local macro text.
+def station_error(home):
+    messages = {
+        'ko': '도킹·파킹 좌표를 확인하세요',
+        'en': 'Check dock and park coordinates',
+        'zh': '请检查取放工具坐标',
+        'zh_tw': '請檢查取放工具座標',
+        'ja': '着脱位置を確認してください',
+        'es': 'Compruebe las coordenadas de acople y estacionamiento',
+    }
+    try:
+        text = (home/'printer_data/config/KlipperScreen.conf').read_text(encoding='utf-8-sig')
+        languages = re.findall(r'(?mi)^(?:#~#)?[ \t]*language[ \t]*[:=][ \t]*([\w-]+)', text)
+    except (OSError, UnicodeError):
+        languages = []
+    lang = languages[-1] if languages else 'system_lang'
+    if lang == 'system_lang':
+        lang = os.environ.get('LANG', 'en').split('.')[0]
+    lang = lang.lower().replace('-', '_')
+    code = lang if lang in messages else lang.split('_')[0]
+    return 'tool_position.cfg · ' + messages.get('ja' if code == 'jp' else code, messages['en'])
+
+
+class LegacyPositions:
+    """Bind the reviewed W legacy template to its per-station numeric positions."""
+    motion = re.compile(r'(?mi)^[ \t]*G0?[01][ \t]+[^#;\n]*')
+    axis = re.compile(r'(?i)(?<!\S)([XY])([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?=\s|$)')
+    header = 'Wlegacy.1'
+
+    def require(self, ok, detail):
+        if not ok:
+            raise ValueError(self.error + ' · ' + detail)
+
+    def moves(self, block):
+        result = []
+        for line in self.motion.finditer(block):
+            tokens = list(self.axis.finditer(line[0]))
+            if re.search(r'(?i)(?<!\S)[XY]', self.axis.sub('', line[0])):
+                self.require(False, block.splitlines()[0])
+            if tokens:
+                row = {}
+                for token in tokens:
+                    key = token[1].lower()
+                    self.require(key not in row, block.splitlines()[0])
+                    row[key] = (token[2], line.start()+token.start(2), line.start()+token.end(2))
+                result.append(row)
+        return result
+
+    @staticmethod
+    def groups(slot):
+        # Zero-based XY move indices, not line numbers. T3's manual pickup
+        # intentionally differs from the printing route at three points.
+        i = str(slot)
+        tool = 'T' + str(slot+1)
+        return [
+            ('DOCK_TOOL_'+i, 'dock', list(range(65))),
+            ('PARK_TOOL_'+i, 'park', list(range(9))),
+            ('_TOOL_RETRY_DOCK_XY_'+tool, 'dock', list(range(60))),
+            ('_TOOL_RETRY_PARK_XY_'+tool, 'park', list(range(9))),
+            ('DOCK_'+i, 'dock', list(range(35))+[58, None, None]),
+            ('Prime_Calibrate_'+i, 'dock', [58,59]+list(range(13))+[58,59]),
+            ('PARK_'+i, 'park', [{'x':('dock',59),'y':('dock',58)},3,5,6,7,8,None,
+                                  0,{'y':('park',2)},3,5,6,7,8,None])]
+
+    def __init__(self, home, source, assets):
+        self.error = station_error(home)
+        self.path = home/'printer_data/config/tool_position.cfg'
+        self.require(not self.path.is_symlink() and self.path.resolve() == self.path, 'path')
+        db = json.loads((assets/'dock_retry_paths.json').read_bytes())['installed_stock']
+        stock = {n:db['blocks'][h] for n,h in db['profiles']['Wlegacy'].items()}
+        edits = {}
+        if dock_profile(source) == 'Wlegacy' and not self.path.exists():
+            for match in DOCK_BLOCK.finditer(source):
+                name = match[1]
+                if name in stock and dock_digest(match[0]) not in db['known']['Wlegacy'][name]:
+                    self.require(name not in edits, name)
+                    edits[name] = match[0]
+        self.defaults, self.links, self.values = {}, {}, {}
+        for slot in range(4):
+            for name, family, indices in self.groups(slot):
+                rows = self.moves(stock[name])
+                live = self.moves(edits[name]) if name in edits else rows
+                self.require(len(rows) == len(indices) == len(live), name)
+                links = self.links[name] = []
+                for j,(row, actual, index) in enumerate(zip(rows, live, indices)):
+                    self.require(row.keys() == actual.keys(), name)
+                    link = {}
+                    links.append(link)
+                    for axis,(raw,_,_) in row.items():
+                        ref = index.get(axis) if isinstance(index,dict) else (family,index)
+                        group, step = ref or (None,None)
+                        key = (group+'_%02d_' % (step+1)+axis) if step is not None else None
+                        default = float(raw)
+                        station = 'T%d' % (slot+1)
+                        if key is None or self.defaults.get((station,key),default) != default:
+                            key = '%s_%02d_%s' % (name.lower(),j+1,axis)
+                        coord = link[axis] = (station,key)
+                        self.defaults[coord] = default
+                        val = float(actual[axis][0])
+                        if val != default:
+                            self.require(self.values.get(coord,val) == val, station+'.'+key)
+                            self.values[coord] = val
+        for name in ('CHANGE_TOOL', 'PREPARE_ACTION'):
+            key = ('common', name.lower()+'_x')
+            self.links[name] = [{'x': key}]
+            self.defaults[key] = 334.
+            if name in edits:
+                rows = self.moves(edits[name])
+                self.require(len(rows)==1 and set(rows[0])=={'x'}, name)
+                self.values[key] = float(rows[0]['x'][0])
+        if self.path.exists():
+            self.require(self.path.is_file() and self.path.stat().st_size < 65536, 'file')
+            parser = configparser.ConfigParser(interpolation=None)
+            try:
+                parser.read_string(self.path.read_text(encoding='utf-8-sig'))
+                self.require(not parser.defaults() and set(parser.sections()) ==
+                             {self.header+'.T%d'%n for n in range(1,5)} | {self.header+'.common'}, 'Wlegacy')
+                fields = {(s.split('.')[-1],k):v for s in parser.sections() for k,v in parser.items(s)}
+                self.require(fields.keys() == self.defaults.keys(), 'T1–T4')
+                for coord, raw in fields.items():
+                    self.require(re.fullmatch(r'\d+(?:\.\d{1,4})?', raw), '.'.join(coord))
+                    self.values[coord] = float(raw)
+            except (configparser.Error, UnicodeError) as exc:
+                raise ValueError(self.error) from exc
+        for coord, original in self.defaults.items():
+            val = self.values.setdefault(coord,original)
+            # Never cross stations or expand the verified service envelope.
+            self.require(abs(val-original) <= 3 and round(val,4) == val
+                         and 10 <= val <= (379 if coord[1].endswith('_x') else 255), '.'.join(coord))
+        self.ends = {}
+        for slot in range(1,5):
+            station = 'T%d'%slot
+            def read(key):
+                return self.values[station,key]
+            dock = read('dock_60_x')
+            exits = tuple(read('dock_%02d_x'%j) for j in (63,64,65))
+            park = read('park_09_x')
+            self.require(dock > exits[0] > exits[1] > exits[2] and
+                         read('park_06_x') > read('park_08_x') > park, station)
+            for j in (10,12,14,16,28,30,32,34):
+                self.require(read('dock_%02d_y'%j) > read('dock_%02d_y'%(j+1)), station)
+            self.ends[station] = dock, exits, park
+
+    @staticmethod
+    def number(v):
+        return ('%.4f'%v).rstrip('0').rstrip('.')
+
+    def serialize(self):
+        lines = []
+        for station in ('common','T1','T2','T3','T4'):
+            lines.append('['+self.header+'.'+station+']')
+            for (tool,key) in self.defaults:
+                if tool == station:
+                    lines.append(key+' = '+self.number(self.values[tool,key]))
+            lines.append('')
+        return '\n'.join(lines).encode()
+
+    @staticmethod
+    def digest(block):
+        body = block.split('gcode:\n',1)[1].strip()
+        return hashlib.sha256('\n'.join(l.strip() for l in body.splitlines()).encode()).hexdigest()
+
+    def render(self, text, changes):
+        from install_xy import LEGACY_PINS
+        seen = set()
+        self.pins = {}
+        def update(match):
+            name, block = match[1],match[0]
+            if name not in self.links:
+                return block
+            rows = self.moves(block)
+            self.require(name not in seen and len(rows)==len(self.links[name]), name)
+            seen.add(name)
+            retry = name.startswith('_TOOL_RETRY_')
+            if retry:
+                route = name[len('_TOOL_RETRY_'):]
+                self.require(self.digest(block) == LEGACY_PINS[route], name)
+            replacements = []
+            for row,link in zip(rows,self.links[name]):
+                self.require(row.keys()==link.keys(), name)
+                for axis,(value,a,b) in row.items():
+                    coord = link[axis]
+                    self.require(float(value)==self.defaults[coord],name)
+                    if self.values[coord] != float(value):
+                        replacements.append((a,b,self.number(self.values[coord])))
+            for a,b,value in reversed(replacements):
+                block = block[:a]+value+block[b:]
+            if name in ('CHANGE_TOOL', 'PREPARE_ACTION'):
+                return block
+            tool = 'T%d'%(int(name[-1]) + (0 if retry else 1))
+            dock, exits, park = self.ends[tool]
+            if name.startswith('DOCK_TOOL_'):
+                block,n = re.subn(r'(?m)(FAST_CANCEL_PRIME STATE=end TOOL=\d EXIT_X=)[\d.]+',
+                                   lambda m:m[1]+self.number(exits[0]),block)
+                self.require(n==1,name)
+            if retry:
+                if route.startswith('DOCK'):
+                    fields = dict(retry_x=dock,retry_y=self.values[tool,'dock_59_y'],retry_exit=exits)
+                else:
+                    tail = self.moves(block)[-4:]
+                    fields = dict(park_exit=tuple((float(row[axis][0]),feed)
+                                  for row,axis,feed in zip(tail,'xyxx',(3000,3000,5000,10000))))
+                for key,value in fields.items():
+                    block,n = re.subn(r'(?m)^variable_'+key+r':.*$', 'variable_'+key+': '+repr(value),block)
+                    self.require(n==1,name)
+                self.pins[route] = self.digest(block)
+            return block
+        text = DOCK_BLOCK.sub(update,text)
+        self.require(seen==self.links.keys() and self.pins.keys()==LEGACY_PINS.keys(), 'T1–T4')
+        text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_X=)[\d.]+',
+                      lambda m:m[1]+self.number(self.values['common','change_tool_x']),text)
+        if not self.path.exists():
+            changes[self.path] = self.serialize()
+        return text
+
+    def bind(self, home, changes):
+        # Generated only from validated numbers and the pinned factory template.
+        path = home/'flex_xy151/route_pins.py'
+        self.require(path in changes, 'route_pins')
+        changes[path] = ('PINS = %r\nAUX_PINS = {}\nSTATIONS = %r\n'
+                         % (self.pins,self.ends)).encode()
+
+
+
 class LocalDock:
     def __init__(self, source, key):
         self.key = key
@@ -1406,8 +1630,15 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             raise ValueError(PROFILE_ERROR)
     key = model and model + ('legacy' if legacy else variant)
     live = base_path.read_text(encoding='utf-8-sig') if base_path.is_file() else ''
-    local = LocalDock(dock_previous(home, live), key)
-    base = local.prepare(base)
+    previous_base = dock_previous(home, live)
+    positions = LegacyPositions(home, previous_base, assets) if legacy else None
+    local = LocalDock(previous_base, key)
+    if legacy and dock_profile(base) == 'Wlegacy':
+        db = json.loads((assets/'dock_retry_paths.json').read_bytes())['installed_stock']
+        templates = {k:db['blocks'][h] for k,h in db['profiles']['Wlegacy'].items()}
+        base = DOCK_BLOCK.sub(lambda m:templates.get(m[1],m[0]),base)
+    else:
+        base = local.prepare(base)
     marker = home / '.local/share/lugoware/variant.json'
     previous = json.loads(marker.read_text())['variant'] if marker.exists() else None
     if previous is not None and previous not in VARIANTS:
@@ -1435,13 +1666,14 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             new = apply_legacy(new, assets)
             changes[marker] = LEGACY_MARK
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
-        new = local.merge(new)
+        new = positions.render(new, changes) if legacy else local.merge(new)
         if local.edits or new != base or legacy or stored_profile(home) == 'w_legacy':
             changes[base_path] = new.encode()
         changes.update(install_design3.plan(home / 'KlipperScreen'))
         from install_xy import integrate
         if legacy:
             integrate(home, changes, model, False, legacy=True)
+            positions.bind(home, changes)
         else:
             integrate(home, changes, model, False)
         return changes
@@ -1500,7 +1732,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if legacy:
         base = apply_legacy(base, assets)
     base = plan_paused_tools(home, assets, base, variant, screen_override, changes)
-    changes[base_path] = local.merge(base).encode()
+    changes[base_path] = (positions.render(base, changes) if legacy else local.merge(base)).encode()
     if variant == 'toolhead':
         for name in TOOLHEAD_MODULES:
             data = (assets / name).read_bytes()
@@ -1531,6 +1763,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if legacy:
         changes[marker] = LEGACY_MARK
         integrate(home, changes, model, False, legacy=True)
+        positions.bind(home, changes)
     else:
         integrate(home, changes, model, is_auxiliary(profile))
     return changes
@@ -1617,6 +1850,8 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
     """Check package integrity and non-replaced UI before system mutations."""
     if legacy_selected(home, variant, os.environ.get('LUGOWARE_BRANCH','FLEX4_W').split('_')[-1]):
         legacy_payload(assets)
+        live = home/'printer_data/config/printer_base.cfg'
+        LegacyPositions(home, dock_previous(home, live.read_text(encoding='utf-8-sig') if live.is_file() else ''), assets)
     install_design3.plan(home / 'KlipperScreen')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     json.loads((assets / 'translations.json').read_text(encoding='utf-8'))

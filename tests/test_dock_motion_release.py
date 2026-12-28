@@ -120,7 +120,7 @@ class DockRelease(unittest.TestCase):
                               release: '\n'.join(f'G1 {axis}{v} F{f}' for axis,(v,f) in zip('XYXX',points))}
                     pins = {k.split('_RETRY_')[1]:hashlib.sha256(v.encode()).hexdigest()
                             for k,v in bodies.items()}
-                    ns = dict(policy=policy, math=math, hashlib=hashlib, PINS=pins, AUX_PINS=pins,
+                    ns = dict(route_pins=SimpleNamespace(), station=lambda tool: (policy.DOCK, policy.EXIT, policy.PARK), policy=policy, math=math, hashlib=hashlib, PINS=pins, AUX_PINS=pins,
                               TOOLS=('T1','T2','T3','T4'))
                     exec(compile(ast.Module([node], []), str(src), 'exec'), ns)
                     cfg = {k:dict(gcode=v) for k,v in bodies.items()}
