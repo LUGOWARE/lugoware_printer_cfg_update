@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.65",
+    "version": "1.3.66",
     "date": "2026/12/29",
     "notes": {
       "ko": [
-        "수동 도킹 이탈 속도를 F15000으로, 툴 미장착 시 프라임 진입 속도를 F30000으로 통일합니다. 사용하지 않는 보조 히터 시험 설정을 정리합니다."
+        "툴헤드 보조형 T1~T4 도킹 설정에서 사용하지 않는 예열 주석을 제거했습니다. 예열과 도킹 동작은 그대로입니다."
       ],
       "en": [
-        "Manual dock exit now uses F15000 and prime approach without a mounted tool uses F30000. Unused auxiliary heater trial settings are removed."
+        "Removed obsolete preheat comments from T1–T4 docking macros on auxiliary toolhead models. Heating and docking behavior is unchanged."
       ],
       "ja": [
-        "手動ドッキングの離脱速度をF15000、ツール未装着時のプライム進入速度をF30000に統一します。未使用の補助ヒーター試験設定を削除します。"
+        "ツールヘッド補助型のT1～T4ドッキング設定から不要な予熱コメントを削除しました。予熱とドッキングの動作に変更はありません。"
       ],
       "zh_CN": [
-        "手动对接退出速度统一为 F15000，未安装工具时的预挤出进入速度统一为 F30000。清理未使用的辅助加热器测试设置。"
+        "已删除辅助工具头机型 T1–T4 对接设置中过时的预热注释。预热和对接动作保持不变。"
       ],
       "zh_TW": [
-        "手動對接退出速度統一為 F15000，未安裝工具時的預擠出進入速度統一為 F30000。清理未使用的輔助加熱器測試設定。"
+        "已移除輔助工具頭機型 T1–T4 對接設定中過時的預熱註解。預熱和對接動作維持不變。"
       ],
       "es": [
-        "La salida del acoplamiento manual usa F15000 y la entrada al cebado sin herramienta montada usa F30000. Se eliminan los ajustes de prueba sin uso del calentador auxiliar."
+        "Se eliminaron comentarios obsoletos de precalentamiento en el acoplamiento de T1–T4 de los modelos con cabezal auxiliar. El precalentamiento y el acoplamiento no cambian."
       ],
       "jp": [
-        "手動ドッキングの離脱速度をF15000、ツール未装着時のプライム進入速度をF30000に統一します。未使用の補助ヒーター試験設定を削除します。"
+        "ツールヘッド補助型のT1～T4ドッキング設定から不要な予熱コメントを削除しました。予熱とドッキングの動作に変更はありません。"
       ],
       "zh": [
-        "手动对接退出速度统一为 F15000，未安装工具时的预挤出进入速度统一为 F30000。清理未使用的辅助加热器测试设置。"
+        "已删除辅助工具头机型 T1–T4 对接设置中过时的预热注释。预热和对接动作保持不变。"
       ]
     }
   }

@@ -251,6 +251,36 @@ def add_dock_retry(text, assets, auxiliary=False):
     return text.rstrip() + '\n\n' + '\n'.join(blocks)
 
 
+# Old profiles used these two comments as reversible patch anchors.
+# Keep the intermediate representation private to profile conversion.
+_DOCK_WAIT_COMMENT = '    # TEMPERATURE_WAIT SENSOR=extruder MINIMUM={ normal_temp -9 } MAXIMUM={preheat_temp +40}\n'
+_DOCK_SET_COMMENT = '    # M104 S{preheat_temp}\n'
+
+
+def clean_aux_dock(block):
+    before, phase, rest = block.partition('    FAST_CANCEL_PHASE PHASE=docking TOOL=')
+    if not phase:
+        return block
+    before = before.replace('\n' + _DOCK_WAIT_COMMENT, '\n', 1)
+    entry, barrier, tail = rest.partition('    TOOLHEAD_CHECK_DOCK_READY\n')
+    if barrier:
+        entry = entry.replace('\n' + _DOCK_SET_COMMENT, '\n', 1)
+    return before + phase + entry + barrier + tail
+
+
+def restore_dock_anchors(block, slot):
+    # Only reconstruct comments in memory. Never synthesize heater commands.
+    start = '    RESPOND MSG="DOCKING T%d."\n' % (slot + 1)
+    if _DOCK_WAIT_COMMENT not in block:
+        block = block.replace(start, _DOCK_WAIT_COMMENT + start, 1)
+    phase = '    FAST_CANCEL_PHASE PHASE=docking TOOL=%d\n' % slot
+    before, marker, rest = block.partition(phase)
+    if marker:
+        rest = re.sub(r'\A(    G1 X[^\n]+\n\n)(?=\n    G1 X)',
+                      lambda m: m[1] + _DOCK_SET_COMMENT, rest, count=1)
+    return before + marker + rest
+
+
 def dock_temperature_actions(text, enable):
     # Match only the three auxiliary temperature stages, keeping standard phases reversible.
     gate = '    TOOLHEAD_CHECK_DOCK_READY\n'
@@ -276,8 +306,8 @@ def dock_temperature_actions(text, enable):
         block = block.replace(exit_check + '\n', '    CHECK_TOOL_STATE STATE=ATTACHED\n')
         if enable:
             block = block.replace('    {% set preheat_temp = normal_temp + 20 %}\n', '', 1)
-            block = block.replace('    # M104 S{preheat_temp}\n    # TEMPERATURE_WAIT SENSOR=extruder',
-                                  '    # TEMPERATURE_WAIT SENSOR=extruder', 1).replace(wait, '', 1)
+            block = block.replace(_DOCK_SET_COMMENT + _DOCK_WAIT_COMMENT,
+                                  _DOCK_WAIT_COMMENT, 1).replace(wait, '', 1)
             block = block.replace('    # M104 S{preheat_temp}\n    TOOLHEAD_DOCK_HEAT',
                                   gate + '    M104 S{preheat_temp}\n    TOOLHEAD_DOCK_HEAT')
             block = block.replace('    {% set preheat_temp = normal_temp %}\n    # M104',
@@ -302,7 +332,9 @@ def dock_temperature_actions(text, enable):
             block = block.replace('    M104 S{preheat_temp}\n', '    ' + recovery_setpoint + '\n')
             heat = 'TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}'
             block = block.replace(heat + '\n', heat + travel + '\n')
+            block = clean_aux_dock(block)
         else:
+            block = restore_dock_anchors(block, slot)
             block = block.replace('    M104 S{preheat_temp}\n    TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}',
                                   '    # M104 S{preheat_temp}\n    TOOLHEAD_DOCK_HEAT TEMP={slicer_temp}')
             block = block.replace('    {% set preheat_temp = normal_temp %}\n    M104',
@@ -1602,8 +1634,12 @@ class LocalDock:
         self.stock = {name: db['blocks'][code] for name, code in db['profiles'][key].items()}
         for m in DOCK_BLOCK.finditer(source):
             name, body = m[1], m[0]
-            if (name in self.stock and dock_digest(body) not in db['known'][key][name]
-                    and dock_digest(body) != dock_digest(manual_feed_block(name, self.stock[name]))):
+            if name not in self.stock or dock_digest(body) in db['known'][key][name]:
+                continue
+            expected = manual_feed_block(name, self.stock[name])
+            if key.endswith('toolhead') and name.startswith('DOCK_TOOL_'):
+                expected = clean_aux_dock(expected)
+            if dock_digest(body) != dock_digest(expected):
                 self.edits[name] = body
 
     def prepare(self, base):
@@ -1621,6 +1657,11 @@ class LocalDock:
             local = self.edits.get(m[1])
             if local is None or dock_guards(local) != dock_guards(m[0]):
                 return m[0]
+            # Preserve a legacy-to-legacy merge verbatim. Only migrate comments
+            # when the destination is the cleaned auxiliary template.
+            if (self.key.endswith('toolhead') and m[1].startswith('DOCK_TOOL_')
+                    and _DOCK_WAIT_COMMENT not in m[0] and _DOCK_SET_COMMENT not in m[0]):
+                local = clean_aux_dock(local)
             return local.rstrip('\n') + m[0][len(m[0].rstrip('\n')):]
 
         return DOCK_BLOCK.sub(restore, text)
