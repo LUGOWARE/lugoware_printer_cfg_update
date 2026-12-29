@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Није могуће припремити први алат. Проверите датотеку за штампу и подешавања алата.",
   "No printable object remains or first tool settings are unavailable": "Није могуће припремити први алат. Проверите датотеку за штампу и подешавања алата.",
   "First printable object has no name": "Није могуће припремити први алат. Проверите датотеку за штампу и подешавања алата.",
-  "Invalid first printable tool or temperature": "Није могуће припремити први алат. Проверите датотеку за штампу и подешавања алата."
+  "Invalid first printable tool or temperature": "Није могуће припремити први алат. Проверите датотеку за штампу и подешавања алата.",
+  "Flow change unavailable. Check the print and tool state.": "Promena protoka nije moguća. Proverite štampu i alat.",
+  "Wait for resume to finish before changing temperature.": "Promenite temperaturu nakon nastavka štampe.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Izlazni položaj nije potvrđen. Proverite alat i kolica.",
+  "Park the service tool before resuming.": "Parkirajte alat pre nastavka.",
+  "Tool reset blocked. Wait for the printer to stop.": "Resetovanje je blokirano. Sačekajte da se štampač zaustavi.",
+  "Turn off nozzle and tool heating first.": "Prvo isključite grejanje mlaznice i alata.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Prazan nosač nije potvrđen. Proverite alat i senzor."
 }

@@ -129,7 +129,14 @@
     "Wait for movement to stop before releasing motors and clearing preparation errors.",
     "duty={v0} high_count={v1}",
     "skip bed-off (still printing).",
-    "skip bed-off (target={v0})."
+    "skip bed-off (target={v0}).",
+    "Flow change unavailable. Check the print and tool state.",
+    "Wait for resume to finish before changing temperature.",
+    "Dock exit position could not be verified. Check the tool and carriage.",
+    "Park the service tool before resuming.",
+    "Tool reset blocked. Wait for the printer to stop.",
+    "Turn off nozzle and tool heating first.",
+    "Empty mount not confirmed. Check the tool and sensor."
   ],
   "patterns": {
     "duty=(?P<v0>.+?)\\ high_count=(?P<v1>.+?)": "duty={v0} high_count={v1}",

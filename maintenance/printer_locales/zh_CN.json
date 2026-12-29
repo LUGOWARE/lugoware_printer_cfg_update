@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "无法准备首个工具，请检查打印文件和工具设置。",
   "No printable object remains or first tool settings are unavailable": "无法准备首个工具，请检查打印文件和工具设置。",
   "First printable object has no name": "无法准备首个工具，请检查打印文件和工具设置。",
-  "Invalid first printable tool or temperature": "无法准备首个工具，请检查打印文件和工具设置。"
+  "Invalid first printable tool or temperature": "无法准备首个工具，请检查打印文件和工具设置。",
+  "Flow change unavailable. Check the print and tool state.": "无法更改挤出倍率。请检查打印和工具状态。",
+  "Wait for resume to finish before changing temperature.": "请等待打印恢复后再更改温度。",
+  "Dock exit position could not be verified. Check the tool and carriage.": "无法确认退出停靠位的位置。请检查工具和滑架。",
+  "Park the service tool before resuming.": "恢复打印前请将工具放回停靠位。",
+  "Tool reset blocked. Wait for the printer to stop.": "工具重置被阻止。请等待打印机停止。",
+  "Turn off nozzle and tool heating first.": "请先关闭喷嘴和工具加热。",
+  "Empty mount not confirmed. Check the tool and sensor.": "无法确认安装座为空。请检查工具和传感器。"
 }

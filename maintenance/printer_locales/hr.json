@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Nije moguće pripremiti prvi alat. Provjerite datoteku ispisa i postavke alata.",
   "Cannot determine first printable tool within scan limit": "Nije moguće pripremiti prvi alat. Provjerite datoteku ispisa i postavke alata.",
   "Unknown exclusion action": "Nevažeći zahtjev za isključivanje objekta.",
-  "Cancelling": "Otkazivanje"
+  "Cancelling": "Otkazivanje",
+  "Flow change unavailable. Check the print and tool state.": "Promjena protoka nije moguća. Provjerite ispis i alat.",
+  "Wait for resume to finish before changing temperature.": "Promijenite temperaturu nakon nastavka ispisa.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Izlazni položaj nije potvrđen. Provjerite alat i kolica.",
+  "Park the service tool before resuming.": "Parkirajte alat prije nastavka.",
+  "Tool reset blocked. Wait for the printer to stop.": "Ponovno postavljanje je blokirano. Pričekajte da se pisač zaustavi.",
+  "Turn off nozzle and tool heating first.": "Prvo isključite zagrijavanje mlaznice i alata.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Prazan nosač nije potvrđen. Provjerite alat i senzor."
 }

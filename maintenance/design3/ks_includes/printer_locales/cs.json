@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Nelze připravit první nástroj. Zkontrolujte tiskový soubor a nastavení nástrojů.",
   "Cannot determine first printable tool within scan limit": "Nelze připravit první nástroj. Zkontrolujte tiskový soubor a nastavení nástrojů.",
   "Unknown exclusion action": "Neplatný požadavek na vyřazení objektu.",
-  "Cancelling": "Rušení"
+  "Cancelling": "Rušení",
+  "Flow change unavailable. Check the print and tool state.": "Průtok nelze změnit. Zkontrolujte tisk a nástroj.",
+  "Wait for resume to finish before changing temperature.": "Teplotu změňte až po obnovení tisku.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Výjezdová poloha neověřena. Zkontrolujte nástroj a vozík.",
+  "Park the service tool before resuming.": "Před pokračováním zaparkujte nástroj.",
+  "Tool reset blocked. Wait for the printer to stop.": "Reset zablokován. Vyčkejte zastavení tiskárny.",
+  "Turn off nozzle and tool heating first.": "Nejprve vypněte ohřev trysky a nástroje.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Prázdný držák nepotvrzen. Zkontrolujte nástroj a snímač."
 }

@@ -94,5 +94,15 @@ function setup(socket,name='a.gcode',path='',locale='ko'){
    page.$store.state={printer:{print_stats:{state},lugo_preanalysis:{state}}};
    await page.startPrint();assert.equal(count,0);assert.equal(ui.note.textContent,ui.words[8]);tests++;
  }
+ {
+   let count=0;
+   const socket={instance:{readyState:3}, request:async()=>{count++;return null}};
+   const {page,ui}=setup(socket);
+   await page.startPrint();
+   assert.equal(count,0);assert.equal(ui.sent,false);
+   socket.instance.readyState=1;
+   await page.startPrint();await page.startPrint();
+   assert.equal(count,1);tests++;
+ }
  console.log(tests+' passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

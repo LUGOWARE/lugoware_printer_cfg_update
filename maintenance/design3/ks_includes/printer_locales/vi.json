@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Không thể chuẩn bị công cụ đầu tiên. Hãy kiểm tra tệp in và cài đặt công cụ.",
   "No printable object remains or first tool settings are unavailable": "Không thể chuẩn bị công cụ đầu tiên. Hãy kiểm tra tệp in và cài đặt công cụ.",
   "First printable object has no name": "Không thể chuẩn bị công cụ đầu tiên. Hãy kiểm tra tệp in và cài đặt công cụ.",
-  "Invalid first printable tool or temperature": "Không thể chuẩn bị công cụ đầu tiên. Hãy kiểm tra tệp in và cài đặt công cụ."
+  "Invalid first printable tool or temperature": "Không thể chuẩn bị công cụ đầu tiên. Hãy kiểm tra tệp in và cài đặt công cụ.",
+  "Flow change unavailable. Check the print and tool state.": "Không thể đổi lưu lượng. Kiểm tra bản in và đầu in.",
+  "Wait for resume to finish before changing temperature.": "Chờ in tiếp rồi mới đổi nhiệt độ.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Chưa xác nhận vị trí rời giá. Kiểm tra đầu in và cụm trượt.",
+  "Park the service tool before resuming.": "Đặt đầu in vào giá trước khi tiếp tục.",
+  "Tool reset blocked. Wait for the printer to stop.": "Đặt lại bị khóa. Chờ máy in dừng.",
+  "Turn off nozzle and tool heating first.": "Trước tiên hãy tắt gia nhiệt vòi và đầu in.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Chưa xác nhận đế trống. Kiểm tra đầu in và cảm biến."
 }

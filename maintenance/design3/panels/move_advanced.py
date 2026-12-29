@@ -98,6 +98,7 @@ class Panel(ScreenPanel):
         return self.labels["keypad"]
 
     def show_numpad(self, widget, axis):
+        self._position_session = object()
         self.numpad_visible = True
         self.numpad_target = axis
         if self._screen.vertical_mode:
@@ -109,6 +110,8 @@ class Panel(ScreenPanel):
         self.grid.show_all()
 
     def hide_numpad(self, widget=None):
+        self._position_session = None
+        self.numpad_target = None
         self.numpad_visible = False
         if self._screen.vertical_mode:
             numpad = self.grid.get_child_at(0, 2)
@@ -142,9 +145,15 @@ class Panel(ScreenPanel):
         speed = 60 * max(1, speed)
 
         script = f"{KlippyGcodes.MOVE_ABSOLUTE}\nG0 {axis}{value} F{speed}"
-        self._screen._send_action(None, "printer.gcode.script", {"script": script})
+        from ks_includes.lugo_layout import identified_motion
+        session = self._position_session
 
-        self.hide_numpad()
+        def submit():
+            if session is not None and self._position_session is session and self.numpad_target == axis:
+                self._screen._send_action(None, "printer.gcode.script", {"script": script})
+                self.hide_numpad()
+
+        identified_motion(self._screen, self.content, submit)
 
     def query_endstops(self, widget):
         self._screen._ws.send_method("printer.query_endstops.status", callback=self.cb_query)

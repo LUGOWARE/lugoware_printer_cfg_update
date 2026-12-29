@@ -90,7 +90,19 @@ class Panel(ScreenPanel):
                         logging.exception(f"Unable to parse parameters for [{name}]:\n{e}")
                         params = {}
 
-                if item["confirm"] is not None:
+                if key.split()[-1].lower() in ('homeall', 'homexy', 'homex', 'homey', 'homez'):
+                    from ks_includes.lugo_layout import identified_motion
+
+                    def home(widget, method=item['method'], data=params, confirm=item['confirm']):
+                        def submit():
+                            if confirm is not None:
+                                self._screen._confirm_send_action(widget, confirm, method, data)
+                            else:
+                                self._screen._send_action(widget, method, data)
+                        identified_motion(self._screen, widget, submit)
+
+                    b.connect('clicked', home)
+                elif item["confirm"] is not None:
                     b.connect(
                         "clicked",
                         self._screen._confirm_send_action,

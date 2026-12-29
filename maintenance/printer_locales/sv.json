@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Det första verktyget kan inte förberedas. Kontrollera utskriftsfilen och verktygsinställningarna.",
   "No printable object remains or first tool settings are unavailable": "Det första verktyget kan inte förberedas. Kontrollera utskriftsfilen och verktygsinställningarna.",
   "First printable object has no name": "Det första verktyget kan inte förberedas. Kontrollera utskriftsfilen och verktygsinställningarna.",
-  "Invalid first printable tool or temperature": "Det första verktyget kan inte förberedas. Kontrollera utskriftsfilen och verktygsinställningarna."
+  "Invalid first printable tool or temperature": "Det första verktyget kan inte förberedas. Kontrollera utskriftsfilen och verktygsinställningarna.",
+  "Flow change unavailable. Check the print and tool state.": "Flödet kan inte ändras. Kontrollera utskrift och verktyg.",
+  "Wait for resume to finish before changing temperature.": "Vänta med temperaturändringar tills utskriften återupptagits.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Utgångsläge okänt. Kontrollera verktyg och vagn.",
+  "Park the service tool before resuming.": "Parkera verktyget innan du fortsätter.",
+  "Tool reset blocked. Wait for the printer to stop.": "Återställning spärrad. Vänta tills skrivaren stannat.",
+  "Turn off nozzle and tool heating first.": "Stäng först av värmen för munstycke och verktyg.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Tom hållare ej bekräftad. Kontrollera verktyg och sensor."
 }

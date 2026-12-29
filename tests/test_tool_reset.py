@@ -113,6 +113,7 @@ class ResetTests(unittest.TestCase):
         socket = mock.Mock(connected=True)
         ui = Obj(_gtk=mock.Mock(), _screen=Obj(_ws=socket), _active=True, _generation=2,
                  _action_pending=False, _action_query=None, _action_done=mock.Mock())
+        ui._tracked_done = lambda: ui._action_done
         for choice, generation in [(0, 2), (1, 1), (1, 2), (1, 2)]:
             ns['_reset_response'](ui, None, choice, generation, socket)
         socket.send_method.assert_called_once_with('printer.gcode.script',

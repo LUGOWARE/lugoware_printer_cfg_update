@@ -61,17 +61,17 @@ def station(tool):
         return route_pins.STATIONS[tool]
     return policy.DOCK, policy.EXIT, policy.PARK
 
-def route(d,tool,*,parking=False):
+def route(d,tool,*,parking=False,display=None):
     if tool not in TOOLS: raise ValueError('툴 선택 필요')
-    check_motion(d)
+    if display is None:check_motion(d)
     slot=TOOLS.index(tool)
     names=['gcode_macro _TOOL_RETRY_'+a+'_XY_'+tool for a in ('DOCK','PARK')]
-    st=d.query('toolhead',*names)
+    st=d.query('toolhead',*names) if display is None else display
     t=st['toolhead']
     if not (t['axis_maximum'][0]>=policy.RACK_MIN and t['axis_maximum'][1]>=252
             and all(v<=20 for v in t['axis_minimum'][:2])):
         raise ValueError('거치대 범위 확인 필요')
-    cfg=d.rpc('objects/query',objects={'configfile':['config']})[0]['status']['configfile']['config']
+    cfg=(d.rpc('objects/query',objects={'configfile':['config']})[0]['status'] if display is None else display)['configfile']['config']
     for name in names:
         body=cfg[name]['gcode'].strip()
         canonical='\n'.join(line.strip() for line in body.splitlines())
@@ -124,9 +124,16 @@ def route(d,tool,*,parking=False):
 
 
 def available(d):
+    # Share only this read-only menu snapshot. Pickup and parking must
+    # independently reload live data and validate the motion generation.
+    check_motion(d)
+    objects={'toolhead':['axis_minimum','axis_maximum'],'configfile':['config']}
+    objects.update({'gcode_macro _TOOL_RETRY_'+a+'_XY_'+t:None
+                    for a in ('DOCK','PARK') for t in TOOLS})
+    display=d.rpc('objects/query',objects=objects)[0]['status']
     valid=[]
     for tool in TOOLS:
-        try: route(d,tool)
+        try: route(d,tool,display=display)
         except (KeyError,TypeError,ValueError,IndexError):continue
         valid.append(tool)
     return valid
@@ -164,8 +171,13 @@ class ParkRequired(ValueError):
 def preflight(d, *, allow_home=False, z_plan=None, expected="T1"):
     if (ROOT/"fault.json").exists(): raise ValueError("이상 기록 잠금. 현장 점검 필요")
     if DIRTY.exists(): raise ValueError('SGT 및 모드 복원 확인 필요')
-    st=(d.tool_snapshot if policy.AUXILIARY else d.query)('webhooks','print_stats','toolhead',d.sensor,d.tool,'virtual_sdcard','pause_resume','gcode_move',*d.heaters)
-    if st['webhooks']['state']!='ready' or st['print_stats']['state']!='standby' or st['virtual_sdcard']['is_active'] or st['pause_resume']['is_paused']:
+    st=(d.tool_snapshot if policy.AUXILIARY else d.query)('webhooks','print_stats','toolhead',d.sensor,d.tool,'virtual_sdcard','pause_resume','gcode_move','idle_timeout','motion_report',*d.heaters)
+    job=st['print_stats']['state']
+    ended=(job in ('complete','cancelled') and st['virtual_sdcard'].get('file_path',True) is None)
+    if ended and allow_home:
+        ended=(st['idle_timeout']['state'] in ('Idle','Ready')
+               and st['motion_report']['live_velocity']==0 and st['motion_report']['live_extruder_velocity']==0)
+    if st['webhooks']['state']!='ready' or not (job=='standby' or ended) or st['virtual_sdcard']['is_active'] is not False or st['pause_resume']['is_paused'] is not False:
         raise ValueError('대기 상태에서만 가능합니다')
     if not calibration_temperatures_ok(st,d.heaters):
         raise ValueError('히터 목표 0°C · 노즐 80°C 미만 · 베드 50°C 미만 필요')
@@ -1206,13 +1218,20 @@ def locked_cli(lock,cmd,args,selected,epoch):
     if STOP.exists() or stop_epoch()!=epoch:
         return info('stopped','시작 전 중지 요청으로 확인 취소')
     marker=os.environ.get('LUGO_WEB_START') if cmd=='start' else None
-    if marker and not (ROOT/marker).is_file():
+    deadline=os.environ.get('LUGO_XY_LAUNCH_BEFORE') if marker else None
+    if marker and (not (ROOT/marker).is_file() or
+                   (deadline is not None and not time.monotonic()<float(deadline))):
         return info('stopped','중지 요청으로 확인 취소')
     result=dict(info('starting','시작 조건 재확인'),target_tool=selected or mounted or 'T1',return_to_origin=bool(selected))
     result.update(paths.Workflow(bool(selected)).fields())
     if cmd in xy_focus.MODES:result.update(focus=cmd,estimated_seconds=xy_focus.BASE_SECONDS[cmd])
     result['start_id']=marker or os.urandom(16).hex()
     save(STATUS,result)
+    if marker and (not (ROOT/marker).is_file() or STOP.exists() or stop_epoch()!=epoch or
+                   (deadline is not None and not time.monotonic()<float(deadline))):
+        result.update(state='stopped',message='중지 요청으로 확인 취소')
+        save(STATUS,result)
+        return result
     with (ROOT/'worker.log').open('a') as log:
         subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'_worker',str(lock.fileno()),*args,*([cmd] if cmd in xy_focus.MODES else [])],
             stdin=subprocess.DEVNULL,stdout=log,stderr=log,pass_fds=(lock.fileno(),),start_new_session=True)

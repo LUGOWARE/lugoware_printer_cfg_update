@@ -424,6 +424,7 @@ class Panel(ScreenPanel):
             self._gtk.remove_dialog(dialog)
 
     def deactivate(self):
+        self._restart_token = None
         self._clear_resume()
         if self.remaining_scroll_timeout is not None:
             GLib.source_remove(self.remaining_scroll_timeout)
@@ -588,10 +589,16 @@ class Panel(ScreenPanel):
         self.disable_button("restart")
         self.restart_mesh_switch.set_sensitive(False)
 
+        token = self._restart_token = object()
+
         def current():
-            return self.state == "cancelled" and self.filename == filename and self._screen._ws is socket
+            return (self._restart_token is token and self.state == "cancelled"
+                    and self.filename == filename and self._screen._ws is socket and socket.connected)
 
         def failed(message=None):
+            if self._restart_token is not token:
+                return False
+            self._restart_token = None
             self.restart_mesh_switch.set_sensitive(True)
             if self.state == "cancelled" and self.filename == filename:
                 self.enable_button("restart")
@@ -599,9 +606,10 @@ class Panel(ScreenPanel):
                 self._screen.show_popup_message(str(message))
 
         def mesh_selected(result, *args):
-            if not current() or "error" in result:
-                failed(result.get("error"))
+            if not current() or not isinstance(result, dict) or "error" in result or result.get('result') != 'ok':
+                failed(_('Print start not confirmed. Check printer status before retrying.'))
                 return
+            self._restart_token = None
             self.restart_print()
 
         def select_mesh():
@@ -616,6 +624,7 @@ class Panel(ScreenPanel):
             if not result or "error" in result:
                 failed()
 
+        GLib.timeout_add_seconds(30, failed, _('Print start not confirmed. Check printer status before retrying.'))
         set_policy(self._screen, False, select_mesh, finished=policy_finished)
 
     def restart_print(self):
@@ -633,7 +642,24 @@ class Panel(ScreenPanel):
         self._gtk.remove_dialog(dialog)
         if response_id == Gtk.ResponseType.OK:
             from ks_includes.print_controls import set_policy
-            set_policy(self._screen, False, self.restart_print)
+            socket, filename, state = self._screen._ws, self.filename, self.state
+            token = self._restart_token = object()
+
+            def restart():
+                if self._restart_token is token:
+                    self._restart_token = None
+                    if (socket is self._screen._ws and socket.connected
+                            and self.filename == filename and self.state == state):
+                        self.restart_print()
+
+            def expire():
+                if self._restart_token is token:
+                    self._restart_token = None
+                    self._screen.show_popup_message(_('Print start not confirmed. Check printer status before retrying.'))
+                return False
+
+            GLib.timeout_add_seconds(30, expire)
+            set_policy(self._screen, False, restart)
 
     def _dock_hold(self):
         status = self._printer.get_stat("fast_cancel") or {}
@@ -774,16 +800,33 @@ class Panel(ScreenPanel):
         self.set_state("cancelling")
         self.disable_button("pause", "resume", "cancel")
         self._screen._lugo_cancel_pending = True
-        sent = self._screen._ws.send_method(
-            "printer.fast_cancel.request", {}, self._fast_cancel_response)
-        if sent is False:
-            self._fast_cancel_response({"error": {"message": "취소 요청 전송 실패"}})
+        socket = self._screen._ws
+        token = self._screen._cancel_token = object()
 
-    def _fast_cancel_response(self, response, *args):
-        if "error" in response:
+        def reconcile(response=None, *args):
+            if self._screen._cancel_token is not token:
+                return False
+            self._screen._cancel_token = None
+            if not self._screen._lugo_cancel_pending:
+                return False
             self._screen._lugo_cancel_pending = False
-            self.enable_button("cancel")
-            self._screen.show_popup_message(str(response["error"].get("message", "취소 실패")))
+            if socket is self._screen._ws and socket.connected:
+                self.set_state(self._printer.get_stat('print_stats', 'state') or self.state)
+            if not response or "error" in response:
+                self._screen.show_popup_message(_('Cancel not confirmed. Check printer status.'))
+            return False
+
+        def received(response, *args):
+            if not response or 'error' in response:
+                return reconcile(response)
+            return False
+
+        GLib.timeout_add_seconds(12, reconcile)
+        try:
+            if not socket.send_method("printer.fast_cancel.request", {}, received):
+                reconcile()
+        except Exception:
+            reconcile()
 
     def close_panel(self, widget=None):
         if self.can_close:

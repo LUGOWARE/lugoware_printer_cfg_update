@@ -63,6 +63,13 @@ def configure(text, auxiliary):
         (m[1] + RESUME_IF, m[1] + '  ' + RESUME_ERROR, m[1] + after)), text)
     if count != 1:
         raise ValueError('Missing RESUME guard for paused-tool service')
+    # Use a single frozen target for M104, wait window and RESUME_ACTION.
+    saved = '{% set saved_temp = printer["gcode_macro PRINT_STATE"].extruder_target|default(0)|float %}'
+    override = ('\n  {% if saved_temp > 0 and dt in [0,1,2,3] and printer.lugo_tool_temperature.active'
+                ' and printer.lugo_tool_temperature.overrides[dt] is not none %}'
+                '\n    {% set saved_temp = printer.lugo_tool_temperature.overrides[dt] %}\n  {% endif %}')
+    if saved in text and saved + override not in text:
+        text = text.replace(saved, saved + override)
     return text.rstrip() + '\n\n[paused_tool_service]\n'
 
 

@@ -95,7 +95,16 @@
     "Toolhead temperature drop": "Toolhead temperature drop",
     "Toolhead temperature rise": "Toolhead temperature rise",
     "Checking the tool sensor. Wait and press Resume again.": "Checking the tool sensor. Wait and press Resume again.",
-    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating."
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.",
+    "Check mounted tool": "Check mounted tool",
+    "Confirm that T{tool} is mounted before parking it.": "Confirm that T{tool} is mounted before parking it.",
+    "Confirm that T{tool} is mounted before priming it.": "Confirm that T{tool} is mounted before priming it.",
+    "Print start not confirmed. Check printer status before retrying.": "Print start not confirmed. Check printer status before retrying.",
+    "Cancel not confirmed. Check printer status.": "Cancel not confirmed. Check printer status.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Update still unconfirmed. Closing this window does not stop the update.",
+    "Check command result": "Check command result",
+    "Invalid Number": "Invalid Number",
+    "Tool flow": "Tool flow"
   },
   "ko": {
     "Adjust": "조정",
@@ -310,7 +319,16 @@
     "Toolhead temperature drop": "툴헤드 온도 급락",
     "Toolhead temperature rise": "툴헤드 온도 급상승",
     "Checking the tool sensor. Wait and press Resume again.": "툴 센서를 확인 중입니다. 잠시 후 재개를 다시 누르세요.",
-    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "접점과 노즐을 점검하세요. 모든 툴이 제 거치대에 있고 마운트와 이동 경로가 비어 있는지 확인하세요. 거치 확인을 누르면 이동과 재가열이 시작됩니다."
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "접점과 노즐을 점검하세요. 모든 툴이 제 거치대에 있고 마운트와 이동 경로가 비어 있는지 확인하세요. 거치 확인을 누르면 이동과 재가열이 시작됩니다.",
+    "Check mounted tool": "장착된 툴을 확인하세요",
+    "Confirm that T{tool} is mounted before parking it.": "거치하기 전에 장착된 툴이 T{tool}인지 확인하세요.",
+    "Confirm that T{tool} is mounted before priming it.": "프라임 전에 장착된 툴이 T{tool}인지 확인하세요.",
+    "Print start not confirmed. Check printer status before retrying.": "출력 시작을 확인하지 못했습니다. 다시 시도하기 전에 프린터 상태를 확인하세요.",
+    "Cancel not confirmed. Check printer status.": "취소 여부를 확인하지 못했습니다. 프린터 상태를 확인하세요.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "완료 여부를 확인하지 못했습니다. 창을 닫아도 업데이트는 계속됩니다.",
+    "Check command result": "명령 결과를 확인하세요",
+    "Invalid Number": "숫자를 확인하세요",
+    "Tool flow": "툴별 압출량"
   },
   "jp": {
     "Adjust": "調整",
@@ -516,7 +534,16 @@
     "Toolhead temperature drop": "ツールヘッドの温度急低下",
     "Toolhead temperature rise": "ツールヘッドの温度急上昇",
     "Checking the tool sensor. Wait and press Resume again.": "工具センサーを確認中です。少し待ってから再開を押してください。",
-    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "接点とノズルを点検し、全工具が所定のドックにあり、マウントが空で経路に障害物がないことを確認してください。確認すると移動と再加熱が始まります。"
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "接点とノズルを点検し、全工具が所定のドックにあり、マウントが空で経路に障害物がないことを確認してください。確認すると移動と再加熱が始まります。",
+    "Check mounted tool": "装着ツールを確認してください",
+    "Confirm that T{tool} is mounted before parking it.": "格納する前に T{tool} が装着されていることを確認してください。",
+    "Confirm that T{tool} is mounted before priming it.": "プライム前に T{tool} が装着されていることを確認してください。",
+    "Print start not confirmed. Check printer status before retrying.": "印刷開始を確認できません。再試行前にプリンターの状態を確認してください。",
+    "Cancel not confirmed. Check printer status.": "キャンセルを確認できません。プリンターの状態を確認してください。",
+    "Update still unconfirmed. Closing this window does not stop the update.": "完了を確認できません。画面を閉じても更新は続きます。",
+    "Check command result": "コマンド結果を確認してください",
+    "Invalid Number": "数値を確認してください",
+    "Tool flow": "ツール別押出量"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -722,7 +749,16 @@
     "Toolhead temperature drop": "工具头温度骤降",
     "Toolhead temperature rise": "工具头温度骤升",
     "Checking the tool sensor. Wait and press Resume again.": "正在检查工具头传感器。请稍后再按继续。",
-    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "请检查触点和喷嘴，确认所有工具头均已放回各自的停放架，安装座为空且路径畅通。确认后将开始移动和重新加热。"
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "请检查触点和喷嘴，确认所有工具头均已放回各自的停放架，安装座为空且路径畅通。确认后将开始移动和重新加热。",
+    "Check mounted tool": "请确认已安装的工具",
+    "Confirm that T{tool} is mounted before parking it.": "归位前请确认已安装的是 T{tool}。",
+    "Confirm that T{tool} is mounted before priming it.": "预挤出前请确认已安装的是 T{tool}。",
+    "Print start not confirmed. Check printer status before retrying.": "未确认打印开始。重试前请检查打印机状态。",
+    "Cancel not confirmed. Check printer status.": "未确认取消。请检查打印机状态。",
+    "Update still unconfirmed. Closing this window does not stop the update.": "无法确认更新是否完成。关闭窗口不会停止更新。",
+    "Check command result": "请确认指令结果",
+    "Invalid Number": "请检查数字",
+    "Tool flow": "各工具挤出倍率"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -772,7 +808,16 @@
     "Home screen": "首頁",
     "Screen notifications": "通知",
     "Stop": "停止",
-    "Park all tools before pressing Resume": "請將所有工具頭歸位後再按繼續"
+    "Park all tools before pressing Resume": "請將所有工具頭歸位後再按繼續",
+    "Tool flow": "各工具擠出倍率",
+    "Check mounted tool": "請確認已裝載的工具",
+    "Confirm that T{tool} is mounted before parking it.": "停放前，請確認目前裝載的是 T{tool}。",
+    "Confirm that T{tool} is mounted before priming it.": "預擠出前，請確認目前裝載的是 T{tool}。",
+    "Print start not confirmed. Check printer status before retrying.": "尚未確認列印是否已開始。重試前請檢查印表機狀態。",
+    "Cancel not confirmed. Check printer status.": "尚未確認是否已取消。請檢查印表機狀態。",
+    "Update still unconfirmed. Closing this window does not stop the update.": "尚未確認更新是否完成。關閉此視窗不會停止更新。",
+    "Check command result": "請檢查指令執行結果",
+    "Invalid Number": "數字無效"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -821,7 +866,16 @@
     "Reading G-code": "G-Code wird gelesen",
     "Home screen": "Start",
     "Screen notifications": "Benachrichtigungen",
-    "Stop": "Stopp"
+    "Stop": "Stopp",
+    "Tool flow": "Fluss pro Werkzeug",
+    "Check mounted tool": "Montiertes Werkzeug prüfen",
+    "Confirm that T{tool} is mounted before parking it.": "Prüfe vor dem Parken, ob T{tool} montiert ist.",
+    "Confirm that T{tool} is mounted before priming it.": "Prüfe vor dem Vorfördern, ob T{tool} montiert ist.",
+    "Print start not confirmed. Check printer status before retrying.": "Druckstart nicht bestätigt. Prüfe vor dem nächsten Versuch den Druckerstatus.",
+    "Cancel not confirmed. Check printer status.": "Abbruch nicht bestätigt. Prüfe den Druckerstatus.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Update noch nicht bestätigt. Das Schließen dieses Fensters stoppt das Update nicht.",
+    "Check command result": "Befehlsergebnis prüfen",
+    "Invalid Number": "Ungültige Zahl"
   },
   "fr": {
     "Adjust": "Régler",
@@ -870,7 +924,16 @@
     "Reading G-code": "Lecture du G-code",
     "Home screen": "Accueil",
     "Screen notifications": "Notifications",
-    "Stop": "Arrêter"
+    "Stop": "Arrêter",
+    "Tool flow": "Débit par outil",
+    "Check mounted tool": "Vérifier l’outil monté",
+    "Confirm that T{tool} is mounted before parking it.": "Avant de ranger l’outil, vérifiez que T{tool} est monté.",
+    "Confirm that T{tool} is mounted before priming it.": "Avant l’amorçage, vérifiez que T{tool} est monté.",
+    "Print start not confirmed. Check printer status before retrying.": "Démarrage de l’impression non confirmé. Vérifiez l’état de l’imprimante avant de réessayer.",
+    "Cancel not confirmed. Check printer status.": "Annulation non confirmée. Vérifiez l’état de l’imprimante.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Mise à jour non confirmée. Fermer cette fenêtre n’interrompt pas la mise à jour.",
+    "Check command result": "Vérifier le résultat de la commande",
+    "Invalid Number": "Nombre non valide"
   },
   "es": {
     "Adjust": "Ajustar",
@@ -1076,7 +1139,16 @@
     "Toolhead temperature drop": "Caída de temperatura del cabezal",
     "Toolhead temperature rise": "Subida de temperatura del cabezal",
     "Checking the tool sensor. Wait and press Resume again.": "Comprobando el sensor. Espera y pulsa Reanudar de nuevo.",
-    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Revisa los contactos y la boquilla. Confirma que cada herramienta está en su estación, el soporte está vacío y la trayectoria está libre. Al confirmar se iniciarán el movimiento y el recalentamiento."
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Revisa los contactos y la boquilla. Confirma que cada herramienta está en su estación, el soporte está vacío y la trayectoria está libre. Al confirmar se iniciarán el movimiento y el recalentamiento.",
+    "Check mounted tool": "Comprueba la herramienta montada",
+    "Confirm that T{tool} is mounted before parking it.": "Antes de aparcar, confirma que la herramienta montada es T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Antes de purgar, confirma que la herramienta montada es T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "No se confirmó el inicio. Comprueba la impresora antes de reintentar.",
+    "Cancel not confirmed. Check printer status.": "No se confirmó la cancelación. Comprueba la impresora.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Actualización sin confirmar. Cerrar la ventana no detiene la actualización.",
+    "Check command result": "Comprueba el resultado del comando",
+    "Invalid Number": "Comprueba el número",
+    "Tool flow": "Flujo por herramienta"
   },
   "it": {
     "Adjust": "Regola",
@@ -1125,7 +1197,16 @@
     "Reading G-code": "Lettura G-code",
     "Home screen": "Home",
     "Screen notifications": "Notifiche",
-    "Stop": "Ferma"
+    "Stop": "Ferma",
+    "Tool flow": "Flusso per utensile",
+    "Check mounted tool": "Verifica utensile montato",
+    "Confirm that T{tool} is mounted before parking it.": "Prima di riporre l’utensile, verifica che sia montato T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Prima della pre-estrusione, verifica che sia montato T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Avvio della stampa non confermato. Verifica lo stato della stampante prima di riprovare.",
+    "Cancel not confirmed. Check printer status.": "Annullamento non confermato. Verifica lo stato della stampante.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Aggiornamento non ancora confermato. Chiudere questa finestra non interrompe l’aggiornamento.",
+    "Check command result": "Verifica l’esito del comando",
+    "Invalid Number": "Numero non valido"
   },
   "pt": {
     "Adjust": "Ajustar",
@@ -1174,7 +1255,16 @@
     "Reading G-code": "A ler G-code",
     "Home screen": "Início",
     "Screen notifications": "Notificações",
-    "Stop": "Parar"
+    "Stop": "Parar",
+    "Tool flow": "Fluxo por ferramenta",
+    "Check mounted tool": "Verificar a ferramenta montada",
+    "Confirm that T{tool} is mounted before parking it.": "Antes de estacionar a ferramenta, confirme que T{tool} está montada.",
+    "Confirm that T{tool} is mounted before priming it.": "Antes da pré-extrusão, confirme que T{tool} está montada.",
+    "Print start not confirmed. Check printer status before retrying.": "Início da impressão não confirmado. Verifique o estado da impressora antes de tentar novamente.",
+    "Cancel not confirmed. Check printer status.": "Cancelamento não confirmado. Verifique o estado da impressora.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Atualização ainda não confirmada. Fechar esta janela não interrompe a atualização.",
+    "Check command result": "Verificar o resultado do comando",
+    "Invalid Number": "Número inválido"
   },
   "pt_BR": {
     "Adjust": "Ajustar",
@@ -1223,7 +1313,16 @@
     "Reading G-code": "Lendo G-code",
     "Home screen": "Início",
     "Screen notifications": "Notificações",
-    "Stop": "Parar"
+    "Stop": "Parar",
+    "Tool flow": "Fluxo por ferramenta",
+    "Check mounted tool": "Confira a ferramenta instalada",
+    "Confirm that T{tool} is mounted before parking it.": "Antes de estacionar a ferramenta, confirme se T{tool} está instalada.",
+    "Confirm that T{tool} is mounted before priming it.": "Antes da pré-extrusão, confirme se T{tool} está instalada.",
+    "Print start not confirmed. Check printer status before retrying.": "Início da impressão não confirmado. Confira o status da impressora antes de tentar de novo.",
+    "Cancel not confirmed. Check printer status.": "Cancelamento não confirmado. Confira o status da impressora.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Atualização ainda não confirmada. Fechar esta janela não interrompe a atualização.",
+    "Check command result": "Confira o resultado do comando",
+    "Invalid Number": "Número inválido"
   },
   "nl": {
     "Adjust": "Aanpassen",
@@ -1272,7 +1371,16 @@
     "Reading G-code": "G-code lezen",
     "Home screen": "Start",
     "Screen notifications": "Notificaties",
-    "Stop": "Stoppen"
+    "Stop": "Stoppen",
+    "Tool flow": "Debiet per gereedschap",
+    "Check mounted tool": "Controleer gemonteerd gereedschap",
+    "Confirm that T{tool} is mounted before parking it.": "Controleer vóór het parkeren of T{tool} is gemonteerd.",
+    "Confirm that T{tool} is mounted before priming it.": "Controleer vóór het voorvoeren of T{tool} is gemonteerd.",
+    "Print start not confirmed. Check printer status before retrying.": "Printstart niet bevestigd. Controleer de printerstatus voordat je het opnieuw probeert.",
+    "Cancel not confirmed. Check printer status.": "Annulering niet bevestigd. Controleer de printerstatus.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Update nog niet bevestigd. De update gaat door als je dit venster sluit.",
+    "Check command result": "Controleer het resultaat van de opdracht",
+    "Invalid Number": "Ongeldig getal"
   },
   "da": {
     "Adjust": "Juster",
@@ -1321,7 +1429,16 @@
     "Reading G-code": "Læser G-code",
     "Home screen": "Start",
     "Screen notifications": "Notifikationer",
-    "Stop": "Stop"
+    "Stop": "Stop",
+    "Tool flow": "Flow pr. værktøj",
+    "Check mounted tool": "Kontrollér monteret værktøj",
+    "Confirm that T{tool} is mounted before parking it.": "Kontrollér, at T{tool} er monteret, før du parkerer værktøjet.",
+    "Confirm that T{tool} is mounted before priming it.": "Kontrollér, at T{tool} er monteret, før du fører filament frem.",
+    "Print start not confirmed. Check printer status before retrying.": "Printstart er ikke bekræftet. Kontrollér printerens status, før du prøver igen.",
+    "Cancel not confirmed. Check printer status.": "Annullering er ikke bekræftet. Kontrollér printerens status.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Opdateringen er endnu ikke bekræftet. Den stopper ikke, når du lukker vinduet.",
+    "Check command result": "Kontrollér kommandoens resultat",
+    "Invalid Number": "Ugyldigt tal"
   },
   "sv": {
     "Adjust": "Justera",
@@ -1370,7 +1487,16 @@
     "Reading G-code": "Läser G-code",
     "Home screen": "Hem",
     "Screen notifications": "Aviseringar",
-    "Stop": "Stopp"
+    "Stop": "Stopp",
+    "Tool flow": "Flöde per verktyg",
+    "Check mounted tool": "Kontrollera monterat verktyg",
+    "Confirm that T{tool} is mounted before parking it.": "Kontrollera att T{tool} är monterat innan du parkerar verktyget.",
+    "Confirm that T{tool} is mounted before priming it.": "Kontrollera att T{tool} är monterat innan du matar fram filament.",
+    "Print start not confirmed. Check printer status before retrying.": "Utskriftsstarten har inte bekräftats. Kontrollera skrivarens status innan du försöker igen.",
+    "Cancel not confirmed. Check printer status.": "Avbrottet har inte bekräftats. Kontrollera skrivarens status.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Uppdateringen har ännu inte bekräftats. Den fortsätter även om du stänger fönstret.",
+    "Check command result": "Kontrollera kommandots resultat",
+    "Invalid Number": "Ogiltigt tal"
   },
   "ru": {
     "Adjust": "Настроить",
@@ -1419,7 +1545,16 @@
     "Reading G-code": "Чтение G-code",
     "Home screen": "Главная",
     "Screen notifications": "Уведомления",
-    "Stop": "Стоп"
+    "Stop": "Стоп",
+    "Tool flow": "Поток по инструментам",
+    "Check mounted tool": "Проверьте установленный инструмент",
+    "Confirm that T{tool} is mounted before parking it.": "Перед парковкой убедитесь, что установлен инструмент T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Перед предварительной экструзией убедитесь, что установлен инструмент T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Запуск печати не подтверждён. Перед повторной попыткой проверьте состояние принтера.",
+    "Cancel not confirmed. Check printer status.": "Отмена не подтверждена. Проверьте состояние принтера.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Обновление ещё не подтверждено. Закрытие окна не остановит обновление.",
+    "Check command result": "Проверьте результат команды",
+    "Invalid Number": "Недопустимое число"
   },
   "uk": {
     "Adjust": "Налаштувати",
@@ -1468,7 +1603,16 @@
     "Reading G-code": "Читання G-code",
     "Home screen": "Головна",
     "Screen notifications": "Сповіщення",
-    "Stop": "Стоп"
+    "Stop": "Стоп",
+    "Tool flow": "Потік за інструментом",
+    "Check mounted tool": "Перевірте встановлений інструмент",
+    "Confirm that T{tool} is mounted before parking it.": "Перед паркуванням переконайтеся, що встановлено інструмент T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Перед попередньою екструзією переконайтеся, що встановлено інструмент T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Початок друку не підтверджено. Перед повторною спробою перевірте стан принтера.",
+    "Cancel not confirmed. Check printer status.": "Скасування не підтверджено. Перевірте стан принтера.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Оновлення ще не підтверджено. Закриття вікна не зупинить оновлення.",
+    "Check command result": "Перевірте результат команди",
+    "Invalid Number": "Неприпустиме число"
   },
   "pl": {
     "Adjust": "Regulacja",
@@ -1517,7 +1661,16 @@
     "Reading G-code": "Odczyt G-code",
     "Home screen": "Główna",
     "Screen notifications": "Powiadomienia",
-    "Stop": "Zatrzymaj"
+    "Stop": "Zatrzymaj",
+    "Tool flow": "Przepływ wg narzędzia",
+    "Check mounted tool": "Sprawdź zamontowane narzędzie",
+    "Confirm that T{tool} is mounted before parking it.": "Przed zaparkowaniem sprawdź, czy zamontowano T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Przed wstępnym wytłaczaniem sprawdź, czy zamontowano T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Nie potwierdzono rozpoczęcia druku. Przed ponowną próbą sprawdź stan drukarki.",
+    "Cancel not confirmed. Check printer status.": "Nie potwierdzono anulowania. Sprawdź stan drukarki.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Nie potwierdzono jeszcze aktualizacji. Zamknięcie okna nie zatrzyma aktualizacji.",
+    "Check command result": "Sprawdź wynik polecenia",
+    "Invalid Number": "Nieprawidłowa liczba"
   },
   "cs": {
     "Adjust": "Upravit",
@@ -1566,7 +1719,16 @@
     "Reading G-code": "Čtení G-code",
     "Home screen": "Domů",
     "Screen notifications": "Oznámení",
-    "Stop": "Zastavit"
+    "Stop": "Zastavit",
+    "Tool flow": "Průtok dle nástroje",
+    "Check mounted tool": "Zkontrolujte nasazený nástroj",
+    "Confirm that T{tool} is mounted before parking it.": "Před zaparkováním ověřte, že je nasazen nástroj T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Před zavedením filamentu do trysky ověřte, že je nasazen nástroj T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Zahájení tisku nebylo potvrzeno. Před dalším pokusem zkontrolujte stav tiskárny.",
+    "Cancel not confirmed. Check printer status.": "Zrušení nebylo potvrzeno. Zkontrolujte stav tiskárny.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Aktualizace zatím nebyla potvrzena. Zavření okna aktualizaci nezastaví.",
+    "Check command result": "Zkontrolujte výsledek příkazu",
+    "Invalid Number": "Neplatné číslo"
   },
   "sk": {
     "Adjust": "Upraviť",
@@ -1615,7 +1777,16 @@
     "Reading G-code": "Čítanie G-code",
     "Home screen": "Domov",
     "Screen notifications": "Oanámenia",
-    "Stop": "Zastaviť"
+    "Stop": "Zastaviť",
+    "Tool flow": "Prietok podľa nástroja",
+    "Check mounted tool": "Skontrolujte nasadený nástroj",
+    "Confirm that T{tool} is mounted before parking it.": "Pred zaparkovaním overte, či je nasadený nástroj T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Pred zavedením filamentu do dýzy overte, či je nasadený nástroj T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Spustenie tlače nebolo potvrdené. Pred ďalším pokusom skontrolujte stav tlačiarne.",
+    "Cancel not confirmed. Check printer status.": "Zrušenie nebolo potvrdené. Skontrolujte stav tlačiarne.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Aktualizácia zatiaľ nebola potvrdená. Zatvorenie okna aktualizáciu nezastaví.",
+    "Check command result": "Skontrolujte výsledok príkazu",
+    "Invalid Number": "Neplatné číslo"
   },
   "sl": {
     "Adjust": "Prilagodi",
@@ -1664,7 +1835,16 @@
     "Reading G-code": "Branje G-code",
     "Home screen": "Domov",
     "Screen notifications": "Obvestila",
-    "Stop": "Ustavi"
+    "Stop": "Ustavi",
+    "Tool flow": "Pretok po orodju",
+    "Check mounted tool": "Preverite nameščeno orodje",
+    "Confirm that T{tool} is mounted before parking it.": "Pred parkiranjem preverite, ali je nameščeno orodje T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Pred začetnim iztiskanjem preverite, ali je nameščeno orodje T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Začetek tiskanja ni potrjen. Pred ponovnim poskusom preverite stanje tiskalnika.",
+    "Cancel not confirmed. Check printer status.": "Preklic ni potrjen. Preverite stanje tiskalnika.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Posodobitev še ni potrjena. Če zaprete okno, se posodobitev ne bo ustavila.",
+    "Check command result": "Preverite rezultat ukaza",
+    "Invalid Number": "Neveljavno število"
   },
   "hr": {
     "Adjust": "Prilagodi",
@@ -1713,7 +1893,16 @@
     "Reading G-code": "Čitanje G-code",
     "Home screen": "Početna",
     "Screen notifications": "Obavijesti",
-    "Stop": "Zaustavi"
+    "Stop": "Zaustavi",
+    "Tool flow": "Protok po alatu",
+    "Check mounted tool": "Provjerite postavljeni alat",
+    "Confirm that T{tool} is mounted before parking it.": "Prije parkiranja provjerite je li postavljen alat T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Prije početnog istiskivanja provjerite je li postavljen alat T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Početak ispisa nije potvrđen. Prije ponovnog pokušaja provjerite stanje pisača.",
+    "Cancel not confirmed. Check printer status.": "Otkazivanje nije potvrđeno. Provjerite stanje pisača.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Ažuriranje još nije potvrđeno. Zatvaranje prozora neće zaustaviti ažuriranje.",
+    "Check command result": "Provjerite rezultat naredbe",
+    "Invalid Number": "Neispravan broj"
   },
   "rs": {
     "Adjust": "Подеси",
@@ -1762,7 +1951,16 @@
     "Reading G-code": "Читање G-code",
     "Home screen": "Почетна",
     "Screen notifications": "Obaveštenja",
-    "Stop": "Заустави"
+    "Stop": "Заустави",
+    "Tool flow": "Protok po alatu",
+    "Check mounted tool": "Проверите постављени алат",
+    "Confirm that T{tool} is mounted before parking it.": "Пре паркирања проверите да ли је постављен алат T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Пре почетног истискивања проверите да ли је постављен алат T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Почетак штампања није потврђен. Пре новог покушаја проверите стање штампача.",
+    "Cancel not confirmed. Check printer status.": "Отказивање није потврђено. Проверите стање штампача.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Ажурирање још није потврђено. Затварање прозора неће зауставити ажурирање.",
+    "Check command result": "Проверите резултат команде",
+    "Invalid Number": "Неисправан број"
   },
   "bg": {
     "Adjust": "Настройка",
@@ -1811,7 +2009,16 @@
     "Reading G-code": "Четене на G-code",
     "Home screen": "Начало",
     "Screen notifications": "Известия",
-    "Stop": "Стоп"
+    "Stop": "Стоп",
+    "Tool flow": "Поток по инструмент",
+    "Check mounted tool": "Проверете монтирания инструмент",
+    "Confirm that T{tool} is mounted before parking it.": "Преди паркиране проверете дали е монтиран инструмент T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Преди предварителното екструдиране проверете дали е монтиран инструмент T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Началото на печата не е потвърдено. Проверете състоянието на принтера, преди да опитате отново.",
+    "Cancel not confirmed. Check printer status.": "Отмяната не е потвърдена. Проверете състоянието на принтера.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Актуализацията още не е потвърдена. Затварянето на прозореца няма да я спре.",
+    "Check command result": "Проверете резултата от командата",
+    "Invalid Number": "Невалидно число"
   },
   "hu": {
     "Adjust": "Beállítás",
@@ -1860,7 +2067,16 @@
     "Reading G-code": "G-code olvasása",
     "Home screen": "Kezdőlap",
     "Screen notifications": "Értesítések",
-    "Stop": "Leállítás"
+    "Stop": "Leállítás",
+    "Tool flow": "Anyagáram szerszámonként",
+    "Check mounted tool": "Ellenőrizze a felszerelt szerszámot",
+    "Confirm that T{tool} is mounted before parking it.": "Parkolás előtt ellenőrizze, hogy a T{tool} szerszám van-e felszerelve.",
+    "Confirm that T{tool} is mounted before priming it.": "Előextrudálás előtt ellenőrizze, hogy a T{tool} szerszám van-e felszerelve.",
+    "Print start not confirmed. Check printer status before retrying.": "A nyomtatás indítása nincs megerősítve. Újabb próbálkozás előtt ellenőrizze a nyomtató állapotát.",
+    "Cancel not confirmed. Check printer status.": "A megszakítás nincs megerősítve. Ellenőrizze a nyomtató állapotát.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "A frissítés még nincs megerősítve. Az ablak bezárása nem állítja le a frissítést.",
+    "Check command result": "Ellenőrizze a parancs eredményét",
+    "Invalid Number": "Érvénytelen szám"
   },
   "et": {
     "Adjust": "Kohanda",
@@ -1909,7 +2125,16 @@
     "Reading G-code": "G-code lugemine",
     "Home screen": "Avaleht",
     "Screen notifications": "Teavitused",
-    "Stop": "Peata"
+    "Stop": "Peata",
+    "Tool flow": "Vool tööriista kohta",
+    "Check mounted tool": "Kontrolli paigaldatud tööriista",
+    "Confirm that T{tool} is mounted before parking it.": "Enne parkimist veendu, et paigaldatud on tööriist T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Enne eelekstrusiooni veendu, et paigaldatud on tööriist T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Printimise algus ei ole kinnitatud. Enne uut katset kontrolli printeri olekut.",
+    "Cancel not confirmed. Check printer status.": "Tühistamine ei ole kinnitatud. Kontrolli printeri olekut.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Värskendus ei ole veel kinnitatud. Akna sulgemine ei peata värskendust.",
+    "Check command result": "Kontrolli käsu tulemust",
+    "Invalid Number": "Vigane arv"
   },
   "lt": {
     "Adjust": "Reguliuoti",
@@ -1958,7 +2183,16 @@
     "Reading G-code": "Skaitomas G-code",
     "Home screen": "Pradžia",
     "Screen notifications": "Pranešimai",
-    "Stop": "Stabdyti"
+    "Stop": "Stabdyti",
+    "Tool flow": "Srautas pagal įrankį",
+    "Check mounted tool": "Patikrinkite įstatytą įrankį",
+    "Confirm that T{tool} is mounted before parking it.": "Prieš grąžindami įrankį į laikiklį įsitikinkite, kad įstatytas T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Prieš pradinį išspaudimą įsitikinkite, kad įstatytas įrankis T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Spausdinimo pradžia nepatvirtinta. Prieš bandydami dar kartą patikrinkite spausdintuvo būseną.",
+    "Cancel not confirmed. Check printer status.": "Atšaukimas nepatvirtintas. Patikrinkite spausdintuvo būseną.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Atnaujinimas dar nepatvirtintas. Uždarius šį langą atnaujinimas nesustos.",
+    "Check command result": "Patikrinkite komandos rezultatą",
+    "Invalid Number": "Netinkamas skaičius"
   },
   "tr": {
     "Adjust": "Ayarla",
@@ -2007,7 +2241,16 @@
     "Reading G-code": "G-code okunuyor",
     "Home screen": "Ana ekran",
     "Screen notifications": "Bildirimler",
-    "Stop": "Durdur"
+    "Stop": "Durdur",
+    "Tool flow": "Takım başına akış",
+    "Check mounted tool": "Takılı takımı kontrol edin",
+    "Confirm that T{tool} is mounted before parking it.": "Park etmeden önce T{tool} takımının takılı olduğunu doğrulayın.",
+    "Confirm that T{tool} is mounted before priming it.": "Ön ekstrüzyondan önce T{tool} takımının takılı olduğunu doğrulayın.",
+    "Print start not confirmed. Check printer status before retrying.": "Baskının başladığı doğrulanamadı. Tekrar denemeden önce yazıcının durumunu kontrol edin.",
+    "Cancel not confirmed. Check printer status.": "İptal doğrulanamadı. Yazıcının durumunu kontrol edin.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Güncelleme henüz doğrulanmadı. Bu pencereyi kapatmak güncellemeyi durdurmaz.",
+    "Check command result": "Komut sonucunu kontrol edin",
+    "Invalid Number": "Geçersiz sayı"
   },
   "vi": {
     "Adjust": "Điều chỉnh",
@@ -2056,7 +2299,16 @@
     "Reading G-code": "Đang đọc G-code",
     "Home screen": "Trang chủ",
     "Screen notifications": "Thông báo",
-    "Stop": "Dừng"
+    "Stop": "Dừng",
+    "Tool flow": "Lưu lượng theo đầu in",
+    "Check mounted tool": "Kiểm tra đầu in đang gắn",
+    "Confirm that T{tool} is mounted before parking it.": "Trước khi đưa đầu in về giá, hãy xác nhận đầu đang gắn là T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "Trước khi đùn mồi, hãy xác nhận đầu in đang gắn là T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "Chưa xác nhận được việc bắt đầu in. Hãy kiểm tra trạng thái máy in trước khi thử lại.",
+    "Cancel not confirmed. Check printer status.": "Chưa xác nhận được việc hủy. Hãy kiểm tra trạng thái máy in.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Chưa xác nhận được việc cập nhật. Đóng cửa sổ này không làm dừng quá trình cập nhật.",
+    "Check command result": "Kiểm tra kết quả lệnh",
+    "Invalid Number": "Số không hợp lệ"
   },
   "ar": {
     "Adjust": "ضبط",
@@ -2105,7 +2357,16 @@
     "Reading G-code": "قراءة G-code",
     "Home screen": "الرئيسية",
     "Screen notifications": "إشعارات",
-    "Stop": "إيقاف"
+    "Stop": "إيقاف",
+    "Tool flow": "التدفق لكل أداة",
+    "Check mounted tool": "تحقق من الأداة المثبتة",
+    "Confirm that T{tool} is mounted before parking it.": "قبل إعادة الأداة إلى الحامل، تأكد من أن الأداة المثبتة هي T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "قبل البثق التمهيدي، تأكد من أن الأداة المثبتة هي T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "لم يتم تأكيد بدء الطباعة. تحقق من حالة الطابعة قبل إعادة المحاولة.",
+    "Cancel not confirmed. Check printer status.": "لم يتم تأكيد الإلغاء. تحقق من حالة الطابعة.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "لم يتم تأكيد التحديث بعد. إغلاق هذه النافذة لن يوقف التحديث.",
+    "Check command result": "تحقق من نتيجة الأمر",
+    "Invalid Number": "رقم غير صالح"
   },
   "fa": {
     "Adjust": "تنظیم",
@@ -2154,7 +2415,16 @@
     "Reading G-code": "خواندن G-code",
     "Home screen": "خانه",
     "Screen notifications": "اطلاعیه ها",
-    "Stop": "توقف"
+    "Stop": "توقف",
+    "Tool flow": "جریان هر ابزار",
+    "Check mounted tool": "ابزار نصب‌شده را بررسی کنید",
+    "Confirm that T{tool} is mounted before parking it.": "پیش از بازگرداندن ابزار به جایگاه، مطمئن شوید که ابزار T{tool} نصب شده است.",
+    "Confirm that T{tool} is mounted before priming it.": "پیش از اکستروژن اولیه، مطمئن شوید که ابزار T{tool} نصب شده است.",
+    "Print start not confirmed. Check printer status before retrying.": "شروع چاپ تأیید نشد. پیش از تلاش دوباره، وضعیت چاپگر را بررسی کنید.",
+    "Cancel not confirmed. Check printer status.": "لغو تأیید نشد. وضعیت چاپگر را بررسی کنید.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "به‌روزرسانی هنوز تأیید نشده است. بستن این پنجره به‌روزرسانی را متوقف نمی‌کند.",
+    "Check command result": "نتیجهٔ فرمان را بررسی کنید",
+    "Invalid Number": "عدد نامعتبر"
   },
   "he": {
     "Adjust": "כוונון",
@@ -2203,7 +2473,16 @@
     "Reading G-code": "קריאת G-code",
     "Home screen": "ראשי",
     "Screen notifications": "הודעות",
-    "Stop": "עצור"
+    "Stop": "עצור",
+    "Tool flow": "זרימה לפי כלי",
+    "Check mounted tool": "בדיקת הכלי המותקן",
+    "Confirm that T{tool} is mounted before parking it.": "לפני החזרת הכלי לתושבת, יש לוודא שהכלי המותקן הוא T{tool}.",
+    "Confirm that T{tool} is mounted before priming it.": "לפני הזרמת החומר הראשונית, יש לוודא שהכלי המותקן הוא T{tool}.",
+    "Print start not confirmed. Check printer status before retrying.": "תחילת ההדפסה לא אושרה. יש לבדוק את מצב המדפסת לפני ניסיון נוסף.",
+    "Cancel not confirmed. Check printer status.": "הביטול לא אושר. יש לבדוק את מצב המדפסת.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "העדכון עדיין לא אושר. סגירת החלון לא תעצור את העדכון.",
+    "Check command result": "בדיקת תוצאת הפקודה",
+    "Invalid Number": "מספר לא תקין"
   },
   "de_formal": {
     "Adjust": "Anpassen",
@@ -2252,10 +2531,28 @@
     "Reading G-code": "G-Code wird gelesen",
     "Home screen": "Start",
     "Screen notifications": "Benachrichtigungen",
-    "Stop": "Stopp"
+    "Stop": "Stopp",
+    "Tool flow": "Fluss pro Werkzeug",
+    "Check mounted tool": "Montiertes Werkzeug prüfen",
+    "Confirm that T{tool} is mounted before parking it.": "Prüfen Sie vor dem Parken, ob T{tool} montiert ist.",
+    "Confirm that T{tool} is mounted before priming it.": "Prüfen Sie vor dem Vorfördern, ob T{tool} montiert ist.",
+    "Print start not confirmed. Check printer status before retrying.": "Druckstart nicht bestätigt. Prüfen Sie vor dem nächsten Versuch den Druckerstatus.",
+    "Cancel not confirmed. Check printer status.": "Abbruch nicht bestätigt. Prüfen Sie den Druckerstatus.",
+    "Update still unconfirmed. Closing this window does not stop the update.": "Update noch nicht bestätigt. Das Schließen dieses Fensters stoppt das Update nicht.",
+    "Check command result": "Befehlsergebnis prüfen",
+    "Invalid Number": "Ungültige Zahl"
   },
   "ja": {
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
-    "Park all tools before pressing Resume": "すべてのツールを格納してから再開してください"
+    "Park all tools before pressing Resume": "すべてのツールを格納してから再開してください",
+    "Check mounted tool": "装着ツールを確認してください",
+    "Confirm that T{tool} is mounted before parking it.": "格納する前に T{tool} が装着されていることを確認してください。",
+    "Confirm that T{tool} is mounted before priming it.": "プライム前に T{tool} が装着されていることを確認してください。",
+    "Print start not confirmed. Check printer status before retrying.": "印刷開始を確認できません。再試行前にプリンターの状態を確認してください。",
+    "Cancel not confirmed. Check printer status.": "キャンセルを確認できません。プリンターの状態を確認してください。",
+    "Update still unconfirmed. Closing this window does not stop the update.": "完了を確認できません。画面を閉じても更新は続きます。",
+    "Check command result": "コマンド結果を確認してください",
+    "Invalid Number": "数値を確認してください",
+    "Tool flow": "ツール別押出量"
   }
 }

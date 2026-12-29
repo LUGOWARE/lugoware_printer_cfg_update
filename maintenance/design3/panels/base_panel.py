@@ -597,8 +597,8 @@ class BasePanel(ScreenPanel):
                             "error trying to show the updater button the dialog might be closed"
                         )
                         self._screen.state.updating = False
-                        for dialog in self._screen.dialogs:
-                            self._gtk.remove_dialog(dialog)
+                        if self.update_dialog is not None:
+                            self._gtk.remove_dialog(self.update_dialog)
             return
         if action != "notify_status_update" or self._printer is None:
             return
@@ -736,6 +736,26 @@ class BasePanel(ScreenPanel):
             "printer_select" not in self._screen._cur_panels
         )
 
+    def _show_address(self):
+        import threading
+        self.titlelbl.set_label(getattr(self, '_cached_ip', 'IP —'))
+        if getattr(self, '_ip_busy', False) or time.monotonic() < getattr(self, '_ip_next', 0):
+            return
+        self._ip_busy = True
+
+        def display(address):
+            self._ip_busy = False
+            if self.titlelbl.get_text() == getattr(self, '_cached_ip', 'IP —'):
+                self.titlelbl.set_label(address)
+            self._cached_ip = address
+            self._ip_next = time.monotonic()+5
+            return False
+
+        def lookup():
+            GLib.idle_add(display, _lugoware_network_address())
+
+        threading.Thread(target=lookup, daemon=True).start()
+
     def set_title(self, title):
         self.titlebar.get_style_context().remove_class("message_popup_error")
         if (
@@ -748,7 +768,7 @@ class BasePanel(ScreenPanel):
         if not title:
             if hasattr(self,'d3_subheader'):self.d3_subheader.hide()
             # LUGOWARE main IP title
-            self.titlelbl.set_label(_lugoware_network_address())
+            self._show_address()
             return
         try:
             env = Environment(extensions=["jinja2.ext.i18n"], autoescape=True)
@@ -762,7 +782,7 @@ class BasePanel(ScreenPanel):
             self.d3_subtitle.set_text(title)
             self.d3_subheader.show()
             self.d3_subtitle.show()
-            self.titlelbl.set_label(_lugoware_network_address())
+            self._show_address()
             from ks_includes.design3_print_header import update
             update(self,self.current_panel)
         else:
@@ -973,6 +993,7 @@ class BasePanel(ScreenPanel):
         if self.update_dialog is not dialog:
             return
         self.update_dialog = None
+        self._screen.state.updating = False
         if self.close_update_timer is not None:
             GLib.source_remove(self.close_update_timer)
             self.close_update_timer = None
@@ -999,7 +1020,8 @@ class BasePanel(ScreenPanel):
             self.update_animation_timer = None
 
     def finish_updating(self, dialog, response_id):
-        if response_id != Gtk.ResponseType.OK:
+        if (response_id != Gtk.ResponseType.OK or dialog is not self.update_dialog
+                or dialog.close_blocked):
             return
         logging.info("Finishing update")
         if self.close_update_timer is not None:
@@ -1012,21 +1034,28 @@ class BasePanel(ScreenPanel):
     def unblock_update_dialog(self):
         if self.update_dialog is not None:
             self.update_dialog.close_blocked = False
+            self.update_dialog.set_response_sensitive(Gtk.ResponseType.OK, True)
+            self.update_dialog.get_widget_for_response(Gtk.ResponseType.OK).show()
+            if self.update_meter.state == 'running':
+                self.stop_update_animation()
+                self.labels['update_progress'].set_text(_('Update still unconfirmed. Closing this window does not stop the update.'))
         if self.close_update_timer is not None:
             GLib.source_remove(self.close_update_timer)
             self.close_update_timer = None
         return False
 
     def close_update_dialog(self, *args):
+        if self.update_dialog is None or (args and args[0] is not self.update_dialog):
+            return False
         if self.update_dialog.close_blocked:
-            logging.debug("Update dialog close is blocked by safety timer")
-            return
+            return True
         logging.info("Closing update dialog")
         if self.update_dialog in self._screen.dialogs:
             self._screen.dialogs.remove(self.update_dialog)
         self._screen.state.updating = False
-        self.update_dialog = None
+        self.release_update_dialog(self.update_dialog)
         self._screen._menu_go_back(home=True)
+        return False
 
 
 def _lugoware_network_address():

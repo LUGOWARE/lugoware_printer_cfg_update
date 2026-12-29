@@ -500,7 +500,13 @@ class DropHold:
                 self.last_sample,self.sample_seen = stamp,now
             # No thermal reading proves mechanical attachment. Preserve a
             # manual inspection record even if the route cannot be certified.
+            # Only defer the handoff to inspection. Both channels are off,
+            # SD is suspended and pose, sensor freshness and PWM are checked
+            # again each tick. Never block the reactor waiting for the mutex.
             if mutex.test():
+                if (now < self.deadline + .30 and sd.must_pause_work
+                        and pause.pause_command_sent and not self.fast.cleaning):
+                    return
                 return self.stop('G-code busy at observation deadline')
             with mutex:
                 self.phase='inspection'

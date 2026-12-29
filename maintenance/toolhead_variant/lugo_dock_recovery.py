@@ -279,6 +279,9 @@ class DockRecovery:
             h.confirmed_id = None
             h.setting = False
             if h.phase in ('manual_dock','resuming'):
+                # An incomplete physical recovery is never replayable.
+                h.service_required = True
+                h.resume_permit = False
                 h.phase = 'manual_failed'
                 record['unsafe_replay'] = True
                 h.cut()

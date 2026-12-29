@@ -128,6 +128,7 @@ class Panel(ScreenPanel):
         self._screen.files.add_callback(self._callback)
 
     def deactivate(self):
+        self._start_request = None
         self._delete_request = None
         self.recovery_files.deactivate()
         self._screen.files.remove_callback(self._callback)
@@ -678,14 +679,44 @@ class Panel(ScreenPanel):
             return
         elif response_id == Gtk.ResponseType.OK:
             logging.info(f"Starting print: {filename}")
+            if getattr(self, '_start_request', None):
+                return
+            socket = self._screen._ws
+            token = self._start_request = object()
+
+            def finish(result=None, *args):
+                if self._start_request is not token:
+                    return False
+                self._start_request = None
+                if (not isinstance(result, dict) or 'error' in result
+                        or result.get('result') not in ('ok', True)):
+                    self._screen.show_popup_message(_('Print start not confirmed. Check printer status before retrying.'))
+                return False
+
+            submitted = False
+
             def mesh_selected(result, *args):
-                if 'error' in result:
-                    self._screen.show_popup_message(str(result['error']))
-                    return
-                self._screen._ws.api.print_start(filename)
-            if not self._screen._ws.send_method('printer.gcode.script',
-                    {'script': 'SCREEN_MESH_SELECT ENABLE=%d' % mesh_enabled + mesh_language(self._screen, mesh_enabled)}, mesh_selected):
-                self._screen.show_popup_message('Printer connection unavailable')
+                nonlocal submitted
+                if self._start_request is not token or submitted:
+                    return False
+                if (socket is not self._screen._ws or not socket.connected
+                        or not isinstance(result, dict) or 'error' in result or result.get('result') != 'ok'):
+                    return finish()
+                try:
+                    submitted = True
+                    if socket.api.print_start(filename, finish) is False:
+                        return finish()
+                except Exception:
+                    return finish()
+                return False
+
+            GLib.timeout_add_seconds(30, finish)
+            try:
+                if not socket.connected or not socket.send_method('printer.gcode.script',
+                        {'script': 'SCREEN_MESH_SELECT ENABLE=%d' % mesh_enabled + mesh_language(self._screen, mesh_enabled)}, mesh_selected):
+                    finish()
+            except Exception:
+                finish()
         elif response_id == Gtk.ResponseType.REJECT:
             self.confirm_delete_file(None, f"gcodes/{filename}")
 

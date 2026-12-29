@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Prvega orodja ni mogoče pripraviti. Preverite datoteko za tiskanje in nastavitve orodij.",
   "No printable object remains or first tool settings are unavailable": "Prvega orodja ni mogoče pripraviti. Preverite datoteko za tiskanje in nastavitve orodij.",
   "First printable object has no name": "Prvega orodja ni mogoče pripraviti. Preverite datoteko za tiskanje in nastavitve orodij.",
-  "Invalid first printable tool or temperature": "Prvega orodja ni mogoče pripraviti. Preverite datoteko za tiskanje in nastavitve orodij."
+  "Invalid first printable tool or temperature": "Prvega orodja ni mogoče pripraviti. Preverite datoteko za tiskanje in nastavitve orodij.",
+  "Flow change unavailable. Check the print and tool state.": "Pretoka ni mogoče spremeniti. Preverite tisk in orodje.",
+  "Wait for resume to finish before changing temperature.": "Temperaturo spremenite po nadaljevanju tiska.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Položaj izhoda ni potrjen. Preverite orodje in voziček.",
+  "Park the service tool before resuming.": "Pred nadaljevanjem parkirajte orodje.",
+  "Tool reset blocked. Wait for the printer to stop.": "Ponastavitev je blokirana. Počakajte, da se tiskalnik ustavi.",
+  "Turn off nozzle and tool heating first.": "Najprej izklopite gretje šobe in orodja.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Prazno držalo ni potrjeno. Preverite orodje in tipalo."
 }

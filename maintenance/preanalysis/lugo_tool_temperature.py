@@ -60,6 +60,7 @@ class ToolTemperature:
         self.printer = config.get_printer()
         self.gcode = self.printer.lookup_object('gcode')
         self.original = {}
+        self.gcode.register_command('SET_TOOL_FLOW', self.set_flow)
         self.depth = 0
         self.reset()
         self.printer.register_event_handler('klippy:ready', self.connect)
@@ -78,6 +79,8 @@ class ToolTemperature:
             process.terminate()
         self._analysis_process = None
         self.active = False
+        self.flow_rates = [100] * 4
+        self.resuming = False
         self.materials = ['Unknown'] * 4
         self.base = [None] * 4
         self.overrides = [None] * 4
@@ -96,6 +99,68 @@ class ToolTemperature:
                 raise self.printer.config_error('Required command missing: ' + name)
             self.original[name] = handler
             self.gcode.register_command(name, lambda cmd, n=name: self.dispatch(n, cmd))
+
+        # Keep Klipper's registered parsers, including custom PAUSE/RESUME.
+        handlers = self.gcode.ready_gcode_handlers
+        for name in ('PAUSE', 'BASE_PAUSE', 'RESUME', 'BASE_RESUME'):
+            if name in handlers:
+                self.original[name] = handlers[name]
+                handlers[name] = lambda cmd, n=name: self.transition(n, cmd)
+
+    def _factor(self, percent):
+        # Klipper adjusts E's reference point for both absolute and relative E.
+        move = self.printer.lookup_object('gcode_move', None)
+        if move is not None and abs(move.extrude_factor - percent / 100.) > 1.e-9:
+            move.cmd_M221(self.gcode.create_gcode_command(
+                'M221', 'M221 S%s' % percent, {'S': str(percent)}))
+
+    def set_flow(self, cmd):
+        tool = cmd.get_int('TOOL', minval=0, maxval=3)
+        rate = cmd.get_int('RATE', minval=1, maxval=200)
+        now = self.printer.get_reactor().monotonic()
+        stats = self.printer.lookup_object('print_stats').get_status(now)
+        fast = self.printer.lookup_object('fast_cancel', None)
+        if (not self.active or self.depth or self.resuming or self.printer.is_shutdown()
+                or stats['state'] not in ('printing', 'paused')
+                or (fast and (fast.requested or fast.cleaning or fast.critical
+                              or fast.phase == 'dock_sensor_hold'))):
+            raise cmd.error('Flow change unavailable. Check the print and tool state.')
+        if stats['state'] == 'printing' and self.tool() == tool:
+            self._factor(rate)
+        self.flow_rates[tool] = rate
+
+    def apply_flow(self):
+        if not self.active or self.printer.is_shutdown():
+            return
+        fast = self.printer.lookup_object('fast_cancel', None)
+        pause = self.printer.lookup_object('pause_resume', None)
+        if (fast and (fast.requested or fast.cleaning or fast.dock_abort or fast.critical)
+                or pause and pause.is_paused):
+            return
+        slot = self.tool()
+        if slot in range(4):
+            self._factor(self.flow_rates[slot])
+
+    def transition(self, name, cmd):
+        if not self.active:
+            return self.original[name](cmd)
+        if name == 'BASE_PAUSE':
+            result = self.original[name](cmd)
+            if self.printer.lookup_object('pause_resume').is_paused:
+                self._factor(100)
+            return result
+        if name == 'BASE_RESUME':
+            result = self.original[name](cmd)
+            self.apply_flow()
+            return result
+        previous = self.resuming
+        self.resuming = previous or name == 'RESUME'
+        self.depth += 1
+        try:
+            return self.original[name](cmd)
+        finally:
+            self.depth -= 1
+            self.resuming = previous
 
     def tool(self):
         state = self.printer.lookup_object('gcode_macro TOOL_STATE')
@@ -180,6 +245,7 @@ class ToolTemperature:
     def dispatch(self, name, cmd):
         if name == 'START_PRINT':
             self.begin()
+            self._factor(100)
             initial = cmd.get_int('INITIAL_TOOL', minval=0, maxval=3) if 'INITIAL_TOOL' in cmd.get_command_parameters() else 0
             if self.used is not None and initial not in self.used:
                 self.used.append(initial)
@@ -189,6 +255,8 @@ class ToolTemperature:
             if 'BED_TEMP' in cmd.get_command_parameters():
                 self.bed_base = cmd.get_float('BED_TEMP')
         if name in ('END_PRINT', 'CANCEL_PRINT'):
+            if self.active and name == 'END_PRINT':
+                self._factor(100)
             # Clear even if the existing end/park macro subsequently fails.
             self.reset()
         if name == 'CHANGE_TOOL' and self.active:
@@ -219,12 +287,21 @@ class ToolTemperature:
         if name == 'CHANGE_TOOL':
             self.changing += 1
         try:
+            if name == 'CHANGE_TOOL' and self.active:
+                self._factor(100)
             result = self.original[name](cmd)
+            if name in ('START_PRINT', 'CHANGE_TOOL') and self.active:
+                self.apply_flow()
             if name in ('M140', 'M190') and self.active:
                 # set_temperature may yield while flushing moves. Do not expose
                 # a ready flag until the original handler has set the target.
                 self.bed_ready = True
             if name == 'CHANGE_TOOL' and self.active:
+                fast = self.printer.lookup_object('fast_cancel', None)
+                pause = self.printer.lookup_object('pause_resume', None)
+                if ((fast and (fast.requested or fast.cleaning or fast.dock_abort or fast.critical))
+                        or (pause and pause.is_paused) or self.printer.is_shutdown()):
+                    return result
                 # A UI request may arrive while TEMPERATURE_WAIT yields.
                 tool = self.tool()
                 if 0 <= tool < 4 and self.overrides[tool] is not None:
@@ -232,6 +309,8 @@ class ToolTemperature:
                     self.printer.lookup_object('heaters').set_temperature(heater, self.overrides[tool], False)
             return result
         except Exception:
+            if name == 'CHANGE_TOOL' and self.active and not self.printer.is_shutdown():
+                self.apply_flow()
             if name == 'START_PRINT':
                 self.reset()
             raise
@@ -303,6 +382,8 @@ class ToolTemperature:
         request.send({'tool': tool, 'temperature': value})
 
     def set_temperature(self, cmd):
+        if self.resuming:
+            raise cmd.error('Wait for resume to finish before changing temperature.')
         if not self.active:
             raise cmd.error('No active print temperature session')
         tool = cmd.get_int('TOOL', minval=0, maxval=3)
@@ -325,7 +406,7 @@ class ToolTemperature:
         if self.active and stats and stats.get_status(eventtime)['state'] in ('complete', 'cancelled', 'error'):
             self.reset()
         used = [None if self.used is None else i in self.used for i in range(4)]
-        return {'analysis_pending': self.analysis_pending, 'active': self.active, 'used': used, 'live_api': True, 'live_bed_api': True,
+        return {'flow_rates': list(self.flow_rates), 'analysis_pending': self.analysis_pending, 'active': self.active, 'used': used, 'live_api': True, 'live_bed_api': True,
                 'bed_ready': self.active and self.bed_ready,
                 'materials': [name if used[i] is not False else '' for i, name in enumerate(self.materials)],
                 'base': list(self.base), 'overrides': list(self.overrides),

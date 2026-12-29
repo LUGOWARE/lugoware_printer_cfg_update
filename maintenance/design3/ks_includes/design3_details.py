@@ -111,7 +111,7 @@ def install(p):
                             label.set_no_show_all(True);label.hide()
                 elif isinstance(child,Gtk.Button):
                     compact(p,child,'arrow-right',42);child.set_size_request(44,42)
-    elif name in ('fine_tune','design3_z_offset','design3_print_speed','design3_flow'):
+    elif name in ('fine_tune','design3_z_offset','design3_print_speed'):
         for w in children(p.content):
             if isinstance(w,Gtk.Button):compact(p,w,height=46)
             elif isinstance(w,Gtk.Label):

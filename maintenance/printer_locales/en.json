@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Cannot prepare the first tool. Check the print file and tool settings.",
   "Cannot determine first printable tool within scan limit": "Cannot prepare the first tool. Check the print file and tool settings.",
   "Unknown exclusion action": "Invalid object exclusion request.",
-  "Cancelling": "Cancelling"
+  "Cancelling": "Cancelling",
+  "Flow change unavailable. Check the print and tool state.": "Flow change unavailable. Check the print and tool state.",
+  "Wait for resume to finish before changing temperature.": "Wait for resume to finish before changing temperature.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Dock exit position could not be verified. Check the tool and carriage.",
+  "Park the service tool before resuming.": "Park the service tool before resuming.",
+  "Tool reset blocked. Wait for the printer to stop.": "Tool reset blocked. Wait for the printer to stop.",
+  "Turn off nozzle and tool heating first.": "Turn off nozzle and tool heating first.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Empty mount not confirmed. Check the tool and sensor."
 }

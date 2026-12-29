@@ -3,6 +3,8 @@ import logging
 from functools import wraps
 import gc
 import inspect
+import math
+import re
 import copy
 
 
@@ -65,12 +67,249 @@ class FastCancel:
         self.dwell_command = self.gcode.ready_gcode_handlers['G4']
         logging.info('Fast cancel: G4 left unchanged (%s); docking uses FAST_CANCEL_WAIT', self.dwell_command)
         self.connect_mesh()
+        self.prime_pose = None
+        self.motion_handlers = {}
+        self.exit_veto = False
+        if not hasattr(self, 'dock_recovery'):
+            self.resume_sd = self.sd.do_resume
+            self.sd.do_resume = self.checked_sd_resume
+        for name in ('PREPARE_ACTION', 'PREPARE_RECOVER', 'CHANGE_TOOL', 'PAUSE', 'RESUME', 'BASE_RESUME', 'G28',
+                     'PARK_0', 'PARK_1', 'PARK_2', 'PARK_3'):
+            if name in self.gcode.ready_gcode_handlers:
+                self.motion_handlers[name] = self.gcode.register_command(name, None)
+                self.gcode.register_command(name, lambda cmd, n=name: self.motion_command(n, cmd))
         override = self.printer.lookup_object('homing_override', None)
         if override is not None:
             self.original_home = override.prev_G28
             override.prev_G28 = self.home_motion
             self.original_probe = self.gcode.register_command('PROBE', None)
             self.gcode.register_command('PROBE', self.home_probe)
+
+    def checked_sd_resume(self):
+        if self.exit_veto:
+            raise self.gcode.error('Dock exit position could not be verified. Check the tool and carriage.')
+        return self.resume_sd()
+
+    def _pose(self):
+        now = self.reactor.monotonic()
+        head = self.printer.lookup_object('toolhead').get_status(now)
+        move = self.printer.lookup_object('gcode_move').get_status(now)
+        if set('xyz') - set(head['homed_axes']):
+            return None
+        return tuple(head['position'][:3]) + tuple(move['gcode_position'][:3]) + tuple(move['homing_origin'][:3])
+
+    def _check_prime(self, cmd, slot):
+        pose = self._pose()
+        if pose is None or self.prime_pose != (slot, pose):
+            raise cmd.error('Dock exit position could not be verified. Check the tool and carriage.')
+
+    def _normal_park_path(self, slot, now, lo, hi, x):
+        rack = self.printer.lookup_object('lugo_motion')
+        cfg = self.printer.lookup_object('configfile').get_status(now)['config']
+        name = 'gcode_macro PARK_%d' % slot
+        for key in (name, 'gcode_macro PREPARE_ACTION'):
+            if cfg[key]['gcode'] != rack.manual_routes[key]:
+                return False
+        home = cfg['gcode_macro HOME_CHECK']['gcode'].split()
+        if home != ('{% if "z" not in printer.toolhead.homed_axes %} G28 '
+                    '{% elif "x" not in printer.toolhead.homed_axes or "y" not in '
+                    'printer.toolhead.homed_axes %} G28 X Y {% endif %}').split():
+            return False
+        lines = [line.strip() for line in rack.manual_routes[name].splitlines() if line.strip()]
+        start = lines.index('{% else %}') + 1
+        if (lines[0] == 'TOOLHEAD_PARK_OFF') != rack.auxiliary or lines[start:start+5] != [
+                'RESPOND MSG="PARKING T%d."' % (slot + 1), 'HOME_CHECK',
+                '{% if "x" not in printer.toolhead.homed_axes or "y" not in printer.toolhead.homed_axes or "z" not in printer.toolhead.homed_axes %}',
+                'G1 Z20 F1000', '{% endif %}']:
+            return False
+        path = lines[start+5:]
+        if path[8:] != ['{% endif %}', 'M204 S{old_accel}']:
+            return False
+        xs = []
+        for axes, line in zip(('XY','XY','X','X','Y','X','X','XY'), path):
+            fields = line.split()
+            if (fields[0] != 'G1' or ''.join(v[0] for v in fields[1:]) != axes+'F'
+                    or not re.fullmatch(r'F[1-9][0-9]*', fields[-1])):
+                return False
+            for field in fields[1:-1]:
+                idx = 'XY'.index(field[0])
+                value = float(field[1:])
+                if not lo[idx] <= value <= hi[idx]:
+                    return False
+                if not idx:
+                    xs.append(value)
+        return (x < xs[0] < xs[1] < xs[2] < xs[3] and xs[3] > xs[4] > xs[5] > xs[6])
+
+    def _manual_park_snapshot(self, slot, inside):
+        now = self.reactor.monotonic()
+        obj = self.printer.lookup_object
+        def status(key):
+            return obj(key).get_status(now)
+        prep, tool = status('gcode_macro PREPARE_STATE'), status('gcode_macro TOOL_STATE')
+        if (self.printer.is_shutdown() or self.requested or self.cleaning or self.critical
+                or self.homing_active or self.mesh_active or self.exit_veto or self.dock_abort
+                or self.sd.current_file is not None or self.sd.is_active()
+                or status('pause_resume')['is_paused'] or status('extruder')['target']
+                or status('print_stats')['state'] not in ('standby','complete','cancelled')
+                or status('idle_timeout')['state'] not in ('Ready','Idle')
+                or prep['busy'] != int(inside) or prep['error'] or prep['motor_released']
+                or prep['prime_tool'] != slot or tool['active_tool'] != slot or tool['changing']
+                or tool['is_parked'] or tool['idle_paused']):
+            return None
+        sensor = status('filament_switch_sensor toolhead_sensor')
+        if sensor['filament_detected'] is not True or sensor.get('diagnostic_only'):
+            return None
+        if obj('lugo_motion').auxiliary:
+            hold = self.toolhead_adapter.drop_hold
+            if (sensor['state'] != 'connected' or sensor['sensor_connected'] is not True
+                    or status('heater_generic Toolhead')['target'] or hold.locked()
+                    or self.dock_recovery.record is not None or self.dock_recovery.recovering):
+                return None
+        end, estimated, empty = obj('toolhead').check_busy(now)
+        if not empty or not end <= estimated or not all(map(math.isfinite,(end,estimated))):
+            return None
+        head, move = status('toolhead'), status('gcode_move')
+        pos, logical, code, origin, lo, hi = [tuple(v[:3]) for v in (
+            head['position'], move['position'], move['gcode_position'], move['homing_origin'],
+            head['axis_minimum'], head['axis_maximum'])]
+        if (not set('xyz').issubset(head['homed_axes']) or not self.prime_pose
+                or self.prime_pose[0] != slot or not self.prime_pose[1]
+                or self.prime_pose[1][6:] != origin or origin != (0,0,0)
+                or logical != code or pos[:2] != logical[:2]
+                or (inside and (not move['absolute_coordinates']
+                                or not math.isclose(move['speed_factor'], .8)))
+                or not all(map(math.isfinite,pos+logical+lo+hi))
+                or any(p[2] < 20 or any(not lo[i] <= p[i] <= hi[i] for i in range(3))
+                       for p in (pos,logical))
+                or not self._normal_park_path(slot, now, lo, hi, pos[0])):
+            return None
+        return slot, pos, logical, origin, self.prime_pose
+
+    def _verified_park(self, cmd, slot, expected=None):
+        try:
+            current = self._manual_park_snapshot(slot, expected is not None)
+            if current and (expected is None or current == expected):
+                return current
+        except Exception:
+            logging.exception('Manual parking preflight unavailable')
+        raise cmd.error('Dock exit position could not be verified. Check the tool and carriage.')
+
+    def motion_command(self, name, cmd):
+        run = self.motion_handlers[name]
+        if name in ('RESUME', 'BASE_RESUME') and self.exit_veto:
+            raise cmd.error('Dock exit position could not be verified. Check the tool and carriage.')
+        if name == 'BASE_RESUME':
+            return run(cmd)
+        if name == 'G28':
+            self.prime_pose = None
+            try:
+                return run(cmd)
+            except Exception:
+                if self.homing_active and not self.homing_motion and not self.printer.is_shutdown():
+                    # The override may have assigned a provisional Z. Invalidate
+                    # all axes before releasing its software checkpoint.
+                    self.printer.lookup_object('toolhead').get_kinematics().clear_homing_state('xyz')
+                    self.homing_active = False
+                raise
+        if name.startswith('PARK_'):
+            pending = getattr(self, '_manual_park', None)
+            if pending is not None:
+                self._manual_park = None
+                slot = int(name[-1])
+                if pending[0] != slot or cmd.get_int('FROM_PRIME', 0) != 1:
+                    raise cmd.error('Dock exit position could not be verified. Check the tool and carriage.')
+                self._verified_park(cmd, slot, pending)
+                cmd = self.gcode.create_gcode_command(name, name+' FROM_PRIME=0', {'FROM_PRIME':'0'})
+                logging.info('Manual T%d parking via validated normal approach', slot + 1)
+            elif cmd.get_int('FROM_PRIME', 0):
+                self._check_prime(cmd, int(name[-1]))
+            self.prime_pose = None
+            return run(cmd)
+        now = self.reactor.monotonic()
+        def status(key):
+            return self.printer.lookup_object(key).get_status(now)
+        if name == 'PREPARE_RECOVER':
+            if (self.requested or self.cleaning or self.critical or self.homing_active
+                    or self.mesh_active or self.sd.current_file is not None or self.sd.is_active()
+                    or status('pause_resume')['is_paused'] or status('extruder')['target']
+                    or self.exit_veto or status('idle_timeout')['state'] not in ('Ready', 'Idle')):
+                raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
+            aux = self.printer.lookup_object('heater_generic Toolhead', None)
+            if aux and aux.get_status(now)['target']:
+                raise cmd.error('Turn off nozzle and tool heating first.')
+            sensor = status('filament_switch_sensor toolhead_sensor')
+            if cmd.get_int('TOOL', -2) == -1:
+                if not self._empty_sensor(sensor):
+                    raise cmd.error('Empty mount not confirmed. Check the tool and sensor.')
+            elif (sensor.get('filament_detected') is not True
+                  or sensor.get('state', 'connected') != 'connected' or sensor.get('diagnostic_only')):
+                raise cmd.error('Tool state and head sensor disagree. Inspect tool attachment first.')
+            self.prime_pose = None
+            return run(cmd)
+        if name == 'RESUME' and not hasattr(self, 'dock_recovery') and status('pause_resume')['is_paused']:
+            if status('gcode_macro TOOL_STATE')['active_tool'] not in range(4):
+                raise cmd.error('Tool state and head sensor disagree. Inspect tool attachment first.')
+            if not self._empty_sensor(status('filament_switch_sensor toolhead_sensor')):
+                raise cmd.error('Park the service tool before resuming.')
+        head = self.printer.lookup_object('toolhead')
+        before = dict(head.get_status(now))
+        prepare = name == 'PREPARE_ACTION'
+        fallback = None
+        if prepare:
+            if getattr(self, '_manual_park', None) is not None:
+                raise cmd.error('Dock exit position could not be verified. Check the tool and carriage.')
+            action, slot = cmd.get('ACTION', '').upper(), cmd.get_int('TOOL', -1)
+            state = status('gcode_macro PREPARE_STATE')
+            active = status('gcode_macro TOOL_STATE')['active_tool']
+            if (cmd.get_int('CONFIRM_TOOL', 0) == 1 and (active != -1 or action not in ('PARK','PRIME')
+                    or status('filament_switch_sensor toolhead_sensor').get('filament_detected') is not True)):
+                raise cmd.error('Tool state and head sensor disagree. Inspect tool attachment first.')
+            if action in ('PARK','PRIME') and active == -1:
+                if (status('filament_switch_sensor toolhead_sensor')['filament_detected']
+                        and cmd.get_int('CONFIRM_TOOL', 0) != 1):
+                    raise cmd.error('Tool state and head sensor disagree. Inspect tool attachment first.')
+            if (action == 'PARK' and slot in range(4) and state.get('prime_tool') == slot
+                    and not state.get('motor_released')):
+                pose = self._pose()
+                if pose is None or self.prime_pose != (slot, pose):
+                    fallback = self._verified_park(cmd, slot)
+            move = self.printer.lookup_object('gcode_move')
+            key = 'PREPARE_ACTION_STATE'
+            prior = move.saved_states.get(key)
+        try:
+            if fallback:
+                self._manual_park = fallback
+            result = run(cmd)
+            if prepare and action == 'PRIME':
+                state = self.printer.lookup_object('gcode_macro PREPARE_STATE').get_status(self.reactor.monotonic())
+                if not state.get('busy') and state.get('prime_tool') == slot:
+                    self.prime_pose = (slot, self._pose())
+            return result
+        except Exception:
+            if (prepare and not self.printer.is_shutdown() and not self.requested
+                    and move.saved_states.get(key) is not prior and key in move.saved_states):
+                # Only restore this invocation's modes. No travel or automatic unlock.
+                if list(move.homing_position) != list(move.saved_states[key]['homing_position']):
+                    # An intervening home/probe may legitimately reset an offset.
+                    state = move.saved_states[key]
+                    move.absolute_coord = state['absolute_coord']
+                    move.allow_absolute_extrude = state['allow_absolute_extrude']
+                    move.speed_factor, move.speed = state['speed_factor'], state['speed']
+                    move.cmd_M221(self.gcode.create_gcode_command(
+                        'M221', '', {'S': str(100 * state['extrude_factor'])}))
+                    raise
+                move.cmd_RESTORE_GCODE_STATE(self.gcode.create_gcode_command(
+                    'RESTORE_GCODE_STATE', '', {'NAME': key, 'MOVE': '0'}))
+            raise
+        finally:
+            if fallback:
+                self._manual_park = None
+            if not self.printer.is_shutdown() and hasattr(head, 'set_max_velocities'):
+                current = head.get_status(self.reactor.monotonic())
+                accel = before['max_accel'] if current['max_accel'] == 10000 else None
+                cruise = before.get('minimum_cruise_ratio') if current.get('minimum_cruise_ratio') == 0 else None
+                if accel is not None or cruise is not None:
+                    head.set_max_velocities(None, accel, None, cruise)
 
     def home_probe(self, cmd):
         if not self.homing_active:
@@ -189,6 +428,14 @@ class FastCancel:
 
     def exit_trace(self, cmd):
         # Called only after heater cut and BASE_PAUSE. Never authorize travel.
+        if (not hasattr(self, 'dock_recovery') and getattr(self, 'sd', None) is not None
+                and self.sd.current_file is not None
+                and self.printer.lookup_object('pause_resume').is_paused):
+            self.exit_veto = True
+            self.sd.must_pause_work = True
+            self.dock_abort = True
+            self.message = 'Dock exit position could not be verified. Check the tool and carriage.'
+            self.gcode.respond_info(self.message)
         try:
             slot = cmd.get_int('TOOL', minval=0, maxval=3)
             logging.warning('Dock exit veto T%d sensor=0 expected=(%s,%s) commanded=(%s,%s) '
@@ -512,6 +759,9 @@ class FastCancel:
                     self.message = 'Print cancelled without parking. Inspect tool and rack.'
                     self.gcode.respond_info(self.message)
                     return
+                if getattr(self, 'exit_veto', False):
+                    self.message = 'Dock exit position could not be verified. Check the tool and carriage.'
+                    return
                 status = toolhead.get_status(self.reactor.monotonic())
                 if getattr(self, 'homing_active', False):
                     # homing_override sets a provisional Z=0 before probing;
@@ -580,11 +830,19 @@ class FastCancel:
                 temperatures = self.printer.lookup_object('lugo_tool_temperature', None)
                 if temperatures:
                     temperatures.reset()
+                    if hasattr(temperatures, '_factor') and not self.printer.is_shutdown():
+                        try:
+                            temperatures._factor(100)
+                        except Exception:
+                            logging.exception('Flow restore after cancel')
                 # Finalize cancellation before SAVE_CONFIG can restart Klipper.
                 try:
                     self.printer.lookup_object('pause_resume').cmd_CANCEL_PRINT(
                         self.gcode.create_gcode_command('CANCEL_PRINT', '', {}))
                     self.sd.do_cancel()
+                    if getattr(self, 'exit_veto', False) and self.sd.current_file is None:
+                        self.exit_veto = False
+                        self.prime_pose = None
                     if getattr(held,'locked',lambda:False)() is True:
                         held.cancel_done()
                     if cleanup_complete and verified_return:
@@ -605,7 +863,7 @@ class FastCancel:
 
     def get_status(self, eventtime):
         hold = getattr(getattr(self, 'toolhead_adapter', None), 'drop_hold', None)
-        inspection = ''
+        inspection = 'blocked' if getattr(self, 'exit_veto', False) else ''
         if hold is not None and hold.locked() is True:
             record = getattr(getattr(self, 'dock_recovery', None), 'record', None)
             if hold.phase in ('stopping', 'observing'):

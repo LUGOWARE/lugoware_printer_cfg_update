@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "تعذّر تجهيز الأداة الأولى. تحقّق من ملف الطباعة وإعدادات الأدوات.",
   "Cannot determine first printable tool within scan limit": "تعذّر تجهيز الأداة الأولى. تحقّق من ملف الطباعة وإعدادات الأدوات.",
   "Unknown exclusion action": "طلب استبعاد العنصر غير صالح.",
-  "Cancelling": "جارٍ الإلغاء"
+  "Cancelling": "جارٍ الإلغاء",
+  "Flow change unavailable. Check the print and tool state.": "تعذر تغيير التدفق. تحقق من الطباعة والأداة.",
+  "Wait for resume to finish before changing temperature.": "انتظر استئناف الطباعة قبل تغيير الحرارة.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "تعذر تأكيد موضع الخروج. افحص الأداة والعربة.",
+  "Park the service tool before resuming.": "أعد الأداة إلى مكانها قبل الاستئناف.",
+  "Tool reset blocked. Wait for the printer to stop.": "إعادة الضبط محظورة. انتظر توقف الطابعة.",
+  "Turn off nozzle and tool heating first.": "أوقف تسخين الفوهة والأداة أولاً.",
+  "Empty mount not confirmed. Check the tool and sensor.": "لم يتم تأكيد خلو الحامل. افحص الأداة والمستشعر."
 }

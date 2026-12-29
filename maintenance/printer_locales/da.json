@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Det første værktøj kan ikke klargøres. Kontrollér printfilen og værktøjsindstillingerne.",
   "Cannot determine first printable tool within scan limit": "Det første værktøj kan ikke klargøres. Kontrollér printfilen og værktøjsindstillingerne.",
   "Unknown exclusion action": "Ugyldig anmodning om udelukkelse af objekt.",
-  "Cancelling": "Annullerer"
+  "Cancelling": "Annullerer",
+  "Flow change unavailable. Check the print and tool state.": "Flow kan ikke ændres. Kontrollér udskrift og værktøj.",
+  "Wait for resume to finish before changing temperature.": "Vent med at ændre temperaturen til efter genoptagelse.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Udgangsposition ukendt. Kontrollér værktøj og vogn.",
+  "Park the service tool before resuming.": "Parkér værktøjet før genoptagelse.",
+  "Tool reset blocked. Wait for the printer to stop.": "Nulstilling blokeret. Vent til printeren er stoppet.",
+  "Turn off nozzle and tool heating first.": "Sluk først for dyse- og værktøjsvarmen.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Tom holder ikke bekræftet. Kontrollér værktøj og sensor."
 }

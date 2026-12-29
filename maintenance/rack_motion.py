@@ -494,6 +494,7 @@ class Motion(LegacyPositions):
             self.migrate_names = False
             content = self.path.read_text(encoding='utf-8-sig') if self.path.exists() else ''
             self.incoming = self.parse(content) if self.path.exists() else self.previous.copy()
+            self.input_text = content
             self.annotated = content == self.serialize_values(self.incoming).decode()
         except (configparser.Error,UnicodeError,KeyError,TypeError,json.JSONDecodeError) as exc:
             raise ValueError(self.error) from exc
@@ -652,8 +653,24 @@ class Motion(LegacyPositions):
             x = self.number(self.values['common','change_tool_01_x'])
             text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_X=)[\d.]+',lambda m:m[1]+x,text)
         self.output = text
-        if not self.path.exists() or self.migrate_names or self.incoming!=self.values or not self.annotated:
+        if not self.path.exists() or self.migrate_names:
             changes[self.path] = self.serialize()
+        elif self.incoming != self.values:
+            # Preserve operator notes, section order, whitespace and units.
+            lines = self.input_text.splitlines(keepends=True)
+            station = None
+            updates = {(t,self.field(k)):self.number(v) for (t,k),v in self.values.items()
+                       if self.incoming[t,k] != v}
+            for i,line in enumerate(lines):
+                header = re.match(r'\s*\[.*\.(common|T[1-4])\]', line)
+                if header:
+                    station = header[1]
+                item = re.match(r'\s*(\w+)\s*[:=]\s*([\d.]+)', line)
+                if item and (station,item[1].lower()) in updates:
+                    lines[i] = line[:item.start(2)] + updates[station,item[1].lower()] + line[item.end(2):]
+            revised = ''.join(lines)
+            self.require(self.parse(revised)==self.values,self.path.name)
+            changes[self.path] = revised.encode()
         snapshot = json.dumps({'applied':self.serialize().decode(),'retry':self.next_retry},sort_keys=True).encode()
         if not self.state.exists() or self.state.read_bytes()!=snapshot:
             changes[self.state] = snapshot
@@ -858,7 +875,12 @@ def load_config(config):
         for section,opt,value in pending:
             live.set(section,opt,value)
         printer.lookup_object('configfile')._build_status_config(config)
-        return ActiveMotion(meta['generation'])
+        motion = ActiveMotion(meta['generation'])
+        # Keep the validated runtime rendering separate from editable live macros.
+        motion.manual_routes = {name: new.get(name, 'gcode') for name in new.sections()
+                                if re.fullmatch(r'gcode_macro (?:PARK_[0-3]|PREPARE_ACTION)', name)}
+        motion.auxiliary = meta['key'].endswith('toolhead')
+        return motion
     except Exception as exc:
         import logging
         logging.exception('LUGO_MOTION')

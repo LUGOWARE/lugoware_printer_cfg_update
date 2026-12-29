@@ -299,12 +299,35 @@ class Panel(ScreenPanel):
             if type(slot) is int and slot in (-1, 0, 1, 2, 3):
                 script += ' EXPECTED_TOOL=%d' % slot
             if socket.send_method('printer.gcode.script', {'script': script},
-                                  self._action_done) is False:
+                                  self._tracked_done()) is False:
                 raise RuntimeError('Reset request not sent')
         except Exception:
             self._action_pending = False
-            self._sent_action = None
+            self._sent_action = self._completion_token = None
             self._notify(_('Failed to send command.'))
+
+    def _manual_tool_confirm(self, action, tool, diameter):
+        if self._confirm_dialog is not None:
+            return
+        socket, generation = self._screen._ws, self._generation
+        key = ('Confirm that T{tool} is mounted before parking it.' if action == 'park'
+               else 'Confirm that T{tool} is mounted before priming it.')
+        label = Gtk.Label(label=_(key).format(tool=tool+1), hexpand=True, vexpand=True)
+        wrap_label(label, 32, lines=-1)
+
+        def answer(dialog, response):
+            if dialog is not self._confirm_dialog:
+                return
+            self._confirm_dialog = None
+            self._gtk.remove_dialog(dialog)
+            if (response == Gtk.ResponseType.YES and self._active and generation == self._generation
+                    and socket is self._screen._ws and socket.connected):
+                self._action_clicked(None, action, tool, diameter, (action, tool))
+
+        self._confirm_dialog = self._gtk.Dialog(
+            _('Check mounted tool'),
+            [{'name': _('Confirm'), 'response': Gtk.ResponseType.YES},
+             {'name': _('Cancel'), 'response': Gtk.ResponseType.NO}], label, answer)
 
     def _confirm_transfer(self, action, tool, diameter, source):
         if self._confirm_dialog is not None:
@@ -325,26 +348,12 @@ class Panel(ScreenPanel):
             self._transfer_response, action, tool, diameter, source)
 
     def _transfer_response(self, dialog, response, action, tool, diameter, source):
-        self._gtk.remove_dialog(dialog)
+        if dialog is not self._confirm_dialog:
+            return
         self._confirm_dialog = None
-        if response != Gtk.ResponseType.YES or not self._active:
-            return
-        self._screen._ws.send_method('printer.objects.query', {'objects': {
-            'webhooks': ['state'], 'print_stats': ['state'], 'idle_timeout': ['state'],
-            'gcode_macro TOOL_STATE': None, 'gcode_macro PREPARE_STATE': None,
-            'filament_switch_sensor toolhead_sensor': None}},
-            self._transfer_checked, action, tool, diameter, source, self._generation)
-
-    def _transfer_checked(self, response, method, params, action, tool, diameter, source, generation):
-        if not self._active or generation != self._generation:
-            return
-        status = response.get('result', {}).get('status', {})
-        if status.get('gcode_macro TOOL_STATE', {}).get('active_tool') != source:
-            self._notify(_('Mounted tool changed. Check again.'))
-            return
-        self._status = status
-        self._status_time = time.monotonic()
-        self._execute_action(None, action, tool, diameter, confirmed_from=source)
+        self._gtk.remove_dialog(dialog)
+        if response == Gtk.ResponseType.YES and self._active and self._socket is self._screen._ws:
+            self._action_clicked(None, action, tool, diameter, source)
 
     def _action_clicked(self, widget, action, tool, diameter, confirmed_from=None):
         # Never decide a motion using the previous periodic sensor sample.
@@ -421,11 +430,27 @@ class Panel(ScreenPanel):
         if not self._printer.get_config_section("gcode_macro PREPARE_ACTION"):
             self._notify(_('Install preparation macros,\nthen restart Klipper.'))
             return
+        manual = (mounted == -1 and action in ('prime', 'park') and
+                  self._status.get('filament_switch_sensor toolhead_sensor', {}).get('filament_detected') is True)
+        if type(confirmed_from) is int and confirmed_from != mounted:
+            self._notify(_('Mounted tool changed. Check again.'))
+            return
+        if isinstance(confirmed_from, tuple) and (not manual or confirmed_from != (action, tool)):
+            self._notify(_('Mounted tool changed. Check again.'))
+            return
+        if manual and confirmed_from != (action, tool):
+            if confirmed_from is not None or type(tool) is not int or tool not in range(4):
+                self._notify(_('Mounted tool changed. Check again.'))
+                return
+            self._manual_tool_confirm(action, tool, diameter)
+            return
         if cross and confirmed_from != mounted:
             self._confirm_transfer(action, tool, diameter, int(mounted))
             return
         command = "EXTRUDE" if action.startswith("extrude") else action.upper()
         script = f"PREPARE_ACTION ACTION={command} TOOL={tool if tool is not None else -1}"
+        if manual:
+            script += ' CONFIRM_TOOL=1'
         if diameter is not None:
             script += f" DIAMETER={diameter}"
         if cross:
@@ -433,9 +458,10 @@ class Panel(ScreenPanel):
         self._action_pending = True
         self._sent_action = (action, tool)
         try:
-            sent = self._screen._ws.send_method("printer.gcode.script", {"script": script}, self._action_done)
+            sent = self._screen._ws.send_method("printer.gcode.script", {"script": script}, self._tracked_done())
             if sent is False:
                 self._action_pending = False
+                self._sent_action = self._completion_token = None
                 self._unknown(_('Check the connection'))
                 self._notify(_('Failed to send command.'))
             elif action in ("dock", "prime", "park"):
@@ -443,8 +469,33 @@ class Panel(ScreenPanel):
                 self._indicate_tool(tool)
         except Exception:
             logging.exception("Preparation command send failed")
+            self._action_pending = False
+            self._sent_action = self._completion_token = None
             self._unknown(_('Check command result'))
             self._notify(_('Result unavailable.\nCheck the printer.'))
+
+    def _tracked_done(self):
+        token = self._completion_token = object()
+        socket = self._screen._ws
+
+        def finish(response=None, method=None, params=None):
+            if self._completion_token is not token:
+                return False
+            self._completion_token = None
+            if response is None or socket is not self._screen._ws or not socket.connected:
+                self._action_pending = False
+                self._sent_action = None
+                self._generation += 1
+                self._pending = False
+                self._unknown(_('Check command result'))
+                if self._active:
+                    self._notify(_('Check command result'))
+                    self._poll()
+                return False
+            return self._action_done(response, method, params)
+
+        GLib.timeout_add_seconds(120, finish)
+        return finish
 
     def _action_done(self, response, method, params):
         completed = self._sent_action
@@ -590,6 +641,9 @@ class Panel(ScreenPanel):
         if not self._active:
             return False
         socket = getattr(self._screen, "_ws", None)
+        if socket is not self._socket or not getattr(socket, 'connected', False):
+            self._completion_token = self._action_query = self._sent_action = None
+            self._action_pending = False
         if socket is not self._socket:
             self._manual_empty_notice({})
             self._socket = socket
@@ -603,7 +657,10 @@ class Panel(ScreenPanel):
         if self._pending:
             if time.monotonic() - self._requested_at > 8:
                 self._unknown(_('Response delayed; status unavailable'))
-            return True
+                self._pending = False
+                self._generation += 1
+            else:
+                return True
 
         # Query rather than replacing KlipperScreen's shared subscription.
         # Macro variables are not subscribed on every KlipperScreen version.

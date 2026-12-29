@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Impossible de préparer le premier outil. Vérifiez le fichier et les réglages des outils.",
   "Cannot determine first printable tool within scan limit": "Impossible de préparer le premier outil. Vérifiez le fichier et les réglages des outils.",
   "Unknown exclusion action": "Demande d’exclusion d’objet non valide.",
-  "Cancelling": "Annulation en cours"
+  "Cancelling": "Annulation en cours",
+  "Flow change unavailable. Check the print and tool state.": "Débit non modifiable. Vérifiez l’impression et l’outil.",
+  "Wait for resume to finish before changing temperature.": "Attendez la reprise avant de modifier la température.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Position de sortie incertaine. Vérifiez l’outil et le chariot.",
+  "Park the service tool before resuming.": "Garez l’outil avant de reprendre.",
+  "Tool reset blocked. Wait for the printer to stop.": "Réinitialisation bloquée. Attendez l’arrêt de l’imprimante.",
+  "Turn off nozzle and tool heating first.": "Coupez d’abord la chauffe de la buse et de l’outil.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Support vide non confirmé. Vérifiez l’outil et le capteur."
 }

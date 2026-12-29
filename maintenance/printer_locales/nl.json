@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Het eerste gereedschap kan niet worden voorbereid. Controleer het printbestand en de gereedschapsinstellingen.",
   "No printable object remains or first tool settings are unavailable": "Het eerste gereedschap kan niet worden voorbereid. Controleer het printbestand en de gereedschapsinstellingen.",
   "First printable object has no name": "Het eerste gereedschap kan niet worden voorbereid. Controleer het printbestand en de gereedschapsinstellingen.",
-  "Invalid first printable tool or temperature": "Het eerste gereedschap kan niet worden voorbereid. Controleer het printbestand en de gereedschapsinstellingen."
+  "Invalid first printable tool or temperature": "Het eerste gereedschap kan niet worden voorbereid. Controleer het printbestand en de gereedschapsinstellingen.",
+  "Flow change unavailable. Check the print and tool state.": "Debiet niet instelbaar. Controleer afdruk en gereedschap.",
+  "Wait for resume to finish before changing temperature.": "Wacht met temperatuurwijzigingen tot na hervatting.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Uitrijpositie onzeker. Controleer gereedschap en wagen.",
+  "Park the service tool before resuming.": "Parkeer het gereedschap vóór hervatten.",
+  "Tool reset blocked. Wait for the printer to stop.": "Reset geblokkeerd. Wacht tot de printer stilstaat.",
+  "Turn off nozzle and tool heating first.": "Schakel eerst de verwarming van nozzle en gereedschap uit.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Lege houder niet bevestigd. Controleer gereedschap en sensor."
 }

@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Nie można przygotować pierwszego narzędzia. Sprawdź plik wydruku i ustawienia narzędzi.",
   "No printable object remains or first tool settings are unavailable": "Nie można przygotować pierwszego narzędzia. Sprawdź plik wydruku i ustawienia narzędzi.",
   "First printable object has no name": "Nie można przygotować pierwszego narzędzia. Sprawdź plik wydruku i ustawienia narzędzi.",
-  "Invalid first printable tool or temperature": "Nie można przygotować pierwszego narzędzia. Sprawdź plik wydruku i ustawienia narzędzi."
+  "Invalid first printable tool or temperature": "Nie można przygotować pierwszego narzędzia. Sprawdź plik wydruku i ustawienia narzędzi.",
+  "Flow change unavailable. Check the print and tool state.": "Nie można zmienić przepływu. Sprawdź wydruk i narzędzie.",
+  "Wait for resume to finish before changing temperature.": "Zmień temperaturę dopiero po wznowieniu.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Nie potwierdzono pozycji wyjazdu. Sprawdź narzędzie i wózek.",
+  "Park the service tool before resuming.": "Zaparkuj narzędzie przed wznowieniem.",
+  "Tool reset blocked. Wait for the printer to stop.": "Reset zablokowany. Poczekaj na zatrzymanie drukarki.",
+  "Turn off nozzle and tool heating first.": "Najpierw wyłącz grzanie dyszy i narzędzia.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Nie potwierdzono pustego uchwytu. Sprawdź narzędzie i czujnik."
 }

@@ -4,7 +4,7 @@ from ks_includes.screen_panel import ScreenPanel
 class Panel(ScreenPanel):
     def __init__(self,screen,title):
         super().__init__(screen,title or _('Fine Tuning'))
-        rows=[(_('Tool temperatures'),'heat-up','tool_temperature'),(_('Z offset'),'z-farther','design3_z_offset'),(_('Print speed'),'speed+','design3_print_speed'),(_('Extrusion'),'extrude','design3_flow'),(_('Fan'),'fan','fan')]
+        rows=[(_('Tool temperatures'),'heat-up','tool_temperature'),(_('Z offset'),'z-farther','design3_z_offset'),(_('Print speed'),'speed+','design3_print_speed'),(_('Tool flow'),'extrude','design3_flow'),(_('Fan'),'fan','fan')]
         self.service=self._gtk.Button('extrude',_('Tool service'),scale=.6)
         self.service.connect('clicked',self.menu_item_clicked,{'panel':'paused_tool_service'})
         self.service.set_no_show_all(True)

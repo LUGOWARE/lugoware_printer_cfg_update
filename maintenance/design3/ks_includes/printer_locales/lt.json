@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Nepavyko paruošti pirmojo įrankio. Patikrinkite spausdinimo failą ir įrankių nustatymus.",
   "No printable object remains or first tool settings are unavailable": "Nepavyko paruošti pirmojo įrankio. Patikrinkite spausdinimo failą ir įrankių nustatymus.",
   "First printable object has no name": "Nepavyko paruošti pirmojo įrankio. Patikrinkite spausdinimo failą ir įrankių nustatymus.",
-  "Invalid first printable tool or temperature": "Nepavyko paruošti pirmojo įrankio. Patikrinkite spausdinimo failą ir įrankių nustatymus."
+  "Invalid first printable tool or temperature": "Nepavyko paruošti pirmojo įrankio. Patikrinkite spausdinimo failą ir įrankių nustatymus.",
+  "Flow change unavailable. Check the print and tool state.": "Srauto keisti negalima. Patikrinkite spausdinimą ir įrankį.",
+  "Wait for resume to finish before changing temperature.": "Keiskite temperatūrą tik atnaujinę spausdinimą.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Išėjimo padėtis nepatvirtinta. Patikrinkite įrankį ir vežimėlį.",
+  "Park the service tool before resuming.": "Prieš tęsdami pastatykite įrankį į vietą.",
+  "Tool reset blocked. Wait for the printer to stop.": "Atstata užblokuota. Palaukite, kol spausdintuvas sustos.",
+  "Turn off nozzle and tool heating first.": "Pirmiausia išjunkite purkštuko ir įrankio kaitinimą.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Tuščias laikiklis nepatvirtintas. Patikrinkite įrankį ir jutiklį."
 }

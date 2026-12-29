@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "첫 툴을 준비할 수 없습니다. 출력 파일과 툴 설정을 확인해 주세요.",
   "No printable object remains or first tool settings are unavailable": "첫 툴을 준비할 수 없습니다. 출력 파일과 툴 설정을 확인해 주세요.",
   "First printable object has no name": "첫 툴을 준비할 수 없습니다. 출력 파일과 툴 설정을 확인해 주세요.",
-  "Invalid first printable tool or temperature": "첫 툴을 준비할 수 없습니다. 출력 파일과 툴 설정을 확인해 주세요."
+  "Invalid first printable tool or temperature": "첫 툴을 준비할 수 없습니다. 출력 파일과 툴 설정을 확인해 주세요.",
+  "Flow change unavailable. Check the print and tool state.": "압출량을 변경할 수 없습니다. 출력과 툴 상태를 확인하세요.",
+  "Wait for resume to finish before changing temperature.": "출력 재개가 끝나면 온도를 변경하세요.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "도킹 이탈 위치를 확인할 수 없습니다. 툴과 캐리지를 확인하세요.",
+  "Park the service tool before resuming.": "재개 전에 장착된 툴을 거치하세요.",
+  "Tool reset blocked. Wait for the printer to stop.": "툴 초기화가 차단되었습니다. 프린터가 멈출 때까지 기다리세요.",
+  "Turn off nozzle and tool heating first.": "먼저 노즐과 툴 가열을 끄세요.",
+  "Empty mount not confirmed. Check the tool and sensor.": "마운트가 비어 있는지 확인되지 않았습니다. 툴과 센서를 확인하세요."
 }

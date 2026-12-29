@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "آماده‌سازی ابزار اول ممکن نیست. فایل چاپ و تنظیمات ابزارها را بررسی کنید.",
   "Cannot determine first printable tool within scan limit": "آماده‌سازی ابزار اول ممکن نیست. فایل چاپ و تنظیمات ابزارها را بررسی کنید.",
   "Unknown exclusion action": "درخواست حذف شیء نامعتبر است.",
-  "Cancelling": "در حال لغو"
+  "Cancelling": "در حال لغو",
+  "Flow change unavailable. Check the print and tool state.": "تغییر جریان ممکن نیست. چاپ و ابزار را بررسی کنید.",
+  "Wait for resume to finish before changing temperature.": "پس از ادامه چاپ دما را تغییر دهید.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "موقعیت خروج تأیید نشد. ابزار و کالسکه را بررسی کنید.",
+  "Park the service tool before resuming.": "پیش از ادامه ابزار را پارک کنید.",
+  "Tool reset blocked. Wait for the printer to stop.": "بازنشانی مسدود است. منتظر توقف چاپگر بمانید.",
+  "Turn off nozzle and tool heating first.": "ابتدا گرمایش نازل و ابزار را خاموش کنید.",
+  "Empty mount not confirmed. Check the tool and sensor.": "خالی بودن پایه تأیید نشد. ابزار و حسگر را بررسی کنید."
 }

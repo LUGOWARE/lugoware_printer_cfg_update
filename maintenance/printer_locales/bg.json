@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Първият инструмент не може да бъде подготвен. Проверете файла за печат и настройките на инструментите.",
   "Cannot determine first printable tool within scan limit": "Първият инструмент не може да бъде подготвен. Проверете файла за печат и настройките на инструментите.",
   "Unknown exclusion action": "Невалидна заявка за изключване на обект.",
-  "Cancelling": "Отменяне"
+  "Cancelling": "Отменяне",
+  "Flow change unavailable. Check the print and tool state.": "Дебитът не може да се промени. Проверете печата и инструмента.",
+  "Wait for resume to finish before changing temperature.": "Променете температурата след подновяване.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Изходната позиция не е потвърдена. Проверете инструмента и каретката.",
+  "Park the service tool before resuming.": "Паркирайте инструмента преди подновяване.",
+  "Tool reset blocked. Wait for the printer to stop.": "Нулирането е блокирано. Изчакайте принтерът да спре.",
+  "Turn off nozzle and tool heating first.": "Първо изключете нагряването на дюзата и инструмента.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Празен държач не е потвърден. Проверете инструмента и сензора."
 }

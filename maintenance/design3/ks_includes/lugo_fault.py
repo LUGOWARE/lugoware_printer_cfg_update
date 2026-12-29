@@ -249,11 +249,14 @@ def build(panel, model):
             center = put(hero, box(gap=12), True)
             center.set_valign(Gtk.Align.CENTER)
             if values:
-                loader = GdkPixbuf.PixbufLoader.new_with_type('svg')
-                loader.set_size(68, 64)
-                loader.write((MARK if title == w[2] else RISE).encode())
-                loader.close()
-                put(center, Gtk.Image.new_from_pixbuf(loader.get_pixbuf()))
+                try:
+                    loader = GdkPixbuf.PixbufLoader.new_with_type('svg')
+                    loader.set_size(68, 64)
+                    loader.write((MARK if title == w[2] else RISE).encode())
+                    loader.close()
+                    put(center, Gtk.Image.new_from_pixbuf(loader.get_pixbuf()))
+                except Exception:
+                    pass  # Missing SVG support must not hide the error text.
             put(center, label(title, 24, .5, bold=True))
             put(center, label(summary, 17, .5))
             if values:
@@ -291,9 +294,11 @@ def build(panel, model):
 
 def refresh(panel, text, firmware_error):
     current = panel.stack.get_child_by_name('fault')
+    if not firmware_error:
+        panel._fault_key = None
     key = (text, panel.lang)
     if current is not None:
-        if firmware_error and panel._fault_key == key:
+        if firmware_error and getattr(panel, '_fault_key', None) == key:
             panel.stack.set_visible_child(current)
             return
         panel.stack.set_visible_child_name('main')

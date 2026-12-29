@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Esimest tööriista ei saa ette valmistada. Kontrolli prindifaili ja tööriistade seadeid.",
   "Cannot determine first printable tool within scan limit": "Esimest tööriista ei saa ette valmistada. Kontrolli prindifaili ja tööriistade seadeid.",
   "Unknown exclusion action": "Vigane objekti väljajätmise taotlus.",
-  "Cancelling": "Tühistamine"
+  "Cancelling": "Tühistamine",
+  "Flow change unavailable. Check the print and tool state.": "Voolu ei saa muuta. Kontrollige printimist ja tööriista.",
+  "Wait for resume to finish before changing temperature.": "Muutke temperatuuri pärast printimise jätkumist.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Väljumisasend kinnitamata. Kontrollige tööriista ja kelku.",
+  "Park the service tool before resuming.": "Parkige tööriist enne jätkamist.",
+  "Tool reset blocked. Wait for the printer to stop.": "Lähtestamine blokeeritud. Oodake printeri peatumist.",
+  "Turn off nozzle and tool heating first.": "Lülitage esmalt düüsi ja tööriista küte välja.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Tühi hoidik kinnitamata. Kontrollige tööriista ja andurit."
 }

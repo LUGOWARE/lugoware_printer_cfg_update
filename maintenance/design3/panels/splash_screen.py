@@ -221,7 +221,7 @@ class Panel(ScreenPanel):
     def update_text(self, text):
         if self.labels["text"].get_text() != str(text):
             self.close_guide()
-        self.labels["text"].set_label(f"{text}")
+        self.labels["text"].set_text(str(text))
         self.show_restart_buttons()
 
     def clear_action_bar(self):
@@ -303,6 +303,7 @@ class Panel(ScreenPanel):
         self.labels["actions"].add(self.labels["power"])
 
     def activate(self):
+        self.show_restart_buttons()
         self.check_power_status()
 
     def check_power_status(self):

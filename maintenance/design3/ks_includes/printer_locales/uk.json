@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "Не вдалося підготувати перший інструмент. Перевірте файл друку та налаштування інструментів.",
   "No printable object remains or first tool settings are unavailable": "Не вдалося підготувати перший інструмент. Перевірте файл друку та налаштування інструментів.",
   "First printable object has no name": "Не вдалося підготувати перший інструмент. Перевірте файл друку та налаштування інструментів.",
-  "Invalid first printable tool or temperature": "Не вдалося підготувати перший інструмент. Перевірте файл друку та налаштування інструментів."
+  "Invalid first printable tool or temperature": "Не вдалося підготувати перший інструмент. Перевірте файл друку та налаштування інструментів.",
+  "Flow change unavailable. Check the print and tool state.": "Потік змінити неможливо. Перевірте друк та інструмент.",
+  "Wait for resume to finish before changing temperature.": "Змінюйте температуру після відновлення друку.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Позицію виходу не підтверджено. Перевірте інструмент і каретку.",
+  "Park the service tool before resuming.": "Перед продовженням припаркуйте інструмент.",
+  "Tool reset blocked. Wait for the printer to stop.": "Скидання заблоковано. Дочекайтеся зупинки принтера.",
+  "Turn off nozzle and tool heating first.": "Спершу вимкніть нагрів сопла та інструмента.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Порожнє кріплення не підтверджено. Перевірте інструмент і датчик."
 }

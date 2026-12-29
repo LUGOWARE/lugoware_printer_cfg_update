@@ -103,7 +103,8 @@ class XY:
         marker = self.pending_start if args[0]=='start' else None
         p = await asyncio.create_subprocess_exec(
             '/usr/bin/python3',str(self.root/'xy151.py'),*args,
-            env=dict(os.environ, LUGO_WEB_START=marker or '', FLEX_XY_EPOCH=self.launch_epoch if marker else ''),
+            env=dict(os.environ, LUGO_WEB_START=marker or '', FLEX_XY_EPOCH=self.launch_epoch if marker else '',
+                     LUGO_XY_LAUNCH_BEFORE=str(time.monotonic()+14) if marker else ''),
             cwd=str(self.root), stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
         try:
@@ -117,8 +118,14 @@ class XY:
                     raise ValueError()
             return result
         except (ValueError,asyncio.TimeoutError):
-            # Never retry or signal the worker on an uncertain response.
+            # Status has no worker. Do not leave a hung query holding run.lock.
+            # Never retry or kill start/stop: the worker may already own motion.
             if p.returncode is None:
+                if args[0]=='status':
+                    try:
+                        p.kill()
+                    except ProcessLookupError:
+                        pass
                 asyncio.create_task(p.communicate())
             raise self.server.error('응답 미확인 · 재시도 전에 본체 상태를 확인하세요.',503)
 
@@ -131,7 +138,8 @@ class XY:
         if not match:
             raise self.server.error('M5P 모델 정보 확인 필요',409)
         model, auxiliary = match[1], match[2]=='True'
-        query = {'webhooks':['state'],'print_stats':['state'],'virtual_sdcard':['is_active'],
+        query = {'webhooks':['state'],'print_stats':['state'],'virtual_sdcard':['is_active','file_path'],
+                 'idle_timeout':['state'],'motion_report':['live_velocity','live_extruder_velocity'],
                  'pause_resume':['is_paused'],TOOL:['changing','active_tool'],SENSOR:['filament_detected'],
                  'extruder':['target','temperature'],'heater_bed':['target','temperature'],
                  'flex_xy_guard':['state'],**{m:['run_current','hold_current'] for m in motors}}
@@ -141,7 +149,12 @@ class XY:
         d = await self.server.lookup_component('klippy_apis').query_objects(query)
         guard = d.get('flex_xy_guard',{}).get('state')
         idle = (d.get('webhooks',{}).get('state')=='ready'
-                and d.get('print_stats',{}).get('state')=='standby'
+                and (d.get('print_stats',{}).get('state')=='standby'
+                     or (d.get('print_stats',{}).get('state') in ('complete','cancelled')
+                         and d.get('virtual_sdcard',{}).get('file_path',True) is None
+                         and d.get('idle_timeout',{}).get('state') in ('Ready','Idle')
+                         and d.get('motion_report',{}).get('live_velocity')==0
+                         and d.get('motion_report',{}).get('live_extruder_velocity')==0))
                 and d.get('virtual_sdcard',{}).get('is_active') is False
                 and d.get('pause_resume',{}).get('is_paused') is False
                 and d.get(TOOL,{}).get('changing')==0)

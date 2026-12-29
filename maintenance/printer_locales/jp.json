@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "最初のツールを準備できません。印刷ファイルとツール設定を確認してください。",
   "Cannot determine first printable tool within scan limit": "最初のツールを準備できません。印刷ファイルとツール設定を確認してください。",
   "Unknown exclusion action": "オブジェクト除外の要求が無効です。",
-  "Cancelling": "キャンセル中"
+  "Cancelling": "キャンセル中",
+  "Flow change unavailable. Check the print and tool state.": "押出量を変更できません。印刷とツールの状態を確認してください。",
+  "Wait for resume to finish before changing temperature.": "印刷の再開後に温度を変更してください。",
+  "Dock exit position could not be verified. Check the tool and carriage.": "ドック退出位置を確認できません。ツールとキャリッジを確認してください。",
+  "Park the service tool before resuming.": "再開前にツールを格納してください。",
+  "Tool reset blocked. Wait for the printer to stop.": "ツールを初期化できません。プリンターが停止するまでお待ちください。",
+  "Turn off nozzle and tool heating first.": "先にノズルとツールの加熱を停止してください。",
+  "Empty mount not confirmed. Check the tool and sensor.": "マウントが空か確認できません。ツールとセンサーを確認してください。"
 }

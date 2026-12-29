@@ -10,15 +10,18 @@ TOOL='gcode_macro TOOL_STATE'
 AUX='heater_generic Toolhead'
 
 def snapshot(w):
-    objects=['webhooks=state','print_stats=state','idle_timeout=state','motion_report=live_velocity',
-             'virtual_sdcard=is_active','pause_resume=is_paused','flex_xy_guard=state',
+    objects=['webhooks=state','print_stats=state','idle_timeout=state','motion_report=live_velocity,live_extruder_velocity',
+             'virtual_sdcard=is_active,file_path','pause_resume=is_paused','flex_xy_guard=state',
              'toolhead=position,homed_axes,max_accel','heaters=available_heaters','heater_bed','extruder',SENSOR,TOOL]
     if w:objects.append(AUX)
     with urlopen('http://127.0.0.1:7125/printer/objects/query?'+'&'.join(objects).replace(' ','%20'),timeout=1) as r:
         return json.load(r)['result']['status']
 
 def check(s,w,confirmed_empty=False):
-    if (s['webhooks']['state']!='ready' or s['print_stats']['state'] not in ('standby','complete')
+    if (s['webhooks']['state']!='ready' or s['print_stats']['state'] not in ('standby','complete','cancelled')
+        or (s['print_stats']['state']!='standby' and
+            (s['virtual_sdcard'].get('file_path',True) is not None
+             or s['motion_report'].get('live_extruder_velocity')!=0))
         or s['idle_timeout']['state']!='Idle' and s['idle_timeout']['state']!='Ready'
         or s['motion_report']['live_velocity']!=0 or s['virtual_sdcard']['is_active']
         or s['pause_resume']['is_paused'] or s[TOOL]['changing'] or s['flex_xy_guard']['state']!='locked'):

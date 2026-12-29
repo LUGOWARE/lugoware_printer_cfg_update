@@ -72,6 +72,12 @@ def setsg(a,v):
  gc('SET_TMC_FIELD STEPPER=stepper_%s FIELD=sgt VALUE=%d'%(a.lower(),v))
  if cool(a)!=v<<16: raise RuntimeError('cache mismatch')
 tool='gcode_macro TOOL_STATE'
+def calibration_job(st):
+ job=st['print_stats']['state']
+ return (job=='standby' or (job in ('complete','cancelled')
+         and st['virtual_sdcard'].get('file_path',True) is None
+         and st['virtual_sdcard']['is_active'] is False and st['pause_resume']['is_paused'] is False))
+
 def tool_snapshot(*names, expected_link=None, wait=True):
  from xy_unit import AUXILIARY
  if not AUXILIARY:
@@ -102,7 +108,7 @@ def tool_snapshot(*names, expected_link=None, wait=True):
   if state!='checking' or mirror!='checking':
    raise ValueError('툴 센서 오류 또는 상태 불일치 · '+str(state)+' / '+str(mirror))
   if not wait or query_pump is not None:raise ValueError('측정 중 툴 센서 불안정')
-  if (st['webhooks']['state']!='ready' or st['print_stats']['state']!='standby'
+  if (st['webhooks']['state']!='ready' or not calibration_job(st)
       or st['pause_resume']['is_paused'] or st['virtual_sdcard']['is_active']
       or st[tool]['changing'] or aux.get('power')!=0 or aux.get('reconnect_pending') is not False
       or any(st[h].get('target')!=0 for h in heaters)
@@ -115,7 +121,7 @@ def state(attached,slot,service=False,expected_accel=16000,xy_recovery=False):
  st=tool_snapshot('webhooks','toolhead','gcode_move','print_stats','pause_resume','virtual_sdcard',sensor,tool,*heaters,
                   expected_link=attached,wait=service or not attached)
  t=st['toolhead']; g=st['gcode_move']; x,y,z,_=t['position']
- if not (st['webhooks']['state']=='ready' and st['print_stats']['state']=='standby'
+ if not (st['webhooks']['state']=='ready' and calibration_job(st)
    and not st['pause_resume']['is_paused'] and not st['virtual_sdcard']['is_active']
    and st[sensor]['filament_detected'] is attached and t['homed_axes']=='xyz'
    and st[tool]['active_tool']==slot and not st[tool]['changing']

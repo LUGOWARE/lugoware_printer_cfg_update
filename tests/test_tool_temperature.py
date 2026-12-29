@@ -37,7 +37,7 @@ class Tests(unittest.TestCase):
         heater = SimpleNamespace(min_temp=0, max_temp=300)
         self.objects = {'extruder': SimpleNamespace(get_heater=lambda: heater),
                         'heaters': SimpleNamespace(set_temperature=lambda h, t, w: self.calls.append(('heater', t)))}
-        self.obj.printer = SimpleNamespace(lookup_object=lambda n, default=None: self.objects.get(n, default),
+        self.obj.printer = SimpleNamespace(is_shutdown=lambda: False, lookup_object=lambda n, default=None: self.objects.get(n, default),
                                           get_reactor=lambda: SimpleNamespace(pause=lambda t: None, monotonic=lambda: 0))
         self.obj.original = {n: lambda cmd: self.calls.append((cmd.name, dict(cmd.params)))
                              for n in ('M104', 'M109', 'CHANGE_TOOL', 'END_PRINT', 'CANCEL_PRINT')}

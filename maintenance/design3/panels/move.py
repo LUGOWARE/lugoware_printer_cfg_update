@@ -17,6 +17,7 @@ class Panel(ScreenPanel):
     def show_position_keypad(self, widget, axis):
         logging.info('Opening position keypad: %s', axis)
         from ks_includes.widgets.keypad import Keypad
+        self._position_session = object()
         self.numpad_target = axis
         if not hasattr(self, '_position_keypad'):
             self._position_keypad = Keypad(self._screen, self.submit_position, self.hide_numpad,
@@ -46,9 +47,24 @@ class Panel(ScreenPanel):
         self.content.add(self._position_box);self.content.show_all()
 
     def hide_numpad(self, widget=None):
+        if self.numpad_target is None:
+            return
+        self._position_session = None
         self.numpad_target = None
-        for child in self.content.get_children():self.content.remove(child)
-        self.content.add(self.labels['move_menu']);self.content.show_all()
+        self._position_keypad.clear()
+        self.content.remove(self._position_box)
+        self.content.add(self.labels['move_menu'])
+        self.content.show_all()
+
+    def back(self):
+        if self.numpad_target is None:
+            return super().back()
+        self.hide_numpad()
+        return True
+
+    def deactivate(self):
+        # The screen caches this panel, including its visible child.
+        self.hide_numpad()
 
     def submit_position(self, value):
         # Reuse the original homing check, configured speed and absolute-move command.
@@ -58,6 +74,8 @@ class Panel(ScreenPanel):
     def __init__(self, screen, title):
         title = title or _("Move")
         super().__init__(screen, title)
+        self.numpad_target = None
+        self._position_session = None
 
         if self.ks_printer_cfg is not None:
             dis = self.ks_printer_cfg.get("move_distances", "")
@@ -307,6 +325,12 @@ class Panel(ScreenPanel):
         self.distance = distance
 
     def move(self, widget, axis, direction):
+        from ks_includes.lugo_layout import identified_motion
+        distance = self.distance
+        identified_motion(self._screen, widget, lambda: self.distance == distance and
+                          self._move_checked(widget, axis, direction))
+
+    def _move_checked(self, widget, axis, direction):
         axis = axis.lower()
         if self._config.get_config()["main"].getboolean(f"invert_{axis}", False) and axis != "z":
             direction = "-" if direction == "+" else "+"
@@ -326,7 +350,9 @@ class Panel(ScreenPanel):
 
     def home(self, widget):
         if "delta" in self._printer.get_config_section("printer")["kinematics"]:
-            self._screen._send_action(widget, "printer.gcode.script", {"script": "G28"})
+            from ks_includes.lugo_layout import identified_motion
+            identified_motion(self._screen, widget, lambda: self._screen._send_action(
+                widget, "printer.gcode.script", {"script": "G28"}))
             return
         name = "homing"
         disname = self._screen._config.get_menu_name("move", name)

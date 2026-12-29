@@ -95,3 +95,43 @@ def single_line(label):
     label.set_lines(1)
     label.set_ellipsize(Pango.EllipsizeMode.END)
     _connect_fit(label)
+
+
+def identified_motion(screen, widget, run):
+    # Query at tap time. Some screens do not subscribe to TOOL_STATE.
+    from gi.repository import GLib
+    if getattr(screen, '_mount_query', None):
+        return
+    token = screen._mount_query = object()
+    socket = screen._ws
+
+    def checked(reply=None, *args):
+        if screen._mount_query is not token:
+            return False
+        screen._mount_query = None
+        if not widget.get_mapped():
+            return False
+        try:
+            status = reply['result']['status']
+            tool = status['gcode_macro TOOL_STATE']
+            n = tool['active_tool']
+            sensor = status['filament_switch_sensor toolhead_sensor']['filament_detected']
+            safe = ('error' not in reply and socket is screen._ws and socket.connected
+                    and type(n) in (int, float) and n in (-1, 0, 1, 2, 3)
+                    and tool['changing'] == 0 and sensor is (n != -1))
+        except (KeyError, TypeError):
+            safe = False
+        if safe:
+            run()
+        else:
+            screen.show_popup_message(_('Check mounted tool'))
+        return False
+
+    GLib.timeout_add(1500, checked)
+    try:
+        if not socket or not socket.connected or socket.send_method('printer.objects.query', {'objects': {
+                'gcode_macro TOOL_STATE': ['active_tool', 'changing'],
+                'filament_switch_sensor toolhead_sensor': ['filament_detected']}}, checked) is False:
+            checked()
+    except Exception:
+        checked()

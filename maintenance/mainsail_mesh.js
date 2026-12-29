@@ -42,7 +42,7 @@
   async function verify(vm, ui, socket, filename, before) {
     const path = selectedPath(vm, filename);
     if (!path || path !== ui.path) return 4;
-    for (let tick=0; tick<=490; tick++) {
+    for (let tick=0; tick<=65; tick++) {
       if (vm.$socket !== socket || vm.__lugoMeshUI !== ui || !ui.row.isConnected ||
           !ui.dialog.matches('.v-dialog--active') || selectedPath(vm, filename) !== path) return 4;
       const now = snapshot(vm);
@@ -56,7 +56,7 @@
       if (same && now.state === 'complete' && before.state && before.state !== 'complete') return 7;
       if (fresh && ['reading','finishing'].includes(now.analysis)) {
         ui.note.textContent = ui.words[5];
-        if (tick === 490) return 4;
+        if (tick === 65) return 4;
       } else if (tick >= 40) {
         return 4;
       }
@@ -115,6 +115,7 @@
     vm.startPrint = async function(filename) {
       if (!this.__lugoMeshUI?.row.isConnected) install();
       const ui = this.__lugoMeshUI;
+      if (!ui) return;
       if (!ui.row.isConnected || !ui.dialog.matches('.v-dialog--active')) {
         window.alert(ui.words[4]); return;
       }
@@ -130,6 +131,11 @@
       ui.path = path;
       ui.rawPath = path.replaceAll(String.fromCharCode(92, 34), '"');
       const socket = this.$socket;
+      if (!socket || (socket.instance && socket.instance.readyState !== 1) ||
+          !['request','emitAndWait','emit'].some(k => typeof socket[k] === 'function')) {
+        note.textContent = words[3];
+        return;
+      }
       const script = 'SCREEN_MESH_SELECT ENABLE=' + Number(input.checked) +
         (input.checked ? '' : ' LANG=' + (String(this.$i18n?.locale || 'en').match(/^[a-zA-Z_-]{2,16}$/)?.[0] || 'en')) +
         '\nSDCARD_PRINT_FILE FILENAME="' + path + '"';
@@ -188,6 +194,14 @@
       const lang = locale.slice(0,2);
       const key = lang === 'jp' ? 'ja' : lang;
       const words = [...(notices[key] || notices.en), ...(progress[key] || progress.en)];
+      const retry = {
+        ko: '프린터 상태 확인 후 창을 다시 열어 주세요.',
+        en: 'Check printer status, then reopen this dialog.',
+        es: 'Comprueba la impresora y vuelve a abrir esta ventana.',
+        ja: 'プリンターの状態を確認し、この画面を開き直してください。',
+        zh: '请确认打印机状态后重新打开此窗口。'
+      };
+      for (const n of [3,4,6]) words[n] += ' ' + (retry[key] || retry.en);
       const label = words[0];
       const row = document.createElement('label'); row.dataset.lugoMesh = '1';
       row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 24px;gap:16px;cursor:pointer';

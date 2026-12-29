@@ -128,5 +128,12 @@
   "First printable tool has no matching CHANGE_TOOL settings": "İlk takım hazırlanamadı. Baskı dosyasını ve takım ayarlarını kontrol edin.",
   "No printable object remains or first tool settings are unavailable": "İlk takım hazırlanamadı. Baskı dosyasını ve takım ayarlarını kontrol edin.",
   "First printable object has no name": "İlk takım hazırlanamadı. Baskı dosyasını ve takım ayarlarını kontrol edin.",
-  "Invalid first printable tool or temperature": "İlk takım hazırlanamadı. Baskı dosyasını ve takım ayarlarını kontrol edin."
+  "Invalid first printable tool or temperature": "İlk takım hazırlanamadı. Baskı dosyasını ve takım ayarlarını kontrol edin.",
+  "Flow change unavailable. Check the print and tool state.": "Akış değiştirilemiyor. Baskıyı ve takımı kontrol edin.",
+  "Wait for resume to finish before changing temperature.": "Sıcaklığı baskı sürdükten sonra değiştirin.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "Çıkış konumu doğrulanamadı. Takımı ve arabayı kontrol edin.",
+  "Park the service tool before resuming.": "Devam etmeden önce takımı park edin.",
+  "Tool reset blocked. Wait for the printer to stop.": "Sıfırlama engellendi. Yazıcının durmasını bekleyin.",
+  "Turn off nozzle and tool heating first.": "Önce nozül ve takım ısıtmasını kapatın.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Boş yuva doğrulanamadı. Takımı ve sensörü kontrol edin."
 }

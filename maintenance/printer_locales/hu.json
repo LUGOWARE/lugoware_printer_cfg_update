@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "Az első szerszám nem készíthető elő. Ellenőrizze a nyomtatási fájlt és a szerszámbeállításokat.",
   "Cannot determine first printable tool within scan limit": "Az első szerszám nem készíthető elő. Ellenőrizze a nyomtatási fájlt és a szerszámbeállításokat.",
   "Unknown exclusion action": "Érvénytelen objektumkizárási kérés.",
-  "Cancelling": "Megszakítás folyamatban"
+  "Cancelling": "Megszakítás folyamatban",
+  "Flow change unavailable. Check the print and tool state.": "Az anyagáram nem módosítható. Ellenőrizze a nyomtatást és a szerszámot.",
+  "Wait for resume to finish before changing temperature.": "A hőmérsékletet folytatás után módosítsa.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "A kilépési helyzet bizonytalan. Ellenőrizze a szerszámot és a kocsit.",
+  "Park the service tool before resuming.": "Folytatás előtt parkolja le a szerszámot.",
+  "Tool reset blocked. Wait for the printer to stop.": "Visszaállítás tiltva. Várja meg a nyomtató leállását.",
+  "Turn off nozzle and tool heating first.": "Előbb kapcsolja ki a fúvóka és a szerszám fűtését.",
+  "Empty mount not confirmed. Check the tool and sensor.": "Az üres tartó nem igazolt. Ellenőrizze a szerszámot és az érzékelőt."
 }

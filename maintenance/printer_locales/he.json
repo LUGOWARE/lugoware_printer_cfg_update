@@ -128,5 +128,12 @@
   "First tool selection requires an active print file": "לא ניתן להכין את הכלי הראשון. יש לבדוק את קובץ ההדפסה ואת הגדרות הכלים.",
   "Cannot determine first printable tool within scan limit": "לא ניתן להכין את הכלי הראשון. יש לבדוק את קובץ ההדפסה ואת הגדרות הכלים.",
   "Unknown exclusion action": "בקשה לא תקינה להחרגת אובייקט.",
-  "Cancelling": "מבטל"
+  "Cancelling": "מבטל",
+  "Flow change unavailable. Check the print and tool state.": "לא ניתן לשנות את הזרימה. בדקו את ההדפסה והכלי.",
+  "Wait for resume to finish before changing temperature.": "המתינו לחידוש ההדפסה לפני שינוי הטמפרטורה.",
+  "Dock exit position could not be verified. Check the tool and carriage.": "מיקום היציאה לא אומת. בדקו את הכלי והעגלה.",
+  "Park the service tool before resuming.": "החזירו את הכלי לתחנה לפני החידוש.",
+  "Tool reset blocked. Wait for the printer to stop.": "האיפוס חסום. המתינו לעצירת המדפסת.",
+  "Turn off nozzle and tool heating first.": "כבו תחילה את חימום הפייה והכלי.",
+  "Empty mount not confirmed. Check the tool and sensor.": "לא אושר שהתושבת ריקה. בדקו את הכלי והחיישן."
 }

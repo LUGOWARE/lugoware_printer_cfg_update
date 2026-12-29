@@ -10,32 +10,48 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.69",
+    "version": "1.3.70",
     "date": "2026/12/29",
     "notes": {
       "ko": [
-        "tool_motion_*.cfg의 좌표와 속도를 동작 순서대로 묶고 구분선을 추가했습니다. 기존 설정값은 유지됩니다. 구형 W 표준형의 좌표는 계속 tool_position.cfg에서 수정하세요."
+        "출력 중 T1~T4 압출량을 각각 화살표로 1%씩 조절하거나 키패드로 입력할 수 있습니다. 새 출력은 100%로 시작합니다.",
+        "수동 프라임 후 위치가 바뀌면 안전 조건을 확인해 일반 파킹으로 전환합니다. 위치나 장착 상태가 불확실하면 이동을 차단합니다.",
+        "이동 키패드 뒤로가기, 출력 시작 및 취소 응답 처리, 도킹 오류 보호와 출력 종료 후 모터 보정 준비 검사를 개선했습니다."
       ],
       "en": [
-        "Coordinates and speeds in tool_motion_*.cfg are grouped in motion order with section headings. Existing values are preserved. For legacy W standard models, continue editing coordinates in tool_position.cfg."
+        "Adjust flow for T1–T4 separately during printing in 1% steps or with the keypad. Each new print starts at 100%.",
+        "If the position changes after manual priming, normal parking requires safety checks. Motion is blocked if position or attachment is uncertain.",
+        "Improved keypad navigation, print start and cancel responses, docking fault protection and motor calibration readiness checks after printing."
       ],
       "ja": [
-        "tool_motion_*.cfg の座標と速度を動作順にまとめ、見出しを追加しました。既存の設定値は保持されます。旧W標準型の座標は引き続き tool_position.cfg で編集してください。"
+        "印刷中にT1～T4の押出量を個別に矢印で1%ずつ調整するか、テンキーで入力できます。新しい印刷は100%で始まります。",
+        "手動プライム後に位置が変わると、安全確認後に通常のパーキングに切り替わります。位置や装着状態が不明な場合は移動を停止します。",
+        "移動用テンキーの戻る操作、印刷開始・キャンセル時の応答、ドッキング異常時の保護、印刷終了後のモーター校正の準備確認を改善しました。"
       ],
       "zh_CN": [
-        "tool_motion_*.cfg 中的坐标和速度现按动作顺序分组，并添加了分隔标题。保留已有设置值。旧款 W 标准型请继续在 tool_position.cfg 中修改坐标。"
+        "打印时可分别调整 T1～T4 的挤出倍率，使用箭头每次调整 1%，也可用键盘输入。每次新打印从 100% 开始。",
+        "手动预挤出后若位置改变，安全检查通过后将切换至常规停放路径。位置或安装状态不明时禁止移动。",
+        "改进了移动键盘的返回操作、打印开始和取消的响应处理、工具对接故障保护及打印结束后电机校准的准备检查。"
       ],
       "zh_TW": [
-        "tool_motion_*.cfg 中的座標和速度已依動作順序分組，並加入分隔標題。保留既有設定值。舊款 W 標準型請繼續在 tool_position.cfg 修改座標。"
+        "列印時可分別調整 T1～T4 的擠出倍率，使用箭頭每次調整 1%，也可用鍵盤輸入。每次新列印從 100% 開始。",
+        "手動預擠出後若位置改變，安全檢查通過後將切換至一般停放路徑。位置或安裝狀態不明時禁止移動。",
+        "改善了移動鍵盤的返回操作、列印開始和取消的回應處理、工具對接故障保護及列印結束後馬達校正的準備檢查。"
       ],
       "es": [
-        "Las coordenadas y velocidades de tool_motion_*.cfg se agrupan por orden de movimiento con encabezados. Se conservan los valores existentes. En el modelo W estándar antiguo, siga editando las coordenadas en tool_position.cfg."
+        "Durante la impresión, ajuste el flujo de T1 a T4 por separado con las flechas en pasos del 1% o con el teclado. Cada impresión comienza al 100%.",
+        "Si cambia la posición tras la purga manual, se comprueba la seguridad antes de usar la ruta normal de estacionamiento. Si hay dudas sobre la posición o el acoplamiento, se bloquea el movimiento.",
+        "Se mejoraron el botón de retroceso del teclado de movimiento, las respuestas al iniciar y cancelar impresiones, la protección ante fallos de acoplamiento y las comprobaciones previas a la calibración del motor tras imprimir."
       ],
       "jp": [
-        "tool_motion_*.cfg の座標と速度を動作順にまとめ、見出しを追加しました。既存の設定値は保持されます。旧W標準型の座標は引き続き tool_position.cfg で編集してください。"
+        "印刷中にT1～T4の押出量を個別に矢印で1%ずつ調整するか、テンキーで入力できます。新しい印刷は100%で始まります。",
+        "手動プライム後に位置が変わると、安全確認後に通常のパーキングに切り替わります。位置や装着状態が不明な場合は移動を停止します。",
+        "移動用テンキーの戻る操作、印刷開始・キャンセル時の応答、ドッキング異常時の保護、印刷終了後のモーター校正の準備確認を改善しました。"
       ],
       "zh": [
-        "tool_motion_*.cfg 中的坐标和速度现按动作顺序分组，并添加了分隔标题。保留已有设置值。旧款 W 标准型请继续在 tool_position.cfg 中修改坐标。"
+        "打印时可分别调整 T1～T4 的挤出倍率，使用箭头每次调整 1%，也可用键盘输入。每次新打印从 100% 开始。",
+        "手动预挤出后若位置改变，安全检查通过后将切换至常规停放路径。位置或安装状态不明时禁止移动。",
+        "改进了移动键盘的返回操作、打印开始和取消的响应处理、工具对接故障保护及打印结束后电机校准的准备检查。"
       ]
     }
   }
