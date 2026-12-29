@@ -164,7 +164,7 @@ class RackTests(unittest.TestCase):
         with self.assertLogs(level='ERROR'), self.assertRaises(ValueError):
             boot()
 
-    def test_inline_roles(self):
+    def test_grouped_roles(self):
         for lang,word in [('ko','프라임'),('en','Prime'),('jp','プライム'),
                           ('zh_CN','预挤出'),('zh_TW','預擠出'),('es','cebado')]:
             (self.cfg/'KlipperScreen.conf').write_text('language: '+lang,encoding='utf8')
@@ -172,7 +172,8 @@ class RackTests(unittest.TestCase):
             raw = plan.serialize().decode()
             self.assertEqual(plan.parse(raw),plan.defaults)
             self.assertIn(word,raw)
-            for line in raw.splitlines():
-                if ' = ' in line:
-                    self.assertIn('  # ',line)
-                    self.assertTrue(line.endswith(('(mm)','(mm/min)')))
+            self.assertEqual(raw.count('  # '), 8)
+            self.assertEqual(raw.count('  3/3'), 4)
+            self.assertLess(raw.index('dock_03_y'),raw.index('dock_contact_x'))
+            self.assertLess(raw.index('dock_58_y'),raw.index('prime_y ='))
+            self.assertLess(raw.index('prime_y ='),raw.index('park_approach_x'))

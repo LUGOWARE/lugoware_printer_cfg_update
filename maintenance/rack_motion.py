@@ -414,15 +414,49 @@ class Motion(LegacyPositions):
         return self.serialize_values(self.values)
 
     def serialize_values(self,values):
-        lang = language(self.home)
-        lines = []
+        col = ('ko','en','ja','zh','zh_tw','es').index(language(self.home))
+        def title(tags):
+            return ' / '.join(_HINTS[tag][col] for tag in tags.split())
+        lines = ['# X, Y (mm)    F, speed (mm/min)']
         for station in ('common','T1','T2','T3','T4'):
-            lines.append('['+self.header+'.'+station+']')
-            keys = [k for t,k in self.defaults if t==station]
-            for k in sorted(keys,key=lambda k:self.field(k)==k):
-                lines.append(self.field(k)+' = '+self.number(values[station,k])+'  # '+hint(k,lang))
-            lines.append('')
-        return '\n'.join(lines).encode()
+            lines.extend(['', '# ' + '=' * 56, '['+self.header+'.'+station+']'])
+            grouped = {}
+            for t,key in self.defaults:
+                if t != station:
+                    continue
+                base, _, axis = key.rpartition('_')
+                if t=='common':
+                    group, n = (0, 'change_tool_01 prepare_action_01'), 0
+                else:
+                    family, idx = base.rsplit('_',1)
+                    n = int(idx)
+                    if family=='dock':
+                        group = next((limit,tags) for limit,tags in (
+                            (2,'dock_01 dock_02'), (6,'align'), (9,'dock_07'),
+                            (17,'round'), (19,'dock_18_speed dock_19'), (27,'seat'),
+                            (37,'round2'), (44,'wipe'), (51,'wipe'), (58,'wipe'),
+                            (62,'prime dock_61'), (65,'dock_63 dock_65')) if n<=limit)
+                    elif family=='park':
+                        group = ((70,'park_01 park_03') if n<=3 else
+                                 (71,'park_04 park_06') if n<=7 else (72,'park_08 park_09'))
+                    elif family.startswith('dock_'):
+                        group = (80,'manual_exit manual_return')
+                    elif family.startswith('prime_calibrate_'):
+                        group = (81,'mounted') if n<3 else (82,'unmounted')
+                    elif family.startswith('park_'):
+                        group = (83,'from_prime') if n<=7 else (84,'manual_park')
+                    else:
+                        group = (90,'other')
+                grouped.setdefault(group,[]).append((n,key))
+            for (limit,tags), fields in sorted(grouped.items()):
+                name = title(tags)
+                if tags=='wipe':
+                    name += '  ' + str((limit-37)//7) + '/3'
+                lines.extend(['', '# --- '+name+' '+'-'*max(3,45-len(name)*2)])
+                for _,k in sorted(fields,key=lambda x:x[0]):
+                    note = '  # '+title(k[:-2]) if k in ('dock_11_y','dock_18_y') else ''
+                    lines.append(self.field(k)+' = '+self.number(values[station,k])+note)
+        return ('\n'.join(lines)+'\n').encode()
 
     def require(self, ok, detail):
         if not ok and '.' in detail:
@@ -653,6 +687,10 @@ class Motion(LegacyPositions):
 # Columns: ko, en, ja, zh, zh_tw, es. Field IDs stay language independent.
 _HINTS = {
     row[0]:row[1:] for row in (s.split('|') for s in """
+round|도킹 정렬 왕복|Dock alignment strokes|取付位置合わせ往復|取头往复对齐|取頭往復對齊|Vaivén de alineación
+round2|밀착 후 재정렬|Realignment after seating|押し込み後の再調整|贴合后再次对齐|貼合後再次對齊|Realineación tras el ajuste
+prime|프라임 위치 진입|Prime approach|プライム位置へ移動|进入预挤出位置|進入預擠出位置|Entrada a la posición de cebado
+other|추가 이동|Additional moves|追加移動|附加移动|附加移動|Movimientos adicionales
 change_tool_01|툴 교환 진입|Tool change approach|ツール交換進入|换头进入|換頭進入|Entrada de cambio
 prepare_action_01|출력 준비 진입|Print preparation approach|印刷準備進入|打印准备进入|列印準備進入|Entrada de preparación
 dock_01|도킹 진입|Dock approach|取付進入|取头进入|取頭進入|Entrada de acoplamiento
