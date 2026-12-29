@@ -261,6 +261,9 @@ def company_snapshot(home, backup):
     paths = {home/MARK, home/'flex_xy151/xy_unit.py'}
     if os.environ.get('LUGOWARE_PROFILE') == 'w_legacy':
         paths.add(home/'printer_data/config/tool_position.cfg')
+    for profile in ('Mstandard','Mtoolhead','Lstandard','Ltoolhead','Wstandard','Wtoolhead','Wlegacy'):
+        paths.add(home/'printer_data/config'/('tool_motion_'+profile+'.cfg'))
+        paths.add(home/'.local/share/lugoware'/('motion_'+profile+'.json'))
     for folder in ('wide', 'compact', 'common', 'extras'):
         dest = home/('klipper/klippy/extras' if folder == 'extras' else 'flex_xy151')
         paths.update(dest/p.name for p in (ASSETS/folder).glob('*.py'))

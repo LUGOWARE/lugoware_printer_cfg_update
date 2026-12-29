@@ -26,6 +26,7 @@ class ConfigRecoveryTests(unittest.TestCase):
         with patch.object(root, 'active_source', return_value=src), patch.object(
                 root, 'write_fixed', side_effect=lambda path,data: copied.update({path:data})):
             root.execute(['refresh-worker'], 'system', {})
+        self.assertEqual(copied[root.RUNTIME/'rack_motion.py'], (src/'rack_motion.py').read_bytes())
         for f in (src/'toolhead_variant').iterdir():
             if f.is_file() and f.suffix in ('.py','.json','.js','.cfg'):
                 self.assertEqual(copied.get(root.RUNTIME/'toolhead_variant'/f.name), f.read_bytes(), f.name)

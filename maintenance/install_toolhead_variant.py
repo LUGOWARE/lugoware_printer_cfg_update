@@ -1389,12 +1389,12 @@ def dock_previous(home, live):
 # Data only. Never include this file in Klipper or execute local macro text.
 def station_error(home):
     messages = {
-        'ko': '도킹·파킹 좌표를 확인하세요',
-        'en': 'Check dock and park coordinates',
-        'zh': '请检查取放工具坐标',
-        'zh_tw': '請檢查取放工具座標',
-        'ja': '着脱位置を確認してください',
-        'es': 'Compruebe las coordenadas de acople y estacionamiento',
+        'ko': '도킹·파킹 좌표와 속도를 확인하세요',
+        'en': 'Check dock and park coordinates and speeds',
+        'zh': '请检查取放工具坐标和速度',
+        'zh_tw': '請檢查取放工具座標和速度',
+        'ja': '着脱位置と速度を確認してください',
+        'es': 'Compruebe las coordenadas y velocidades de acople y estacionamiento',
     }
     try:
         text = (home/'printer_data/config/KlipperScreen.conf').read_text(encoding='utf-8-sig')
@@ -1700,6 +1700,12 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         base = DOCK_BLOCK.sub(lambda m:templates.get(m[1],m[0]),base)
     else:
         base = local.prepare(base)
+    motion = None
+    if key and model in ('M','L','W') and (dock_profile(base) or '[gcode_macro DOCK_TOOL_0]' in base):
+        from rack_motion import Motion
+        motion = Motion(home, assets, key, previous_base, positions)
+        # Rebuild executable recovery paths exclusively from release templates.
+        local.edits = {k:v for k,v in local.edits.items() if not k.startswith('_TOOL_RETRY_')}
     marker = home / '.local/share/lugoware/variant.json'
     previous = json.loads(marker.read_text())['variant'] if marker.exists() else None
     if previous is not None and previous not in VARIANTS:
@@ -1728,7 +1734,9 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             changes[marker] = LEGACY_MARK
         new = plan_paused_tools(home, assets, new, variant, screen_override, changes)
         new = positions.render(manual_feeds(new), changes) if legacy else local.merge(manual_feeds(new))
-        if local.edits or new != base or legacy or stored_profile(home) == 'w_legacy':
+        if motion:
+            new = motion.render(new, changes)
+        if motion or local.edits or new != base or legacy or stored_profile(home) == 'w_legacy':
             changes[base_path] = new.encode()
         changes.update(install_design3.plan(home / 'KlipperScreen'))
         from install_xy import integrate
@@ -1737,6 +1745,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             positions.bind(home, changes)
         else:
             integrate(home, changes, model, False)
+        if motion:
+            motion.bind(changes)
         return changes
     auxiliary = config / 'toolhead_auxiliary.cfg'
     if variant == 'toolhead':
@@ -1801,7 +1811,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     if legacy:
         base = apply_legacy(base, assets)
     base = plan_paused_tools(home, assets, base, variant, screen_override, changes)
-    changes[base_path] = (positions.render(manual_feeds(base), changes) if legacy else local.merge(manual_feeds(base))).encode()
+    result = positions.render(manual_feeds(base), changes) if legacy else local.merge(manual_feeds(base))
+    changes[base_path] = (motion.render(result, changes) if motion else result).encode()
     if variant == 'toolhead':
         for name in TOOLHEAD_MODULES:
             data = (assets / name).read_bytes()
@@ -1835,6 +1846,8 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
         positions.bind(home, changes)
     else:
         integrate(home, changes, model, is_auxiliary(profile))
+    if motion:
+        motion.bind(changes)
     return changes
 
 
@@ -1921,6 +1934,14 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
         legacy_payload(assets)
         live = home/'printer_data/config/printer_base.cfg'
         LegacyPositions(home, dock_previous(home, live.read_text(encoding='utf-8-sig') if live.is_file() else ''), assets)
+    live = home/'printer_data/config/printer_base.cfg'
+    branch = os.environ.get('LUGOWARE_BRANCH','').split('_')[-1]
+    if live.is_file() and branch in ('M','L','W'):
+        from rack_motion import Motion
+        previous_base = dock_previous(home,live.read_text(encoding='utf-8-sig'))
+        legacy = legacy_selected(home,variant,branch)
+        positions = LegacyPositions(home,previous_base,assets) if legacy else None
+        Motion(home,assets,branch+('legacy' if legacy else variant),previous_base,positions)
     install_design3.plan(home / 'KlipperScreen')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     json.loads((assets / 'translations.json').read_text(encoding='utf-8'))

@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.66",
+    "version": "1.3.67",
     "date": "2026/12/29",
     "notes": {
       "ko": [
-        "툴헤드 보조형 T1~T4 도킹 설정에서 사용하지 않는 예열 주석을 제거했습니다. 예열과 도킹 동작은 그대로입니다."
+        "M5P 도킹·파킹·프라임 좌표와 속도를 모델·형식별 tool_motion_*.cfg에서 관리합니다. 변경 후 업데이트를 다시 실행하세요. 구형 W 표준형의 좌표는 tool_position.cfg를 사용합니다."
       ],
       "en": [
-        "Removed obsolete preheat comments from T1–T4 docking macros on auxiliary toolhead models. Heating and docking behavior is unchanged."
+        "Manage M5P dock, park and prime coordinates and speeds in tool_motion_*.cfg for each model and variant. Run the update again after editing. Legacy W standard models keep coordinates in tool_position.cfg."
       ],
       "ja": [
-        "ツールヘッド補助型のT1～T4ドッキング設定から不要な予熱コメントを削除しました。予熱とドッキングの動作に変更はありません。"
+        "M5Pの着脱・プライム位置と速度は機種・タイプ別の tool_motion_*.cfg で管理します。編集後は更新を再実行してください。旧W標準型の座標は tool_position.cfg を使用します。"
       ],
       "zh_CN": [
-        "已删除辅助工具头机型 T1–T4 对接设置中过时的预热注释。预热和对接动作保持不变。"
+        "M5P 按机型和类型在 tool_motion_*.cfg 中管理取放工具和预挤出的坐标与速度。修改后请重新执行更新。旧款 W 标准型的坐标仍使用 tool_position.cfg。"
       ],
       "zh_TW": [
-        "已移除輔助工具頭機型 T1–T4 對接設定中過時的預熱註解。預熱和對接動作維持不變。"
+        "M5P 依機型和類型在 tool_motion_*.cfg 中管理取放工具和預擠出的座標與速度。修改後請重新執行更新。舊款 W 標準型的座標仍使用 tool_position.cfg。"
       ],
       "es": [
-        "Se eliminaron comentarios obsoletos de precalentamiento en el acoplamiento de T1–T4 de los modelos con cabezal auxiliar. El precalentamiento y el acoplamiento no cambian."
+        "Gestione las coordenadas y velocidades de acoplamiento, estacionamiento y cebado de M5P en tool_motion_*.cfg según el modelo y la variante. Repita la actualización tras editarlo. La versión W estándar antigua conserva las coordenadas en tool_position.cfg."
       ],
       "jp": [
-        "ツールヘッド補助型のT1～T4ドッキング設定から不要な予熱コメントを削除しました。予熱とドッキングの動作に変更はありません。"
+        "M5Pの着脱・プライム位置と速度は機種・タイプ別の tool_motion_*.cfg で管理します。編集後は更新を再実行してください。旧W標準型の座標は tool_position.cfg を使用します。"
       ],
       "zh": [
-        "已删除辅助工具头机型 T1–T4 对接设置中过时的预热注释。预热和对接动作保持不变。"
+        "M5P 按机型和类型在 tool_motion_*.cfg 中管理取放工具和预挤出的坐标与速度。修改后请重新执行更新。旧款 W 标准型的坐标仍使用 tool_position.cfg。"
       ]
     }
   }

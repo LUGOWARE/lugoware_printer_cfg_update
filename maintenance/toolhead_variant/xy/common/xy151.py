@@ -29,7 +29,7 @@ def profile_for(tool):
     return PROFILE
 
 def station(tool):
-    if hasattr(route_pins, 'STATIONS') and policy.W and not policy.AUXILIARY:
+    if hasattr(route_pins, 'STATIONS'):
         return route_pins.STATIONS[tool]
     return policy.DOCK, policy.EXIT, policy.PARK
 
@@ -55,6 +55,18 @@ def route(d,tool,*,parking=False):
     def moves(name):
         return re.findall(r'(?m)^\s*G1 ([XY])(\d+(?:\.\d+)?) F\{?(\d+)','\n'.join(line.strip() for line in cfg[name]['gcode'].splitlines()))
     if hasattr(route_pins, 'STATIONS'):
+        x, exits, park_x = station(tool)
+        if (not isinstance(exits,(tuple,list)) or len(exits)!=3
+                or any(type(v) not in (int,float) or not math.isfinite(v)
+                       or not t['axis_minimum'][0]<=v<=t['axis_maximum'][0]
+                       for v in (x,*exits,park_x))
+                or not x>exits[0]>exits[1]>exits[2]):
+            raise ValueError(tool+' 도킹 경로 불일치')
+        limits = getattr(route_pins, 'SERVICE_LIMITS', {}).get(tool, (30000,6000,(2400,700,5000)))
+        if (len(limits)!=3 or len(limits[2])!=3 or
+                any(type(v) is not int or not 100<=v<=cap
+                    for v,cap in zip((*limits[:2],*limits[2]),(30000,6000,2400,700,5000)))):
+            raise ValueError(tool+' 서비스 경로 불일치')
         for name in names:
             for line in cfg[name]['gcode'].splitlines():
                 if line.strip().startswith('G1 '):
@@ -243,7 +255,8 @@ def pickup(d,tool,progress=None):
         d.gc('G90\nCHECK_TOOL_STATE STATE=DETACHED')
         d.state(False,-1)
         permit(d)
-        service_move(d,f'_TOOL_RETRY_DOCK_XY_{tool} SERVICE=1 APPROACH_F=30000')
+        approach, _, exit_feeds = getattr(route_pins, 'SERVICE_LIMITS', {}).get(tool,(30000,6000,(2400,700,5000)))
+        service_move(d,f'_TOOL_RETRY_DOCK_XY_{tool} SERVICE=1 APPROACH_F={approach}')
         if progress:progress('baseline',tool+' 도킹 완료 · 결합 확인 중',paths.DOCK)
         for _ in range(3):
             cancel()
@@ -253,7 +266,7 @@ def pickup(d,tool,progress=None):
         d.gc(f'CHECK_TOOL_STATE STATE=ATTACHED\nSET_GCODE_VARIABLE MACRO=TOOL_STATE VARIABLE=active_tool VALUE={slot}')
         d.sensor_changed=False
         d.monitor(True)
-        for x,f in zip(station(tool)[1],(2400,700,5000)):
+        for x,f in zip(station(tool)[1],exit_feeds):
             cancel()
             d.state(True,slot,True)
             permit(d)
@@ -289,7 +302,8 @@ def park(d,tool):
         guard_ready(d)
         d.at(d.state(True,slot),paths.CENTER)
         permit(d)
-        service_move(d,f'G90\nCHECK_TOOL_STATE STATE=ATTACHED\n_TOOL_RETRY_PARK_XY_{tool} SERVICE=1 APPROACH_F=6000')
+        approach = getattr(route_pins, 'SERVICE_LIMITS', {}).get(tool,(30000,6000,()))[1]
+        service_move(d,f'G90\nCHECK_TOOL_STATE STATE=ATTACHED\n_TOOL_RETRY_PARK_XY_{tool} SERVICE=1 APPROACH_F={approach}')
         for _ in range(3):
             cancel()
             time.sleep(.2)

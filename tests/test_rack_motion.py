@@ -1,0 +1,122 @@
+import ast
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]/'maintenance'
+sys.path.insert(0, str(ROOT))
+import install_toolhead_variant as v
+from rack_motion import Motion
+
+
+class RackTests(unittest.TestCase):
+    assets = ROOT/'toolhead_variant'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.cfg = self.home/'printer_data/config'
+        self.cfg.mkdir(parents=True)
+
+    def fixture(self, key):
+        plan = Motion(self.home,self.assets,key,'')
+        text = '# FLEX4_'+key[0]+('_V3.6.3' if key.endswith('toolhead') else '_V2.6.3')+'\n'
+        text += ''.join(plan.stock.values())
+        if key.endswith('toolhead') and '{% set exits =' not in text:
+            text += '\n[gcode_macro _PAUSE_RETURN_XY]\ngcode:\n    {% set exits = [] %}\n'
+        return plan,text
+
+    def test_preserve_and_verify_all_profiles(self):
+        for model in 'MLW':
+            for variant in ('standard','toolhead'):
+                p, text = self.fixture(model+variant)
+                for n in range(4):
+                    y = 248.5-70*n
+                    tool = 'T'+str(n+1)
+                    p.values[tool,'dock_59_y'] = y+.125
+                    p.values[tool,'dock_01_f'] = 24000.
+                    p.values[tool,'dock_63_f'] = 2000.
+                    p.values[tool,'park_07_f'] = 1800.
+                    p.values[tool,'park_09_x'] -= .125
+                    p.values[tool,'dock_11_y'] += .25
+                p.path.write_bytes(p.serialize())
+                p = Motion(self.home,self.assets,p.key,text)
+                changes = {self.home/'flex_xy151/route_pins.py':b''}
+                result = p.render(text,changes)
+                p.bind(changes)
+                for n in range(4):
+                    t = 'T'+str(n+1)
+                    y = 248.625-70*n
+                    low = (236.75 if variant=='toolhead' else 238.25)-70*n
+                    for name in ('DOCK_TOOL_'+str(n),'Prime_Calibrate_'+str(n),'_TOOL_RETRY_DOCK_XY_'+t):
+                        b = v.section(result,'gcode_macro '+name)[0]
+                        self.assertIn('Y'+str(y)+' ', b)
+                        self.assertIn('Y'+str(low)+' ', b)
+                    park = v.section(result,'gcode_macro _TOOL_RETRY_PARK_XY_'+t)[0]
+                    meta = ast.literal_eval(park.split('variable_park_exit: ')[1].splitlines()[0])
+                    self.assertEqual(meta[1],(low,1800))
+                    self.assertEqual(meta[-1][0],p.ends[t][-1])
+                    self.assertEqual(p.service(t),(24000,6000,(2000,700,5000)))
+                    self.assertIn('Y'+str(low)+' ',v.section(result,'gcode_macro PARK_'+str(n))[0])
+                    if variant=='toolhead':
+                        self.assertIn(str((p.ends[t][-1],low)),result)
+
+    def test_bad_and_conflicting_settings(self):
+        for model in 'MLW':
+            for variant in ('standard','toolhead'):
+                p,text = self.fixture(model+variant)
+                for k,bad in [('dock_01_f',30001.),('dock_59_y',253.),('dock_11_y',0.),
+                              ('dock_07_f',801.),('dock_64_f',0.),('dock_63_x',p.ends['T1'][0])]:
+                    orig = p.values['T1',k]
+                    p.values['T1',k] = bad
+                    p.path.write_bytes(p.serialize())
+                    with self.assertRaises(ValueError):
+                        Motion(self.home,self.assets,p.key,text)
+                    p.values['T1',k] = orig
+                for bad in (b'',p.serialize().replace(b'= 248.5',b'= NaN',1),
+                            p.serialize()+b'\n[gcode_macro EXTRA]\ngcode: M112\n'):
+                    p.path.write_bytes(bad)
+                    with self.assertRaises(ValueError):
+                        Motion(self.home,self.assets,p.key,text)
+                p.path.write_bytes(p.serialize().replace(b'= 248.5',b'= 248.6',1))
+                d=v.section(text,'gcode_macro DOCK_TOOL_0')[0]
+                with self.assertRaises(ValueError):
+                    Motion(self.home,self.assets,p.key,text.replace(d,d.replace('Y248.5 F6000','Y248.7 F6000')))
+                b=v.section(text,'gcode_macro _TOOL_RETRY_DOCK_XY_T1')[0]
+                with self.assertRaises(ValueError):
+                    p.render(text.replace(b,b.replace('gcode:\n','gcode:\n    M112\n')),{})
+
+    def test_manual_feed_cap(self):
+        p,text = self.fixture('Wtoolhead')
+        p.values['T1','dock_01_f']=22000.
+        p.path.write_bytes(p.serialize())
+        p=Motion(self.home,self.assets,p.key,text)
+        result=p.render(text,{})
+        from jinja2 import Environment, StrictUndefined
+        env=Environment(variable_start_string='{',variable_end_string='}',undefined=StrictUndefined)
+        body=v.section(result,'gcode_macro _TOOL_RETRY_DOCK_XY_T1')[0]
+        tpl=env.from_string(next(line for line in body.splitlines() if 'APPROACH_F' in line))
+        for params,feed in [({},2400),({'APPROACH_F':30000},22000),({'RECOVERY':1},22000),({'APPROACH_F':6000},6000)]:
+            self.assertTrue(tpl.render(params=params).endswith(' F'+str(feed)))
+
+    def test_named_fields_and_numbered_migration(self):
+        for model in 'MLW':
+            for variant in ('standard','toolhead'):
+                p,text = self.fixture(model+variant)
+                new = p.serialize()
+                old = v.LegacyPositions.serialize(p)
+                self.assertEqual(p.parse(new.decode()),p.defaults)
+                self.assertEqual(p.parse(old.decode()),p.defaults)
+                for entry in (b'prime_y = 248.5', b'manual_dock_exit_speed = 15000',
+                              b'dock_approach_speed = 30000', b'park_exit_x = '):
+                    self.assertIn(entry,new)
+                p.path.write_bytes(old.replace(b'dock_59_y = 248.5',b'dock_59_y = 248.625'))
+                q = Motion(self.home,self.assets,p.key,text)
+                changes = {}
+                q.render(text,changes)
+                self.assertIn(b'prime_y = 248.625',changes[p.path])
+                with self.assertRaises(ValueError):
+                    p.parse(new.decode().replace('prime_y = 248.5','prime_y = 248.5\ndock_59_y = 248.6'))
