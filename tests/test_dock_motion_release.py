@@ -105,7 +105,7 @@ class DockRelease(unittest.TestCase):
         import math
         from types import SimpleNamespace
         src = M/'toolhead_variant/xy/common/xy151.py'
-        node = next(n for n in ast.parse(src.read_bytes()).body if getattr(n, 'name', '') == 'route')
+        nodes = [n for n in ast.parse(src.read_bytes()).body if getattr(n, 'name', '') in ('route','check_motion')]
         for aux in (False, True):
             for offset in (0, -104):
                 for slot in range(4):
@@ -120,9 +120,9 @@ class DockRelease(unittest.TestCase):
                               release: '\n'.join(f'G1 {axis}{v} F{f}' for axis,(v,f) in zip('XYXX',points))}
                     pins = {k.split('_RETRY_')[1]:hashlib.sha256(v.encode()).hexdigest()
                             for k,v in bodies.items()}
-                    ns = dict(route_pins=SimpleNamespace(), station=lambda tool: (policy.DOCK, policy.EXIT, policy.PARK), policy=policy, math=math, hashlib=hashlib, PINS=pins, AUX_PINS=pins,
+                    ns = dict(ROOT=src.parent,route_pins=SimpleNamespace(), station=lambda tool: (policy.DOCK, policy.EXIT, policy.PARK), policy=policy, math=math, hashlib=hashlib, PINS=pins, AUX_PINS=pins,
                               TOOLS=('T1','T2','T3','T4'))
-                    exec(compile(ast.Module([node], []), str(src), 'exec'), ns)
+                    exec(compile(ast.Module(nodes, []), str(src), 'exec'), ns)
                     cfg = {k:dict(gcode=v) for k,v in bodies.items()}
                     status = {'toolhead':dict(axis_minimum=[0,0],axis_maximum=[381,257]),
                               dock:dict(retry_x=x,retry_y=prime,retry_exit=list(policy.EXIT)),

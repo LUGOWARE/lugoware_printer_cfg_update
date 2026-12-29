@@ -28,6 +28,34 @@ def profile_for(tool):
     if tool not in TOOLS: raise ValueError('툴 번호 오류')
     return PROFILE
 
+
+def check_motion(d):
+    if not getattr(route_pins,'RACK_RUNTIME',False):
+        if (ROOT.parent/'klipper/klippy/extras/lugo_motion.json').exists():
+            raise ValueError('서비스 경로 불일치')
+        return
+    state = d.query('lugo_motion')['lugo_motion']
+    active, session = state['generation'], state['session']
+    if not getattr(route_pins,'MOTION_ID',None):
+        import runpy
+        path = ROOT.parent/'klipper/klippy/extras/lugo_motion.py'
+        _,_,meta = runpy.run_path(str(path))['preview'](path)
+        if (active!=meta['generation'] or set(meta['stations'])!=set(TOOLS)
+                or meta['key'].endswith('toolhead')!=policy.AUXILIARY
+                or meta['key'][0]!=policy.MODEL):
+            raise ValueError('서비스 경로 불일치')
+        dest = AUX_PINS if policy.AUXILIARY else PINS
+        dest.clear()
+        dest.update(meta['pins'])
+        route_pins.STATIONS = meta['stations']
+        route_pins.SERVICE_LIMITS = meta['limits']
+        route_pins.EXIT_FEEDS = meta['feeds']
+        route_pins.MOTION_SESSION = session
+        route_pins.MOTION_ID = active
+    if not active or active!=route_pins.MOTION_ID or not session or session!=route_pins.MOTION_SESSION:
+        raise ValueError('서비스 경로 불일치')
+
+
 def station(tool):
     if hasattr(route_pins, 'STATIONS'):
         return route_pins.STATIONS[tool]
@@ -35,6 +63,7 @@ def station(tool):
 
 def route(d,tool,*,parking=False):
     if tool not in TOOLS: raise ValueError('툴 선택 필요')
+    check_motion(d)
     slot=TOOLS.index(tool)
     names=['gcode_macro _TOOL_RETRY_'+a+'_XY_'+tool for a in ('DOCK','PARK')]
     st=d.query('toolhead',*names)
@@ -76,6 +105,9 @@ def route(d,tool,*,parking=False):
                             raise ValueError('거치대 범위 확인 필요')
     dock=moves(names[0])[-2:]
     r=st[names[0]]
+    if getattr(route_pins,'MOTION_ID',None):
+        if tuple(r.get('retry_exit_feeds',())) != route_pins.EXIT_FEEDS[tool]:
+            raise ValueError(tool+' 서비스 경로 불일치')
     if ([axis for axis,_,_ in dock]!=['Y','X'] or float(dock[1][1])!=station(tool)[0]
             or (r.get('retry_x'),r.get('retry_y'),r.get('retry_exit'))!=(station(tool)[0],float(dock[0][1]),list(station(tool)[1]))):
         raise ValueError(tool+' 도킹 경로 불일치')
@@ -228,6 +260,7 @@ def cancel():
 
 def permit(d):
     cancel()
+    check_motion(d)
     if (ROOT/'fault.json').exists() or DIRTY.exists() or d.sensor_changed:
         raise ValueError('잠금 또는 툴 센서 변경')
 

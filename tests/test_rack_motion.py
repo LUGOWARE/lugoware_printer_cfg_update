@@ -120,3 +120,59 @@ class RackTests(unittest.TestCase):
                 self.assertIn(b'prime_y = 248.625',changes[p.path])
                 with self.assertRaises(ValueError):
                     p.parse(new.decode().replace('prime_y = 248.5','prime_y = 248.5\ndock_59_y = 248.6'))
+
+    def test_restart_without_reinstall(self):
+        import runpy
+        from rack_motion import parse_sections
+        from unittest.mock import Mock
+        p,text = self.fixture('Wtoolhead')
+        header = self.cfg/'printer.cfg'
+        base = self.cfg/'printer_base.cfg'
+        changes = {header:b'[include printer_base.cfg]\n',
+                   self.home/'flex_xy151/route_pins.py':b'PINS = {}\nAUX_PINS = {}\n'}
+        changes[base] = p.render(text,changes).encode()
+        p.bind(changes)
+        for path,data in changes.items():
+            path.parent.mkdir(exist_ok=True,parents=True)
+            path.write_bytes(data)
+        extra = self.home/'klipper/klippy/extras/lugo_motion.py'
+        module = runpy.run_path(str(extra))
+        cfg = Mock(error=ValueError)
+        cfg.get_printer().lookup_object.side_effect = lambda n,*a: Mock() if n=='configfile' else None
+        def boot():
+            cfg.fileconfig = parse_sections(base.read_text(encoding='utf8'))
+            return module['load_config'](cfg).get_status(0)
+        before = boot()
+        src = p.path.read_bytes()
+        p.path.write_bytes(src.replace(b'prime_y = 248.5',b'prime_y = 248.625')
+                           .replace(b'dock_exit_first_speed = 3000',b'dock_exit_first_speed = 1900'))
+        after = boot()
+        self.assertNotEqual(before['generation'],after['generation'])
+        self.assertIn('Y248.625 ',cfg.fileconfig['gcode_macro DOCK_TOOL_0']['gcode'])
+        self.assertEqual(module['preview'](extra)[2]['limits']['T1'][2][0],1900)
+        self.assertEqual(base.read_bytes(),changes[base])
+        p.path.write_bytes(src)
+        restored = boot()
+        self.assertEqual(before['generation'],restored['generation'])
+        self.assertNotEqual(before['session'],restored['session'])
+        for broken in [src.replace(b'prime_y = 248.5',b'prime_y = 999'),src+b'\n[unknown]\n']:
+            p.path.write_bytes(broken)
+            with self.assertLogs(level='ERROR'), self.assertRaises(ValueError):
+                boot()
+        p.path.write_bytes(src)
+        extra.with_suffix('.json').write_bytes(b'{}')
+        with self.assertLogs(level='ERROR'), self.assertRaises(ValueError):
+            boot()
+
+    def test_inline_roles(self):
+        for lang,word in [('ko','프라임'),('en','Prime'),('jp','プライム'),
+                          ('zh_CN','预挤出'),('zh_TW','預擠出'),('es','cebado')]:
+            (self.cfg/'KlipperScreen.conf').write_text('language: '+lang,encoding='utf8')
+            plan,_ = self.fixture('Wtoolhead')
+            raw = plan.serialize().decode()
+            self.assertEqual(plan.parse(raw),plan.defaults)
+            self.assertIn(word,raw)
+            for line in raw.splitlines():
+                if ' = ' in line:
+                    self.assertIn('  # ',line)
+                    self.assertTrue(line.endswith(('(mm)','(mm/min)')))

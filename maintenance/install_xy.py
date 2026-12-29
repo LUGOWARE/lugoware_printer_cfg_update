@@ -5,16 +5,7 @@ import os
 import math
 import glob
 
-LEGACY_PINS = {
-    "PARK_XY_T1": "bf4f944d564c31907d784956ab120d97a08f853c6c8fcf928d9a301bba254d2b",
-    "DOCK_XY_T1": "6b3c2952e7c167e9b3c98db0f3d204244c71e19a5ce77e10a496818da3c9b08f",
-    "PARK_XY_T2": "db7f314fc53e06add7cce7ca038de43ac71c6e7c0009e6b9f2c288b2595237ca",
-    "DOCK_XY_T2": "44f788be36cffcb65fc0db297d258eb6c0e87ccdca62f6db1561176edcbfb9af",
-    "PARK_XY_T3": "a34cca1ee1ca65f8075d4d91c412e963cc4337f2c48725594026444e5545833e",
-    "DOCK_XY_T3": "f70f1d031c7c6a06fcd1c0ec2da1c549cf41d892629bac9289e0a15755407a36",
-    "PARK_XY_T4": "b231d32fc6a836d6c178fbd06436983d8d292f197c84761d41ce1039f34904ad",
-    "DOCK_XY_T4": "cc278ffbc5fe736971133a7910124e24007f2aee0ab9df5ee61a1a222995bc4a"
-}
+from rack_motion import LEGACY_PINS
 ASSETS = Path(__file__).with_name('toolhead_variant')/'xy'
 SECTION = re.compile(r'(?mi)^\[([^\]\r\n]+)\][^\n]*(?:\n|$)')
 KEY = re.compile(r'^[ \t]*(\w+)[ \t]*[:=][ \t]*([^#;\r\n]*)')
@@ -258,7 +249,8 @@ def company_snapshot(home, backup):
     manifest = directory/'files.json'
     entries = json.loads(manifest.read_bytes())
     recorded = {home/name for name, _ in entries}
-    paths = {home/MARK, home/'flex_xy151/xy_unit.py'}
+    paths = {home/'klipper/klippy/extras/lugo_motion.py',
+             home/'klipper/klippy/extras/lugo_motion.json', home/MARK, home/'flex_xy151/xy_unit.py'}
     if os.environ.get('LUGOWARE_PROFILE') == 'w_legacy':
         paths.add(home/'printer_data/config/tool_position.cfg')
     for profile in ('Mstandard','Mtoolhead','Lstandard','Ltoolhead','Wstandard','Wtoolhead','Wlegacy'):

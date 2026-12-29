@@ -79,7 +79,8 @@ class LegacyStations(unittest.TestCase):
 
     def test_corrupt_position_data(self):
         saved=self.make(self.stock).serialize()
-        for raw in (b'',saved[:500],saved+saved,saved+b'\ncustom = M112',saved.replace(b' = 357\n',b' = inf\n')):
+        for raw in (b'',saved[:500],saved+saved,saved+b'\ncustom = M112',saved.replace(b' = 357 ',b' = inf ',1)):
+            self.assertNotEqual(raw,saved)
             self.path.write_bytes(raw)
             with self.assertRaises(ValueError):
                 self.make(self.stock)

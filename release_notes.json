@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.67",
+    "version": "1.3.68",
     "date": "2026/12/29",
     "notes": {
       "ko": [
-        "M5P 도킹·파킹·프라임 좌표와 속도를 모델·형식별 tool_motion_*.cfg에서 관리합니다. 변경 후 업데이트를 다시 실행하세요. 구형 W 표준형의 좌표는 tool_position.cfg를 사용합니다."
+        "tool_motion_*.cfg에서 좌표·속도를 수정하고 저장한 뒤 펌웨어를 재시작하면 적용됩니다. 각 항목에 역할과 단위를 표시했습니다. 구형 W 표준형의 좌표는 tool_position.cfg에서 수정하세요."
       ],
       "en": [
-        "Manage M5P dock, park and prime coordinates and speeds in tool_motion_*.cfg for each model and variant. Run the update again after editing. Legacy W standard models keep coordinates in tool_position.cfg."
+        "Edit coordinates and speeds in tool_motion_*.cfg, save and restart the firmware to apply. Each field includes its purpose and units. For legacy W standard models, edit coordinates in tool_position.cfg."
       ],
       "ja": [
-        "M5Pの着脱・プライム位置と速度は機種・タイプ別の tool_motion_*.cfg で管理します。編集後は更新を再実行してください。旧W標準型の座標は tool_position.cfg を使用します。"
+        "tool_motion_*.cfg の座標・速度を編集し、保存後にファームウェアを再起動すると反映されます。各項目に用途と単位を記載しました。旧W標準型の座標は tool_position.cfg で編集してください。"
       ],
       "zh_CN": [
-        "M5P 按机型和类型在 tool_motion_*.cfg 中管理取放工具和预挤出的坐标与速度。修改后请重新执行更新。旧款 W 标准型的坐标仍使用 tool_position.cfg。"
+        "在 tool_motion_*.cfg 中修改坐标和速度，保存并重启固件即可生效。每项均标明用途和单位。旧款 W 标准型请在 tool_position.cfg 中修改坐标。"
       ],
       "zh_TW": [
-        "M5P 依機型和類型在 tool_motion_*.cfg 中管理取放工具和預擠出的座標與速度。修改後請重新執行更新。舊款 W 標準型的座標仍使用 tool_position.cfg。"
+        "在 tool_motion_*.cfg 修改座標和速度，儲存並重新啟動韌體後即可套用。每項均標示用途和單位。舊款 W 標準型請在 tool_position.cfg 修改座標。"
       ],
       "es": [
-        "Gestione las coordenadas y velocidades de acoplamiento, estacionamiento y cebado de M5P en tool_motion_*.cfg según el modelo y la variante. Repita la actualización tras editarlo. La versión W estándar antigua conserva las coordenadas en tool_position.cfg."
+        "Edite las coordenadas y velocidades en tool_motion_*.cfg, guarde y reinicie el firmware para aplicar los cambios. Cada campo indica su función y unidades. En la versión W estándar antigua, edite las coordenadas en tool_position.cfg."
       ],
       "jp": [
-        "M5Pの着脱・プライム位置と速度は機種・タイプ別の tool_motion_*.cfg で管理します。編集後は更新を再実行してください。旧W標準型の座標は tool_position.cfg を使用します。"
+        "tool_motion_*.cfg の座標・速度を編集し、保存後にファームウェアを再起動すると反映されます。各項目に用途と単位を記載しました。旧W標準型の座標は tool_position.cfg で編集してください。"
       ],
       "zh": [
-        "M5P 按机型和类型在 tool_motion_*.cfg 中管理取放工具和预挤出的坐标与速度。修改后请重新执行更新。旧款 W 标准型的坐标仍使用 tool_position.cfg。"
+        "在 tool_motion_*.cfg 中修改坐标和速度，保存并重启固件即可生效。每项均标明用途和单位。旧款 W 标准型请在 tool_position.cfg 中修改坐标。"
       ]
     }
   }
