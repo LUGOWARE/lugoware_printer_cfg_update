@@ -10,7 +10,7 @@
     "ks_includes/design3_files.py": "1573506db380ee0f96b9983ac26fef014250ae5a008b55fd5cb4193d49e7f77f",
     "ks_includes/design3_geometry.py": "01c03e36b041463e44637c580ffd8f8ebb258393f9db339f4edd48777d7895e6",
     "ks_includes/design3_job.py": "226546dfc0f67ff2a9fbeffbf44daa859923a2972f7c23b5d0440260aa7e879a",
-    "ks_includes/design3_locales.json": "1d40fe4f90a22b3edd9d038304bf795f0bc45c32d19814b786e147efd91c41c8",
+    "ks_includes/design3_locales.json": "a8cd22374c14c8103646a39057ae9c8eac68c1531ebdb79b49ced5fb008ee986",
     "ks_includes/design3_native.py": "940c8b11de76c130c2422aca294b83ca32b03bed36b1b4827270ffa023e960ea",
     "ks_includes/design3_print_header.py": "eb381820f5805cfc14c36508d77b1f6615a42b9a2fcbcb53f205363434a9597e",
     "ks_includes/exclusion_eta.py": "f397129422f41e7cb4b8ac2c572939999a71f4679539a468cd67c4a46c8f29bf",
@@ -882,7 +882,7 @@
     "ks_includes/lugo_errors.py": "93a79461eba9bc29c223410c3b3ba50369d8dd9e5a6ade54a6d92a70b0fb3245",
     "ks_includes/lugo_errors.json": "6df4203b3c4ae569b7fc93037dde2406e4c7153ca4f925ba5d3cc2748d4c0112",
     "panels/toolhead_temperature.py": "907b432b2b8efa18e3b359ad7a95beca562abdd6a6f50471cb1122af23b9aec2",
-    "panels/xy151_panel.py": "564288739486468e27857cdbb02e33af6dfa98a288dbb338c7bd8f210dbb987f",
+    "panels/xy151_panel.py": "2f57135107284f823f8197ea3a4d76fcf5f37531e5d3175583788b62a567b8d0",
     "panels/xy_model.py": "2f097e2a71aaa831d6a491a5b4f46357eda9640a0f036409f2100bf866983939",
     "ks_includes/lugo_fault.py": "9e60202c87d6defa046b9928482abefafdc32b184b97092284c2ee0a1cb75dd4",
     "ks_includes/w_profile.py": "4167b95156458ddf027b7aaf1ad579de44c5ab89ed77bffdc4aec89193872f2a"

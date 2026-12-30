@@ -254,6 +254,9 @@ class Panel(ScreenPanel):
         for child in self.root.get_children():child.destroy()
         title,note,lines,buttons=view
         def label(text,size=16):
+            import builtins
+            translate = getattr(builtins, '_', lambda value: value)
+            text = '\n'.join(translate(line) for line in text.split('\n'))
             w=Gtk.Label(xalign=0,hexpand=True)
             w.set_line_wrap(True)
             w.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)

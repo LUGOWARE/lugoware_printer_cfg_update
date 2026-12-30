@@ -1,5 +1,10 @@
 // Translate display strings only. Never change requests, job records or identifiers.
-const xyText={"XY 모터 보정": ["XY motor calibration", "XYモーター補正", "XY 电机校准", "Calibración de motores XY"],
+const xyText={"센서 대기 중 프린터 상태 또는 온도 확인 필요": ["Check printer status and temperature while waiting for the sensor", "センサー待機中にプリンターの状態と温度を確認してください", "等待传感器时请检查打印机状态和温度", "Comprueba el estado y la temperatura de la impresora mientras esperas al sensor"],
+"측정 중 툴 센서 불안정": ["Unstable tool sensor during measurement", "測定中にツールセンサーが不安定です", "测量时工具传感器不稳定", "Sensor de herramienta inestable durante la medición"],
+"Klipper 상태 응답 지연": ["Delayed Klipper status response", "Klipperの状態応答が遅れています", "Klipper 状态响应延迟", "Respuesta de estado de Klipper retrasada"],
+"Klipper 시간 확인 필요": ["Check Klipper timing", "Klipperの時刻を確認してください", "请检查 Klipper 计时", "Comprueba la temporización de Klipper"],
+"Klipper 상태 시간 동기화 실패": ["Klipper status timestamp check failed", "Klipperの状態の時刻を確認できません", "无法验证 Klipper 状态时间戳", "No se pudo verificar la marca de tiempo del estado de Klipper"],
+"XY 모터 보정": ["XY motor calibration", "XYモーター補正", "XY 电机校准", "Calibración de motores XY"],
 "패널 접기 또는 펼치기": ["Collapse or expand panel", "パネルを折りたたむ・展開する", "折叠或展开面板", "Contraer o expandir el panel"],
 "상태 확인 중": ["Checking status", "状態を確認中", "正在检查状态", "Comprobando estado"],
 "보정 툴": ["Calibration tool", "補正用ツール", "校准工具", "Herramienta de calibración"],

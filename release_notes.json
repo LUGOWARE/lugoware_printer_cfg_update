@@ -10,40 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.72",
+    "version": "1.3.73",
     "date": "2026/12/30",
     "notes": {
       "ko": [
-        "M5P 최초 설치 시 구형 단일 설정을 백업하고 선택한 모델과 형식의 기본값을 적용합니다.",
-        "기존 설치의 설정과 보정 기록은 유지됩니다. 신규 설치 후 출력 전에 Z 오프셋과 베드 메시를 다시 보정하세요."
+        "XY 모터 보정 중 상태 응답이 일시적으로 늦으면 상태만 한 번 다시 조회합니다. 계속 늦으면 다음 이동을 차단합니다."
       ],
       "en": [
-        "First M5P installation backs up a legacy standalone configuration and applies the selected model and variant defaults.",
-        "Updates retain settings and calibration records. After a fresh install, recalibrate the Z offset and bed mesh before printing."
+        "XY motor calibration retries a delayed status query once without repeating the move. A second delay blocks further movement."
       ],
       "ja": [
-        "M5Pの初回インストール時に旧単一設定ファイルをバックアップし、選択したモデルと仕様の初期値を適用します。",
-        "更新時は設定と校正記録を保持します。新規インストール後は印刷前にZオフセットとベッドメッシュを再調整してください。"
+        "XYモーター補正中に状態の応答が遅れた場合、状態だけを一度再取得します。再び遅れた場合は次の移動を停止します。"
       ],
       "zh_CN": [
-        "首次安装 M5P 时会备份旧版单文件配置，并应用所选机型和版本的默认设置。",
-        "更新保留现有设置和校准记录。全新安装后，请在打印前重新校准 Z 偏移和热床网格。"
+        "XY 电机校准期间，若状态响应延迟，仅重新查询一次状态。若再次延迟，将阻止后续移动。"
       ],
       "zh_TW": [
-        "首次安裝 M5P 時會備份舊版單一設定檔，並套用所選機型和版本的預設值。",
-        "更新會保留現有設定和校正記錄。全新安裝後，請在列印前重新校正 Z 偏移和熱床網格。"
+        "XY 馬達校正期間，若狀態回應延遲，僅重新查詢一次狀態。若再次延遲，將阻止後續移動。"
       ],
       "es": [
-        "La primera instalación de M5P guarda una copia del archivo único de configuración anterior y aplica los valores predeterminados del modelo y la variante elegidos.",
-        "Las actualizaciones conservan los ajustes y registros de calibración. Tras una instalación nueva, vuelve a calibrar el desplazamiento Z y la malla de la cama antes de imprimir."
+        "Si la respuesta de estado se retrasa durante la calibración de los motores XY, se repite solo la consulta una vez. Un segundo retraso bloquea los movimientos siguientes."
       ],
       "jp": [
-        "M5Pの初回インストール時に旧単一設定ファイルをバックアップし、選択したモデルと仕様の初期値を適用します。",
-        "更新時は設定と校正記録を保持します。新規インストール後は印刷前にZオフセットとベッドメッシュを再調整してください。"
+        "XYモーター補正中に状態の応答が遅れた場合、状態だけを一度再取得します。再び遅れた場合は次の移動を停止します。"
       ],
       "zh": [
-        "首次安装 M5P 时会备份旧版单文件配置，并应用所选机型和版本的默认设置。",
-        "更新保留现有设置和校准记录。全新安装后，请在打印前重新校准 Z 偏移和热床网格。"
+        "XY 电机校准期间，若状态响应延迟，仅重新查询一次状态。若再次延迟，将阻止后续移动。"
       ]
     }
   }

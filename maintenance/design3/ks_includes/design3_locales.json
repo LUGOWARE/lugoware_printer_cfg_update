@@ -110,7 +110,17 @@
     "Resetting does not move the printer or change nozzle preheat.": "Resetting does not move the printer or change nozzle preheat.",
     "If auxiliary heating is on, turn it off before resetting.": "If auxiliary heating is on, turn it off before resetting.",
     "Reset state": "Reset state",
-    "Tool state changed or reset unnecessary.": "Tool state changed or reset unnecessary."
+    "Tool state changed or reset unnecessary.": "Tool state changed or reset unnecessary.",
+    "Klipper 상태 시간 동기화 실패": "Klipper status timestamp check failed",
+    "Klipper 시간 확인 필요": "Check Klipper timing",
+    "Klipper 상태 응답 지연": "Delayed Klipper status response",
+    "측정 중 툴 센서 불안정": "Unstable tool sensor during measurement",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "Check printer status and temperature while waiting for the sensor",
+    "후속 이동 차단": "Further moves blocked",
+    "다음 구간 예약 지연": "Next segment scheduling delayed",
+    "후속 이동 취소": "Further moves cancelled",
+    "툴 센서 변경": "Tool sensor changed",
+    "이상 기록 잠금": "Fault lock"
   },
   "ko": {
     "Adjust": "조정",
@@ -340,7 +350,17 @@
     "Resetting does not move the printer or change nozzle preheat.": "초기화해도 기기는 움직이지 않으며 노즐 예열 설정은 유지됩니다.",
     "If auxiliary heating is on, turn it off before resetting.": "보조 히터가 켜져 있으면 먼저 보조 가열을 꺼 주세요.",
     "Reset state": "상태 초기화",
-    "Tool state changed or reset unnecessary.": "툴 상태가 변경되었거나 초기화가 필요하지 않습니다."
+    "Tool state changed or reset unnecessary.": "툴 상태가 변경되었거나 초기화가 필요하지 않습니다.",
+    "Klipper 상태 시간 동기화 실패": "Klipper 상태 시간 동기화 실패",
+    "Klipper 시간 확인 필요": "Klipper 시간 확인 필요",
+    "Klipper 상태 응답 지연": "Klipper 상태 응답 지연",
+    "측정 중 툴 센서 불안정": "측정 중 툴 센서 불안정",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "센서 대기 중 프린터 상태 또는 온도 확인 필요",
+    "후속 이동 차단": "후속 이동 차단",
+    "다음 구간 예약 지연": "다음 구간 예약 지연",
+    "후속 이동 취소": "후속 이동 취소",
+    "툴 센서 변경": "툴 센서 변경",
+    "이상 기록 잠금": "이상 기록 잠금"
   },
   "jp": {
     "Adjust": "調整",
@@ -561,7 +581,17 @@
     "Resetting does not move the printer or change nozzle preheat.": "リセットしても機器は動かず、ノズルの予熱設定は維持されます。",
     "If auxiliary heating is on, turn it off before resetting.": "補助ヒーターがオンの場合は、リセット前にオフにしてください。",
     "Reset state": "状態をリセット",
-    "Tool state changed or reset unnecessary.": "ツールの状態が変わったか、リセットは不要です。"
+    "Tool state changed or reset unnecessary.": "ツールの状態が変わったか、リセットは不要です。",
+    "Klipper 상태 시간 동기화 실패": "Klipperの状態の時刻を確認できません",
+    "Klipper 시간 확인 필요": "Klipperの時刻を確認してください",
+    "Klipper 상태 응답 지연": "Klipperの状態応答が遅れています",
+    "측정 중 툴 센서 불안정": "測定中にツールセンサーが不安定です",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "センサー待機中にプリンターの状態と温度を確認してください",
+    "후속 이동 차단": "以降の移動を禁止",
+    "다음 구간 예약 지연": "次区間の予約遅延",
+    "후속 이동 취소": "以降の移動を中止",
+    "툴 센서 변경": "ツールセンサー変化",
+    "이상 기록 잠금": "異常ロック"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -782,7 +812,17 @@
     "Resetting does not move the printer or change nozzle preheat.": "重置不会使打印机移动，也不会更改喷嘴预热设置。",
     "If auxiliary heating is on, turn it off before resetting.": "如果辅助加热已开启，请先关闭再重置。",
     "Reset state": "重置状态",
-    "Tool state changed or reset unnecessary.": "工具状态已更改或无需重置。"
+    "Tool state changed or reset unnecessary.": "工具状态已更改或无需重置。",
+    "Klipper 상태 시간 동기화 실패": "无法验证 Klipper 状态时间戳",
+    "Klipper 시간 확인 필요": "请检查 Klipper 计时",
+    "Klipper 상태 응답 지연": "Klipper 状态响应延迟",
+    "측정 중 툴 센서 불안정": "测量时工具传感器不稳定",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "等待传感器时请检查打印机状态和温度",
+    "후속 이동 차단": "后续移动已阻止",
+    "다음 구간 예약 지연": "下一区段调度延迟",
+    "후속 이동 취소": "后续移动已取消",
+    "툴 센서 변경": "工具传感器状态变化",
+    "이상 기록 잠금": "故障锁定"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -847,7 +887,17 @@
     "Resetting does not move the printer or change nozzle preheat.": "重設不會使印表機移動，也不會變更噴嘴預熱設定。",
     "If auxiliary heating is on, turn it off before resetting.": "若輔助加熱已開啟，請先關閉再重設。",
     "Reset state": "重設狀態",
-    "Tool state changed or reset unnecessary.": "工具狀態已變更或無需重設。"
+    "Tool state changed or reset unnecessary.": "工具狀態已變更或無需重設。",
+    "Klipper 상태 시간 동기화 실패": "無法驗證 Klipper 狀態時間戳",
+    "Klipper 시간 확인 필요": "請檢查 Klipper 計時",
+    "Klipper 상태 응답 지연": "Klipper 狀態回應延遲",
+    "측정 중 툴 센서 불안정": "測量時工具感測器不穩定",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "等待感測器時請檢查印表機狀態和溫度",
+    "후속 이동 차단": "已阻止後續移動",
+    "다음 구간 예약 지연": "下一區段排程延遲",
+    "후속 이동 취소": "已取消後續移動",
+    "툴 센서 변경": "工具感測器狀態變化",
+    "이상 기록 잠금": "故障鎖定"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -1196,7 +1246,17 @@
     "Resetting does not move the printer or change nozzle preheat.": "El restablecimiento no mueve la impresora ni cambia el precalentamiento de la boquilla.",
     "If auxiliary heating is on, turn it off before resetting.": "Si el calentador auxiliar está encendido, apágalo antes de restablecer el estado.",
     "Reset state": "Restablecer",
-    "Tool state changed or reset unnecessary.": "El estado de la herramienta cambió o no es necesario restablecerlo."
+    "Tool state changed or reset unnecessary.": "El estado de la herramienta cambió o no es necesario restablecerlo.",
+    "Klipper 상태 시간 동기화 실패": "No se pudo verificar la marca de tiempo del estado de Klipper",
+    "Klipper 시간 확인 필요": "Comprueba la temporización de Klipper",
+    "Klipper 상태 응답 지연": "Respuesta de estado de Klipper retrasada",
+    "측정 중 툴 센서 불안정": "Sensor de herramienta inestable durante la medición",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "Comprueba el estado y la temperatura de la impresora mientras esperas al sensor",
+    "후속 이동 차단": "Movimientos posteriores bloqueados",
+    "다음 구간 예약 지연": "Retraso al programar el siguiente tramo",
+    "후속 이동 취소": "Movimientos posteriores cancelados",
+    "툴 센서 변경": "Cambio del sensor de herramienta",
+    "이상 기록 잠금": "Bloqueo por fallo"
   },
   "it": {
     "Adjust": "Regola",
@@ -2751,6 +2811,16 @@
     "Resetting does not move the printer or change nozzle preheat.": "リセットしても機器は動かず、ノズルの予熱設定は維持されます。",
     "If auxiliary heating is on, turn it off before resetting.": "補助ヒーターがオンの場合は、リセット前にオフにしてください。",
     "Reset state": "状態をリセット",
-    "Tool state changed or reset unnecessary.": "ツールの状態が変わったか、リセットは不要です。"
+    "Tool state changed or reset unnecessary.": "ツールの状態が変わったか、リセットは不要です。",
+    "Klipper 상태 시간 동기화 실패": "Klipperの状態の時刻を確認できません",
+    "Klipper 시간 확인 필요": "Klipperの時刻を確認してください",
+    "Klipper 상태 응답 지연": "Klipperの状態応答が遅れています",
+    "측정 중 툴 센서 불안정": "測定中にツールセンサーが不安定です",
+    "센서 대기 중 프린터 상태 또는 온도 확인 필요": "センサー待機中にプリンターの状態と温度を確認してください",
+    "후속 이동 차단": "以降の移動を禁止",
+    "다음 구간 예약 지연": "次区間の予約遅延",
+    "후속 이동 취소": "以降の移動を中止",
+    "툴 센서 변경": "ツールセンサー変化",
+    "이상 기록 잠금": "異常ロック"
   }
 }

@@ -44,19 +44,50 @@ rpc('gcode/subscribe_output',response_template={'key':'sg'})
 def gc(script):
  return rpc('gcode/script',script=script)[1]
 query_pump=None
+query_deadline=None
+def _retry_guard(st, previous):
+ from pathlib import Path
+ root=Path(__file__).parent
+ if (root/'stop').exists():raise InterruptedError('후속 이동 취소')
+ if (root/'fault.json').exists():raise ValueError('이상 기록 잠금')
+ if sensor_changed:raise ValueError('툴 센서 변경')
+ if query_deadline is not None and now()>=query_deadline:
+  raise ValueError('다음 구간 예약 지연')
+ if sensor in st:
+  link=st[sensor]
+  if (link.get('state','connected') not in ('connected','disconnected')
+      or type(link.get('filament_detected')) is not bool
+      or ('expected' in globals() and link['filament_detected'] is not expected)):
+   raise ValueError('측정 중 툴 센서 불안정')
+ if 'webhooks' in st and st['webhooks']['state']!='ready':
+  raise IOError('Klipper 상태 시간 동기화 실패')
+ if (st.get('pause_resume',{}).get('is_paused') or st.get('virtual_sdcard',{}).get('is_active')
+     or st.get(tool,{}).get('changing') or ('print_stats' in st and not calibration_job(st))):
+  raise IOError('Klipper 상태 시간 동기화 실패')
+ if any(h in st for h in heaters) and not calibration_temperatures_ok(st,heaters):
+  raise ValueError('센서 대기 중 프린터 상태 또는 온도 확인 필요')
+ if previous is not None:
+  for name,fields in (('toolhead',('position','homed_axes','max_accel','max_velocity','extruder')),
+                      ('gcode_move',('gcode_position','speed_factor')),
+                      (sensor,('state','filament_detected','sensor_connected')),
+                      (tool,('active_tool','changing')),('pause_resume',('is_paused',)),
+                      ('virtual_sdcard',('is_active','file_path')),('print_stats',('state',))):
+   if any(st.get(name,{}).get(k)!=previous.get(name,{}).get(k) for k in fields):
+    raise IOError('Klipper 상태 시간 동기화 실패')
+
 def query(*names):
  objects={n:None for n in names}
- if query_pump is None:
-  result=rpc('objects/query',objects=objects)[0]
- else:
-  from xy_query import fresh_status
-  result=fresh_status(s.getpeername(),objects,query_pump)
+ if query_pump is None and 'toolhead' not in objects:
+  return rpc('objects/query',objects=objects)[0]['status']
+ from xy_query import checked_status,read_status
+ def fetch(attempt):
+  if query_pump is None:
+   return rpc('objects/query',objects=objects)[0]
+  return read_status(s.getpeername(),objects,query_pump,.45 if attempt else 1.)
+ result,stamp=checked_status(fetch,_retry_guard)
  status=result['status']
  if 'toolhead' in status:
-  # Convert the Klipper RAW timestamp to the worker's monotonic clock.
-  age=time.clock_gettime(time.CLOCK_MONOTONIC_RAW)-result['eventtime']
-  if not 0<=age<.050:raise IOError('Klipper 상태 시간 동기화 실패')
-  status['toolhead']['_eventtime']=now()-age
+  status['toolhead']['_eventtime']=stamp
  return status
 sensor='filament_switch_sensor toolhead_sensor'
 heaters=query('heaters')['heaters']['available_heaters']

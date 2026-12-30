@@ -797,7 +797,7 @@ def calibrate(d,selected_tool=None,mounted=None,confirm=False,prior=None,notes=N
                                             if (not barrier and queued is None and end-d.now()<=.55
                                                     and probe.since is None and not (initial_leg and probe.first)):
                                                 # A sampled leg must pass before its reversal enters the MCU queue.
-                                                with while_querying(d,sample):
+                                                with while_querying(d,sample,end):
                                                     check()
                                                 while d.now()<right:
                                                     time.sleep(sample())
