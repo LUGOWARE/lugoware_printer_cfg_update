@@ -59,7 +59,15 @@ Enter number (1/2/3):
 
 ```
 
-Enter the number corresponding to your printer model and press Enter. Installation will complete automatically.
+Enter the model number and press **Enter** to select the configuration branch. At **Select version**, enter the number for the installed hardware and press **Enter** again.
+
+| First choice · Model | Configuration branch | Second choice · Version |
+|---|---|---|
+| 1) FLEX4 M | `FLEX4_M` | 1) Standard · 2) Toolhead heater |
+| 2) FLEX4 L | `FLEX4_L` | 1) Standard · 2) Toolhead heater |
+| 3) FLEX4 W | `FLEX4_W` | 1) Standard · 2) Standard (legacy) · 3) Toolhead heater |
+
+For an auxiliary toolhead heater, select **Toolhead heater**. For example, on a **FLEX4 W with a toolhead heater**, press `3` → Enter → `3` → Enter. Option `2` in the second menu for W is **only for legacy standard hardware**. An older firmware version alone does not qualify.
 
 Run the command as your regular SSH user and enter your sudo password when prompted.
 Proceed while the printer is not in use.
