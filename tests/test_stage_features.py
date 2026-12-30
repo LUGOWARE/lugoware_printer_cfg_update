@@ -26,12 +26,13 @@ class StageFeaturesTests(unittest.TestCase):
   self.assertEqual(phase(60,0),('notice',60));self.assertIsNone(phase(60,10))
   for i in range(1,6):self.assertEqual(phase(60,60-i),('countdown',i))
   self.assertIsNone(phase(60,60))
- def test_busy_or_disconnected_defers_restart(self):
-  import json
-  for state, idle, allowed in [('printing','Printing',False),('paused','Ready',False),('cancelled','Ready',True),('standby','Printing',False),('unknown','Ready',False)]:
-   response=MagicMock();response.__enter__.return_value.read.return_value=json.dumps({'result':{'status':{'print_stats':{'state':state},'idle_timeout':{'state':idle}}}}).encode()
-   with patch.object(schedule.urllib.request,'urlopen',return_value=response):self.assertEqual(schedule.idle(),allowed)
-  with patch.object(schedule.urllib.request,'urlopen',side_effect=OSError):self.assertFalse(schedule.idle())
+ def test_unverified_status_skips_slot(self):
+  with patch.object(schedule.urllib.request,'urlopen',side_effect=OSError):
+   self.assertIsNone(schedule.snapshot())
+  response=MagicMock()
+  response.__enter__.return_value.read.return_value=b'{"result":{"status":{"print_stats":{"state":"printing"}}}}'
+  with patch.object(schedule.urllib.request,'urlopen',return_value=response):
+   self.assertIsNone(schedule.snapshot())
  def test_screen_install_is_idempotent(self):
   source='class Screen:\n    def init(self):\n        self.initial_connection()\n'
   result=stage_features.screen(source);self.assertEqual(stage_features.screen(result),result)

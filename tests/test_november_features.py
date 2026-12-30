@@ -16,19 +16,13 @@ import printer_messages
 
 class NovemberTests(unittest.TestCase):
     def test_schedule_never_repeats_same_slot(self):
-        for mode in ('idle', 'activity', 'deadline'):
-            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as d:
-                clock=[0]; checks=[0]
-                def idle():
-                    checks[0]+=1
-                    self.assertLess(checks[0],100,'Repeated countdown loop')
-                    return clock[0] < {'idle': 999, 'activity': 3, 'deadline':60}[mode]
-                timer=NS(time=lambda:clock[0],sleep=lambda n:clock.__setitem__(0,clock[0]+n))
-                with patch.object(schedule,'Path',return_value=Path(d)), patch.object(schedule,'time',timer), patch.object(schedule,'idle',idle), patch.object(schedule.subprocess,'run') as run:
-                    schedule.main()
-                self.assertEqual(run.call_count,1 if mode=='idle' else 0)
-                self.assertEqual(clock[0],3 if mode=='activity' else 60)
-                self.assertFalse((Path(d)/'notice.json').exists())
+        with tempfile.TemporaryDirectory() as d, patch.object(schedule,'ROOT',Path(d)), \
+             patch.object(schedule,'deadline',return_value=21600), \
+             patch.object(schedule,'screen_only',return_value=None) as check:
+            schedule.main()
+            schedule.main()
+            check.assert_called_once()
+            self.assertFalse((Path(d)/'notice.json').exists())
 
     def test_retry_popup_timer_and_translation(self):
         ns={'re':re,'monotonic':lambda:10.,'GLib':Mock()}

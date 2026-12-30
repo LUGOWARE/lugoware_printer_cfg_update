@@ -95,7 +95,12 @@ status '[진행] 히터 테스트 코드 설치 (실행 검증은 재시작 후 
 bash "$ASSET_DIR/setup_multi_pin.sh"
 stage='KlipperScreen 재시작 예약'
 status '[진행] KlipperScreen 재시작 예약 설정'
-if cmp -s "$BACKUP_DIR/root.crontab" "$BACKUP_DIR/root.crontab.new"; then
+# The service updater refreshes the root-owned script through cron-ensure.
+# The schedule line itself can be identical across releases.
+if [[ ${LUGOWARE_SYSTEM_ONLY:-0} == 1 && -f /opt/lugoware/screen-restart/schedule.py ]] &&
+        ! cmp -s "$ASSET_DIR/screen_restart_schedule.py" /opt/lugoware/screen-restart/schedule.py; then
+    sudo crontab "$BACKUP_DIR/root.crontab.new"
+elif cmp -s "$BACKUP_DIR/root.crontab" "$BACKUP_DIR/root.crontab.new"; then
     status '[건너뜀] KlipperScreen 재시작 예약: 이미 적용됨'
 else
     sudo crontab "$BACKUP_DIR/root.crontab.new"

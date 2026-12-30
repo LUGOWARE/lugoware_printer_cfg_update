@@ -40,7 +40,7 @@
     "ks_includes/recovery_eta_ui.py": "668b21839ba7fb4d39030a9835e1bb884b4562e7d9bc66a482f2cd41f804fec4",
     "ks_includes/recovery_files.py": "0cb6ac3db2cacadf458d59a562452406eecdc8c60e4b135a626bb041b172b8ab",
     "ks_includes/recovery_notice.py": "2a01d93f66a32547bd2628fa97dd41a633903177f205b34cf4ef27a3913c2bb0",
-    "ks_includes/restart_notice.py": "591ba79f284cc1e54a038e423642bb49991fa46d4d6ea36fa891366d1faba9c0",
+    "ks_includes/restart_notice.py": "220c7ea1da6f12cf20d06ae5d502c8e7284bc161bbaeb9111e7d443012dad447",
     "ks_includes/screen_panel.py": "f813cd9b113d47e293476ec272f4965e7c0697a6b7cc1600aeeb0cfd104be4c6",
     "ks_includes/sdbus_nm.py": "d26883fe7a0b1fd97f7c9856633101e7c4daa437b2f6e6dcddf289817a1b1774",
     "ks_includes/spoolman_api.py": "2ffda9b86b7a531a4d2742c57b091601555d806dc3f5ee05a003b783c1f714b2",
