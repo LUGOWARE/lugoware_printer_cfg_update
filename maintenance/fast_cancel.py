@@ -951,7 +951,10 @@ class FastCancel:
         inspection = 'blocked' if getattr(self, 'exit_veto', False) else ''
         if hold is not None and hold.locked() is True:
             record = getattr(getattr(self, 'dock_recovery', None), 'record', None)
-            if hold.phase in ('stopping', 'observing'):
+            if (hold.phase == 'preprime' and record and record.get('preprime')
+                    and self.dock_recovery.available()):
+                inspection = 'confirm' if hold.pre_empty else 'inspect'
+            elif hold.phase in ('stopping', 'observing', 'preprime_cut'):
                 inspection = 'waiting'
             elif (hold.phase in ('inspection', 'contact_inspection') and not hold.service_required
                   and record and record.get('contact') and not record.get('unsafe_replay')

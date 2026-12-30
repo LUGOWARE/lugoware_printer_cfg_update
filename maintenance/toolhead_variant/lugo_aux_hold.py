@@ -153,7 +153,7 @@ class DropHold:
     cancel_pending = False
 
     def locked(self):
-        return self.active or self.cancel_pending or self.phase == 'stopped'
+        return self.active or self.cancel_pending or self.phase in ('stopped', 'preprime', 'preprime_cut')
 
     def cancel_done(self):
         if self.sd.is_active() or self.sd.current_file is not None:
@@ -255,6 +255,12 @@ class DropHold:
             return
         def guard(fn, heat):
             def checked(*args, **kwargs):
+                if not heat and self.phase == 'preprime_retry':
+                    if (not self.resume_permit or sd.current_file is not self.file
+                            or sd.file_position != self.pre_offset or sd.next_file_position != self.pre_offset
+                            or self.fast.requested or self.fast.cleaning or self.a.failed):
+                        raise self.a.printer.command_error('Print checkpoint locked')
+                    self.resume_permit = False
                 if self.locked():
                     if not heat and self.phase == 'resuming' and self.resume_permit:
                         self.resume_permit = False
@@ -283,6 +289,105 @@ class DropHold:
         if hasattr(n, 'alter_target'):
             n.alter_target = guard(n.alter_target, 'target_temp')
         self.contact_guards = (n, sd)
+
+    def preprime_pose(self, now):
+        head = self.obj('toolhead')
+        end, clock, empty = head.check_busy(now)
+        pose = head.get_status(now)
+        move = self.status('gcode_move', now)
+        xyz = tuple(pose['position'][:3])
+        guard = self.status('flex_xy_guard', now)
+        if (not empty or not end <= clock or set(pose['homed_axes']) != set('xyz')
+                or guard.get('trips') or guard.get('suspicions')
+                or guard.get('state') not in ('monitoring', 'armed', 'needs_calibration', 'observe_only')
+                or not move['absolute_coordinates'] or not all(map(math.isfinite, xyz))
+                or not all(abs(xyz[i]-move['gcode_position'][i]) <= .1 for i in (0, 1))):
+            raise ValueError('Dock recovery pose check failed')
+        return (xyz, tuple(move['position']), tuple(move['gcode_position']),
+                tuple(move['homing_origin']), self.fast.dock_recovery.mesh_state())
+
+    def begin_preprime(self, now, context, temperature, target, pwm):
+        # ADC callback: no motion, no G-code, no waiting. Only the live
+        # pre-prime wait frame can take ownership of this checkpoint.
+        a = self.a
+        fast = self.obj('fast_cancel')
+        if (self.locked() or a.dock_stage != 'preheat' or not a.prime_waiting
+                or context[1] != 'printing' or not context[2] or context[3]
+                or a.dock_pending or a.dock_open_until is not None or a.dock_exit
+                or a.pending_print_fault or a.prime_incomplete or a.failed
+                or fast.phase != 'docking' or fast.slot not in range(4)
+                or fast.slot != a.dock_checked_slot or fast.dock_abort):
+            return False
+        rec = fast.dock_recovery
+        sd = fast.sd
+        pause = self.obj('pause_resume')
+        if (rec.recovering or not rec.candidate or rec.candidate[1] != fast.slot
+                or rec.outer_command not in ('START_PRINT', 'CHANGE_TOOL')
+                or fast.command_depth != rec.candidate[0]+1
+                or not sd.is_active() or not sd.is_cmd_from_sd() or sd.must_pause_work
+                or sd.current_file is None or sd.current_file is self.used_file
+                or pause.is_paused or pause.pause_command_sent):
+            return False
+        self.fast, self.sd, self.slot = fast, sd, fast.slot
+        self.file, self.name = sd.current_file, context[2]
+        self.pre_offset = sd.get_file_position()
+        sd.must_pause_work = True
+        self.cut()
+        self.guard_contact()
+        self.pre_pose = self.preprime_pose(now)
+        self.pre_deadline = now + .35
+        self.pre_message = 'Auxiliary rapid temperature drop (%.1f/%.1f C, PWM %.3f)' % (temperature, target, pwm)
+        self.pre_context = context
+        self.pre_empty = False
+        self.phase = 'preprime_cut'
+        return self.outputs_off()
+
+    def outputs_off(self):
+        return all(h.target_temp == h.last_pwm_value == 0.
+                   for h in (self.a.heater, self.a.nozzle_heater))
+
+    def finish_preprime(self, gcmd, now):
+        a, fast = self.a, self.fast
+        rec = fast.dock_recovery
+        try:
+            if (now > self.pre_deadline or not self.outputs_off() or a.failed
+                    or a.dock_open_until is not None or not 0 <= now-a.source.last <= .35
+                    or self.sd.current_file is not self.file or not self.sd.must_pause_work
+                    or self.sd.get_file_position() != self.pre_offset
+                    or self.pre_context != a.context(now) or self.slot != fast.slot
+                    or fast.phase != 'docking' or a.dock_stage != 'preheat'
+                    or self.pre_pose != self.preprime_pose(now)):
+                raise ValueError('Dock recovery pose check failed')
+            self.internal_lines = ['SAVE_GCODE_STATE NAME=PAUSE_STATE']
+            a.hold_dock(gcmd, fast, self.pre_message,
+                        replay=True)
+            pause = self.obj('pause_resume')
+            if not (pause.is_paused and pause.sd_paused and fast.dock_abort
+                    and self.sd.must_pause_work and self.outputs_off()):
+                raise ValueError('Held print changed')
+            self.phase = 'preprime'
+            self.used_file = self.file
+            record = rec.record
+            if record:
+                route = record['route']
+                x, y = self.pre_pose[0][:2]
+                record['preprime'] = True
+                if not (record['file'] is self.file and record['offset'] == self.pre_offset
+                        and abs(x-route['retry_x']) <= .1 and abs(y-route['retry_y']) <= .1):
+                    record['unsafe_replay'] = True
+        except Exception:
+            logging.exception('Cannot verify pre-prime pause')
+            self.stop('verification failed')
+        finally:
+            self.internal_lines = ()
+
+    def preprime_edge(self, empty):
+        if self.pre_empty != empty:
+            self.pre_empty = empty
+            rec = self.fast.dock_recovery
+            rec.sequence += 1
+            if rec.record:
+                rec.record['id'] = rec.sequence
 
     def begin(self, now, context, target, peak, trigger=None):
         a = self.a

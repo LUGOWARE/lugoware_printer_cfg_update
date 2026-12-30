@@ -897,7 +897,11 @@
     "다음 구간 예약 지연": "下一區段排程延遲",
     "후속 이동 취소": "已取消後續移動",
     "툴 센서 변경": "工具感測器狀態變化",
-    "이상 기록 잠금": "故障鎖定"
+    "이상 기록 잠금": "故障鎖定",
+    "Toolhead temperature drop": "工具頭溫度驟降",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "檢查接點與噴嘴。請確認所有工具均已放回各自的停靠座、安裝座已清空且移動路徑無障礙物。確認後機器將開始移動並重新加熱。",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "無法從停靠狀態復原。請檢查工具並取消暫停的列印。",
+    "Checking the tool sensor. Wait and press Resume again.": "正在檢查工具感測器。請稍候再按繼續。"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -961,7 +965,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Beim Zurücksetzen bewegt sich der Drucker nicht. Die Vorheizeinstellung der Düse bleibt erhalten.",
     "If auxiliary heating is on, turn it off before resetting.": "Schalte vor dem Zurücksetzen die Zusatzheizung aus, falls sie aktiv ist.",
     "Reset state": "Zurücksetzen",
-    "Tool state changed or reset unnecessary.": "Werkzeugstatus geändert oder Zurücksetzen nicht erforderlich."
+    "Tool state changed or reset unnecessary.": "Werkzeugstatus geändert oder Zurücksetzen nicht erforderlich.",
+    "Toolhead temperature drop": "Temperaturabfall am Werkzeugkopf",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Prüfe Kontakte und Düse. Stelle sicher, dass jedes Werkzeug in seiner Station sitzt, die Aufnahme leer und der Fahrweg frei ist. Nach Bestätigung starten Bewegung und erneutes Aufheizen.",
+    "Park all tools before pressing Resume": "Parke alle Werkzeuge vor dem Fortsetzen",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Wiederaufnahme aus der Station nicht möglich. Prüfe das Werkzeug und brich den pausierten Druck ab.",
+    "Checking the tool sensor. Wait and press Resume again.": "Werkzeugsensor wird geprüft. Warte und drücke erneut auf Fortsetzen."
   },
   "fr": {
     "Adjust": "Régler",
@@ -1025,7 +1034,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "La réinitialisation ne déplace pas l’imprimante et conserve le réglage du préchauffage de la buse.",
     "If auxiliary heating is on, turn it off before resetting.": "Si le chauffage auxiliaire est actif, coupez-le avant la réinitialisation.",
     "Reset state": "Réinitialiser",
-    "Tool state changed or reset unnecessary.": "L’état de l’outil a changé ou la réinitialisation est inutile."
+    "Tool state changed or reset unnecessary.": "L’état de l’outil a changé ou la réinitialisation est inutile.",
+    "Toolhead temperature drop": "Chute de température de la tête",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Vérifiez les contacts et la buse. Assurez-vous que chaque outil est dans sa station, que le support est vide et que le trajet est dégagé. La confirmation lance le mouvement et la remise en chauffe.",
+    "Park all tools before pressing Resume": "Rangez tous les outils avant d’appuyer sur Reprendre",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Reprise depuis la station impossible. Vérifiez l’outil et annulez l’impression en pause.",
+    "Checking the tool sensor. Wait and press Resume again.": "Vérification du capteur d’outil. Patientez puis appuyez à nouveau sur Reprendre."
   },
   "es": {
     "Adjust": "Ajustar",
@@ -1320,7 +1334,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Il ripristino non muove la stampante e mantiene il preriscaldamento dell’ugello.",
     "If auxiliary heating is on, turn it off before resetting.": "Se il riscaldatore ausiliario è acceso, spegnilo prima del ripristino.",
     "Reset state": "Ripristina stato",
-    "Tool state changed or reset unnecessary.": "Lo stato dell’utensile è cambiato o il ripristino non è necessario."
+    "Tool state changed or reset unnecessary.": "Lo stato dell’utensile è cambiato o il ripristino non è necessario.",
+    "Toolhead temperature drop": "Calo di temperatura della testina",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Controlla i contatti e l’ugello. Verifica che ogni utensile sia nella propria stazione, il supporto sia vuoto e il percorso libero. La conferma avvia il movimento e il riscaldamento.",
+    "Park all tools before pressing Resume": "Riponi tutti gli utensili prima di premere Riprendi",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Ripresa dalla stazione non disponibile. Controlla l’utensile e annulla la stampa in pausa.",
+    "Checking the tool sensor. Wait and press Resume again.": "Verifica del sensore utensile in corso. Attendi e premi di nuovo Riprendi."
   },
   "pt": {
     "Adjust": "Ajustar",
@@ -1384,7 +1403,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "A reposição não move a impressora nem altera o pré-aquecimento do bico.",
     "If auxiliary heating is on, turn it off before resetting.": "Se o aquecimento auxiliar estiver ligado, desligue-o antes da reposição.",
     "Reset state": "Repor estado",
-    "Tool state changed or reset unnecessary.": "O estado da ferramenta mudou ou não é necessário repô-lo."
+    "Tool state changed or reset unnecessary.": "O estado da ferramenta mudou ou não é necessário repô-lo.",
+    "Toolhead temperature drop": "Queda de temperatura da cabeça de impressão",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Verifique os contactos e o bico. Confirme que cada ferramenta está na respetiva estação, o suporte está vazio e o percurso está livre. A confirmação inicia o movimento e o reaquecimento.",
+    "Park all tools before pressing Resume": "Guarde todas as ferramentas antes de premir Retomar",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Não é possível retomar a partir da estação. Verifique a ferramenta e cancele a impressão em pausa.",
+    "Checking the tool sensor. Wait and press Resume again.": "A verificar o sensor da ferramenta. Aguarde e prima Retomar novamente."
   },
   "pt_BR": {
     "Adjust": "Ajustar",
@@ -1448,7 +1472,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "A redefinição não move a impressora nem altera o pré-aquecimento do bico.",
     "If auxiliary heating is on, turn it off before resetting.": "Se o aquecimento auxiliar estiver ligado, desligue-o antes de redefinir o estado.",
     "Reset state": "Redefinir estado",
-    "Tool state changed or reset unnecessary.": "O estado da ferramenta mudou ou não é necessário redefini-lo."
+    "Tool state changed or reset unnecessary.": "O estado da ferramenta mudou ou não é necessário redefini-lo.",
+    "Toolhead temperature drop": "Queda de temperatura do cabeçote",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Verifique os contatos e o bico. Confirme que cada ferramenta está na sua estação, o suporte está vazio e o caminho está livre. A confirmação inicia o movimento e o reaquecimento.",
+    "Park all tools before pressing Resume": "Guarde todas as ferramentas antes de tocar em Retomar",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Não é possível retomar a partir da estação. Verifique a ferramenta e cancele a impressão pausada.",
+    "Checking the tool sensor. Wait and press Resume again.": "Verificando o sensor da ferramenta. Aguarde e toque em Retomar novamente."
   },
   "nl": {
     "Adjust": "Aanpassen",
@@ -1512,7 +1541,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Bij het resetten beweegt de printer niet en blijft de voorverwarming van het mondstuk ongewijzigd.",
     "If auxiliary heating is on, turn it off before resetting.": "Schakel de extra verwarming uit als die aanstaat voordat je de status reset.",
     "Reset state": "Status resetten",
-    "Tool state changed or reset unnecessary.": "De gereedschapsstatus is gewijzigd of resetten is niet nodig."
+    "Tool state changed or reset unnecessary.": "De gereedschapsstatus is gewijzigd of resetten is niet nodig.",
+    "Toolhead temperature drop": "Temperatuurdaling van de printkop",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Controleer de contacten en de nozzle. Zorg dat elk gereedschap in het eigen station zit, de houder leeg is en de bewegingsbaan vrij is. Na bevestiging begint de beweging en wordt er opnieuw verwarmd.",
+    "Park all tools before pressing Resume": "Parkeer alle gereedschappen voordat je op Hervatten drukt",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Hervatten vanuit het station is niet mogelijk. Controleer het gereedschap en annuleer de gepauzeerde afdruk.",
+    "Checking the tool sensor. Wait and press Resume again.": "De gereedschapssensor wordt gecontroleerd. Wacht en druk opnieuw op Hervatten."
   },
   "da": {
     "Adjust": "Juster",
@@ -1576,7 +1610,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Nulstilling flytter ikke printeren og ændrer ikke dysens forvarmning.",
     "If auxiliary heating is on, turn it off before resetting.": "Hvis tilskudsvarmen er slået til, skal du slå den fra før nulstilling.",
     "Reset state": "Nulstil status",
-    "Tool state changed or reset unnecessary.": "Værktøjets status er ændret, eller nulstilling er unødvendig."
+    "Tool state changed or reset unnecessary.": "Værktøjets status er ændret, eller nulstilling er unødvendig.",
+    "Toolhead temperature drop": "Temperaturfald i printhovedet",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kontrollér kontakter og dyse. Sørg for, at hvert værktøj er i sin egen station, holderen er tom, og bevægelsesbanen er fri. Bekræftelse starter bevægelse og genopvarmning.",
+    "Park all tools before pressing Resume": "Parkér alle værktøjer, før du trykker på Genoptag",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Kan ikke genoptage fra stationen. Kontrollér værktøjet, og annuller udskrivningen på pause.",
+    "Checking the tool sensor. Wait and press Resume again.": "Værktøjssensoren kontrolleres. Vent, og tryk på Genoptag igen."
   },
   "sv": {
     "Adjust": "Justera",
@@ -1640,7 +1679,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Återställningen flyttar inte skrivaren och ändrar inte munstyckets förvärmning.",
     "If auxiliary heating is on, turn it off before resetting.": "Stäng av extravärmen före återställningen om den är på.",
     "Reset state": "Återställ status",
-    "Tool state changed or reset unnecessary.": "Verktygets status har ändrats eller så behövs ingen återställning."
+    "Tool state changed or reset unnecessary.": "Verktygets status har ändrats eller så behövs ingen återställning.",
+    "Toolhead temperature drop": "Temperaturfall i skrivhuvudet",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kontrollera kontakterna och munstycket. Se till att varje verktyg sitter i sin egen station, att hållaren är tom och att rörelsebanan är fri. Bekräftelse startar rörelse och återuppvärmning.",
+    "Park all tools before pressing Resume": "Parkera alla verktyg innan du trycker på Återuppta",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Det går inte att återuppta från stationen. Kontrollera verktyget och avbryt den pausade utskriften.",
+    "Checking the tool sensor. Wait and press Resume again.": "Verktygssensorn kontrolleras. Vänta och tryck på Återuppta igen."
   },
   "ru": {
     "Adjust": "Настроить",
@@ -1704,7 +1748,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "При сбросе принтер не двигается. Настройка преднагрева сопла сохраняется.",
     "If auxiliary heating is on, turn it off before resetting.": "Если дополнительный нагреватель включён, выключите его перед сбросом.",
     "Reset state": "Сброс состояния",
-    "Tool state changed or reset unnecessary.": "Состояние инструмента изменилось или сброс не требуется."
+    "Tool state changed or reset unnecessary.": "Состояние инструмента изменилось или сброс не требуется.",
+    "Toolhead temperature drop": "Падение температуры печатающей головки",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Проверьте контакты и сопло. Убедитесь, что каждый инструмент на своей станции, крепление пусто и путь свободен. После подтверждения начнутся движение и повторный нагрев.",
+    "Park all tools before pressing Resume": "Верните все инструменты на станции перед нажатием «Продолжить»",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Возобновление со станции недоступно. Проверьте инструмент и отмените приостановленную печать.",
+    "Checking the tool sensor. Wait and press Resume again.": "Проверка датчика инструмента. Подождите и снова нажмите «Продолжить»."
   },
   "uk": {
     "Adjust": "Налаштувати",
@@ -1768,7 +1817,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Під час скидання принтер не рухається. Налаштування попереднього нагрівання сопла зберігається.",
     "If auxiliary heating is on, turn it off before resetting.": "Якщо допоміжний нагрівач увімкнено, вимкніть його перед скиданням.",
     "Reset state": "Скинути стан",
-    "Tool state changed or reset unnecessary.": "Стан інструмента змінився або скидання не потрібне."
+    "Tool state changed or reset unnecessary.": "Стан інструмента змінився або скидання не потрібне.",
+    "Toolhead temperature drop": "Падіння температури друкувальної головки",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Перевірте контакти й сопло. Переконайтеся, що кожен інструмент на своїй станції, кріплення порожнє, а шлях вільний. Після підтвердження почнуться рух і повторне нагрівання.",
+    "Park all tools before pressing Resume": "Поверніть усі інструменти на станції, перш ніж натиснути «Продовжити»",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Відновлення зі станції недоступне. Перевірте інструмент і скасуйте призупинений друк.",
+    "Checking the tool sensor. Wait and press Resume again.": "Перевірка датчика інструмента. Зачекайте й знову натисніть «Продовжити»."
   },
   "pl": {
     "Adjust": "Regulacja",
@@ -1832,7 +1886,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Reset nie powoduje ruchu drukarki ani nie zmienia ustawień wstępnego grzania dyszy.",
     "If auxiliary heating is on, turn it off before resetting.": "Jeśli grzałka pomocnicza jest włączona, wyłącz ją przed resetem.",
     "Reset state": "Resetuj stan",
-    "Tool state changed or reset unnecessary.": "Stan narzędzia zmienił się lub reset nie jest potrzebny."
+    "Tool state changed or reset unnecessary.": "Stan narzędzia zmienił się lub reset nie jest potrzebny.",
+    "Toolhead temperature drop": "Spadek temperatury głowicy",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Sprawdź styki i dyszę. Upewnij się, że każde narzędzie jest w swojej stacji, uchwyt jest pusty, a tor ruchu wolny. Potwierdzenie uruchomi ruch i ponowne nagrzewanie.",
+    "Park all tools before pressing Resume": "Odłóż wszystkie narzędzia przed naciśnięciem „Wznów”",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Nie można wznowić ze stacji. Sprawdź narzędzie i anuluj wstrzymany wydruk.",
+    "Checking the tool sensor. Wait and press Resume again.": "Trwa sprawdzanie czujnika narzędzia. Poczekaj i ponownie naciśnij „Wznów”."
   },
   "cs": {
     "Adjust": "Upravit",
@@ -1896,7 +1955,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Reset tiskárnu nerozpohybuje a nezmění nastavení předehřevu trysky.",
     "If auxiliary heating is on, turn it off before resetting.": "Pokud je přídavný ohřev zapnutý, před resetem jej vypněte.",
     "Reset state": "Resetovat stav",
-    "Tool state changed or reset unnecessary.": "Stav nástroje se změnil nebo není nutné jej resetovat."
+    "Tool state changed or reset unnecessary.": "Stav nástroje se změnil nebo není nutné jej resetovat.",
+    "Toolhead temperature drop": "Pokles teploty tiskové hlavy",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Zkontrolujte kontakty a trysku. Ověřte, že je každý nástroj ve své stanici, držák je prázdný a dráha volná. Potvrzením se spustí pohyb a opětovný ohřev.",
+    "Park all tools before pressing Resume": "Před stisknutím tlačítka Pokračovat odložte všechny nástroje",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Ze stanice nelze pokračovat. Zkontrolujte nástroj a zrušte pozastavený tisk.",
+    "Checking the tool sensor. Wait and press Resume again.": "Probíhá kontrola snímače nástroje. Počkejte a znovu stiskněte Pokračovat."
   },
   "sk": {
     "Adjust": "Upraviť",
@@ -1960,7 +2024,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Pri obnovení sa tlačiareň nepohne a nastavenie predhrevu dýzy sa nezmení.",
     "If auxiliary heating is on, turn it off before resetting.": "Ak je zapnutý prídavný ohrev, pred obnovením ho vypnite.",
     "Reset state": "Obnoviť stav",
-    "Tool state changed or reset unnecessary.": "Stav nástroja sa zmenil alebo nie je potrebné ho resetovať."
+    "Tool state changed or reset unnecessary.": "Stav nástroja sa zmenil alebo nie je potrebné ho resetovať.",
+    "Toolhead temperature drop": "Pokles teploty tlačovej hlavy",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Skontrolujte kontakty a dýzu. Overte, či je každý nástroj vo svojej stanici, držiak prázdny a dráha voľná. Potvrdením sa spustí pohyb a opätovný ohrev.",
+    "Park all tools before pressing Resume": "Pred stlačením tlačidla Pokračovať odložte všetky nástroje",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Zo stanice nemožno pokračovať. Skontrolujte nástroj a zrušte pozastavenú tlač.",
+    "Checking the tool sensor. Wait and press Resume again.": "Prebieha kontrola snímača nástroja. Počkajte a znova stlačte Pokračovať."
   },
   "sl": {
     "Adjust": "Prilagodi",
@@ -2024,7 +2093,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Ponastavitev ne premakne tiskalnika in ne spremeni predgretja šobe.",
     "If auxiliary heating is on, turn it off before resetting.": "Če je pomožno gretje vklopljeno, ga pred ponastavitvijo izklopite.",
     "Reset state": "Ponastavi stanje",
-    "Tool state changed or reset unnecessary.": "Stanje orodja se je spremenilo ali ponastavitev ni potrebna."
+    "Tool state changed or reset unnecessary.": "Stanje orodja se je spremenilo ali ponastavitev ni potrebna.",
+    "Toolhead temperature drop": "Padec temperature tiskalne glave",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Preverite kontakte in šobo. Prepričajte se, da je vsako orodje v svoji postaji, nosilec prazen in pot gibanja prosta. Potrditev sproži premik in ponovno segrevanje.",
+    "Park all tools before pressing Resume": "Pred pritiskom na Nadaljuj odložite vsa orodja",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Nadaljevanje iz postaje ni mogoče. Preverite orodje in prekličite začasno ustavljeno tiskanje.",
+    "Checking the tool sensor. Wait and press Resume again.": "Preverjanje tipala orodja. Počakajte in znova pritisnite Nadaljuj."
   },
   "hr": {
     "Adjust": "Prilagodi",
@@ -2088,7 +2162,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Ponovno postavljanje ne pomiče pisač i ne mijenja postavku predgrijavanja mlaznice.",
     "If auxiliary heating is on, turn it off before resetting.": "Ako je pomoćno grijanje uključeno, isključite ga prije ponovnog postavljanja.",
     "Reset state": "Poništi stanje",
-    "Tool state changed or reset unnecessary.": "Stanje alata se promijenilo ili poništavanje nije potrebno."
+    "Tool state changed or reset unnecessary.": "Stanje alata se promijenilo ili poništavanje nije potrebno.",
+    "Toolhead temperature drop": "Pad temperature ispisne glave",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Provjerite kontakte i mlaznicu. Provjerite je li svaki alat u svojoj stanici, držač prazan i put kretanja slobodan. Potvrdom se pokreću pomicanje i ponovno zagrijavanje.",
+    "Park all tools before pressing Resume": "Odložite sve alate prije pritiska na Nastavi",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Nastavak iz stanice nije moguć. Provjerite alat i otkažite pauzirani ispis.",
+    "Checking the tool sensor. Wait and press Resume again.": "Provjera senzora alata je u tijeku. Pričekajte i ponovno pritisnite Nastavi."
   },
   "rs": {
     "Adjust": "Подеси",
@@ -2152,7 +2231,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Ресетовање не помера штампач и не мења подешавање предгревања млазнице.",
     "If auxiliary heating is on, turn it off before resetting.": "Ако је помоћно грејање укључено, искључите га пре ресетовања.",
     "Reset state": "Ресетуј стање",
-    "Tool state changed or reset unnecessary.": "Стање алата се променило или ресетовање није потребно."
+    "Tool state changed or reset unnecessary.": "Стање алата се променило или ресетовање није потребно.",
+    "Toolhead temperature drop": "Pad temperature glave štampača",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Проверите контакте и млазницу. Уверите се да је сваки алат у својој станици, да је носач празан и путања слободна. Потврдом се покрећу кретање и поновно загревање.",
+    "Park all tools before pressing Resume": "Вратите све алате у станице пре него што притиснете „Настави“",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Наставак из станице није могућ. Проверите алат и откажите паузирано штампање.",
+    "Checking the tool sensor. Wait and press Resume again.": "Провера сензора алата је у току. Сачекајте и поново притисните „Настави“."
   },
   "bg": {
     "Adjust": "Настройка",
@@ -2216,7 +2300,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "При нулиране принтерът не се движи и настройката за предварително загряване на дюзата се запазва.",
     "If auxiliary heating is on, turn it off before resetting.": "Ако допълнителният нагревател е включен, изключете го преди нулиране.",
     "Reset state": "Нулиране",
-    "Tool state changed or reset unnecessary.": "Състоянието на инструмента е променено или не е нужно нулиране."
+    "Tool state changed or reset unnecessary.": "Състоянието на инструмента е променено или не е нужно нулиране.",
+    "Toolhead temperature drop": "Спад на температурата на печатащата глава",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Проверете контактите и дюзата. Уверете се, че всеки инструмент е в своята станция, държачът е празен и пътят е свободен. След потвърждение започват движение и повторно нагряване.",
+    "Park all tools before pressing Resume": "Върнете всички инструменти по местата им, преди да натиснете „Продължи“",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Не може да се продължи от станцията. Проверете инструмента и отменете спрения на пауза печат.",
+    "Checking the tool sensor. Wait and press Resume again.": "Проверка на сензора за инструмента. Изчакайте и натиснете отново „Продължи“."
   },
   "hu": {
     "Adjust": "Beállítás",
@@ -2280,7 +2369,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Visszaállításkor a nyomtató nem mozdul el, és a fúvóka előmelegítési beállítása megmarad.",
     "If auxiliary heating is on, turn it off before resetting.": "Ha a kiegészítő fűtés be van kapcsolva, visszaállítás előtt kapcsolja ki.",
     "Reset state": "Visszaállítás",
-    "Tool state changed or reset unnecessary.": "A szerszám állapota megváltozott, vagy nincs szükség visszaállításra."
+    "Tool state changed or reset unnecessary.": "A szerszám állapota megváltozott, vagy nincs szükség visszaállításra.",
+    "Toolhead temperature drop": "A nyomtatófej hőmérsékletének csökkenése",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Ellenőrizze az érintkezőket és a fúvókát. Győződjön meg arról, hogy minden szerszám a saját állomásán van, a tartó üres, a mozgás útja szabad. A jóváhagyással elindul a mozgás és az újramelegítés.",
+    "Park all tools before pressing Resume": "A Folytatás előtt tegyen minden szerszámot a helyére",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Az állomásról nem lehet folytatni. Ellenőrizze a szerszámot, és szakítsa meg a szüneteltetett nyomtatást.",
+    "Checking the tool sensor. Wait and press Resume again.": "A szerszámérzékelő ellenőrzése folyamatban van. Várjon, majd nyomja meg újra a Folytatás gombot."
   },
   "et": {
     "Adjust": "Kohanda",
@@ -2344,7 +2438,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Lähtestamine ei liiguta printerit ega muuda düüsi eelsoojenduse seadet.",
     "If auxiliary heating is on, turn it off before resetting.": "Kui lisaküte on sees, lülita see enne lähtestamist välja.",
     "Reset state": "Lähtesta olek",
-    "Tool state changed or reset unnecessary.": "Tööriista olek muutus või lähtestamine pole vajalik."
+    "Tool state changed or reset unnecessary.": "Tööriista olek muutus või lähtestamine pole vajalik.",
+    "Toolhead temperature drop": "Prindipea temperatuuri langus",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kontrollige kontakte ja düüsi. Veenduge, et iga tööriist on oma pesas, hoidik on tühi ja liikumistee vaba. Kinnitamisel algavad liikumine ja uuesti kuumutamine.",
+    "Park all tools before pressing Resume": "Asetage kõik tööriistad oma pesadesse enne nupu „Jätka“ vajutamist",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Pesast jätkamine pole võimalik. Kontrollige tööriista ja tühistage peatatud printimine.",
+    "Checking the tool sensor. Wait and press Resume again.": "Tööriista andurit kontrollitakse. Oodake ja vajutage uuesti „Jätka“."
   },
   "lt": {
     "Adjust": "Reguliuoti",
@@ -2408,7 +2507,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Nustačius būseną iš naujo, spausdintuvas nejudės ir purkštuko pašildymo nuostata nepasikeis.",
     "If auxiliary heating is on, turn it off before resetting.": "Jei įjungtas papildomas šildymas, prieš nustatydami būseną iš naujo jį išjunkite.",
     "Reset state": "Atkurti būseną",
-    "Tool state changed or reset unnecessary.": "Įrankio būsena pasikeitė arba jos atkurti nereikia."
+    "Tool state changed or reset unnecessary.": "Įrankio būsena pasikeitė arba jos atkurti nereikia.",
+    "Toolhead temperature drop": "Spausdinimo galvutės temperatūros kritimas",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Patikrinkite kontaktus ir purkštuką. Įsitikinkite, kad kiekvienas įrankis yra savo stotelėje, laikiklis tuščias, o judėjimo kelias laisvas. Patvirtinus prasidės judėjimas ir pakartotinis kaitinimas.",
+    "Park all tools before pressing Resume": "Prieš spausdami „Tęsti“, grąžinkite visus įrankius į stoteles",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Tęsti iš stotelės negalima. Patikrinkite įrankį ir atšaukite pristabdytą spausdinimą.",
+    "Checking the tool sensor. Wait and press Resume again.": "Tikrinamas įrankio jutiklis. Palaukite ir dar kartą spauskite „Tęsti“."
   },
   "tr": {
     "Adjust": "Ayarla",
@@ -2472,7 +2576,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Sıfırlama yazıcıyı hareket ettirmez ve nozül ön ısıtma ayarını değiştirmez.",
     "If auxiliary heating is on, turn it off before resetting.": "Yardımcı ısıtıcı açıksa sıfırlamadan önce kapatın.",
     "Reset state": "Durumu sıfırla",
-    "Tool state changed or reset unnecessary.": "Takım durumu değişti veya sıfırlama gerekmiyor."
+    "Tool state changed or reset unnecessary.": "Takım durumu değişti veya sıfırlama gerekmiyor.",
+    "Toolhead temperature drop": "Baskı kafası sıcaklık düşüşü",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Temas noktalarını ve nozulu kontrol edin. Her takımın kendi istasyonunda, tutucunun boş ve hareket yolunun açık olduğundan emin olun. Onayladığınızda hareket ve yeniden ısıtma başlar.",
+    "Park all tools before pressing Resume": "Devam et düğmesine basmadan önce tüm takımları park edin",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "İstasyondan devam edilemiyor. Takımı kontrol edin ve duraklatılan baskıyı iptal edin.",
+    "Checking the tool sensor. Wait and press Resume again.": "Takım sensörü kontrol ediliyor. Bekleyip tekrar Devam et düğmesine basın."
   },
   "vi": {
     "Adjust": "Điều chỉnh",
@@ -2536,7 +2645,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Đặt lại trạng thái không làm máy in di chuyển hay thay đổi cài đặt gia nhiệt trước của vòi phun.",
     "If auxiliary heating is on, turn it off before resetting.": "Nếu bộ gia nhiệt phụ đang bật, hãy tắt trước khi đặt lại.",
     "Reset state": "Đặt lại trạng thái",
-    "Tool state changed or reset unnecessary.": "Trạng thái dụng cụ đã thay đổi hoặc không cần đặt lại."
+    "Tool state changed or reset unnecessary.": "Trạng thái dụng cụ đã thay đổi hoặc không cần đặt lại.",
+    "Toolhead temperature drop": "Nhiệt độ đầu in giảm",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kiểm tra các tiếp điểm và đầu phun. Đảm bảo từng dụng cụ nằm đúng trạm riêng, giá gắn đang trống và đường di chuyển không có vật cản. Khi xác nhận, máy sẽ di chuyển và gia nhiệt lại.",
+    "Park all tools before pressing Resume": "Đưa mọi dụng cụ về trạm trước khi nhấn Tiếp tục",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Không thể tiếp tục từ trạm. Kiểm tra dụng cụ và hủy bản in đang tạm dừng.",
+    "Checking the tool sensor. Wait and press Resume again.": "Đang kiểm tra cảm biến dụng cụ. Hãy đợi rồi nhấn Tiếp tục lần nữa."
   },
   "ar": {
     "Adjust": "ضبط",
@@ -2600,7 +2714,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "لن تؤدي إعادة الضبط إلى تحريك الطابعة أو تغيير إعداد التسخين المسبق للفوهة.",
     "If auxiliary heating is on, turn it off before resetting.": "إذا كان السخان المساعد يعمل، فأوقفه قبل إعادة الضبط.",
     "Reset state": "إعادة ضبط الحالة",
-    "Tool state changed or reset unnecessary.": "تغيّرت حالة الأداة أو لا حاجة إلى إعادة ضبطها."
+    "Tool state changed or reset unnecessary.": "تغيّرت حالة الأداة أو لا حاجة إلى إعادة ضبطها.",
+    "Toolhead temperature drop": "انخفاض درجة حرارة رأس الطباعة",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "افحص نقاط التلامس والفوهة. تأكد من وجود كل أداة في محطتها وأن الحامل فارغ ومسار الحركة خالٍ من العوائق. تبدأ الحركة وإعادة التسخين عند التأكيد.",
+    "Park all tools before pressing Resume": "أعد جميع الأدوات إلى محطاتها قبل الضغط على «استئناف»",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "يتعذر الاستئناف من المحطة. افحص الأداة وألغِ الطباعة المتوقفة مؤقتًا.",
+    "Checking the tool sensor. Wait and press Resume again.": "جارٍ فحص مستشعر الأداة. انتظر ثم اضغط على «استئناف» مجددًا."
   },
   "fa": {
     "Adjust": "تنظیم",
@@ -2664,7 +2783,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "بازنشانی چاپگر را حرکت نمی‌دهد و تنظیم پیش‌گرمایش نازل را تغییر نمی‌دهد.",
     "If auxiliary heating is on, turn it off before resetting.": "اگر گرم‌کن کمکی روشن است، پیش از بازنشانی آن را خاموش کنید.",
     "Reset state": "بازنشانی وضعیت",
-    "Tool state changed or reset unnecessary.": "وضعیت ابزار تغییر کرده یا نیازی به بازنشانی نیست."
+    "Tool state changed or reset unnecessary.": "وضعیت ابزار تغییر کرده یا نیازی به بازنشانی نیست.",
+    "Toolhead temperature drop": "افت دمای هد چاپ",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "اتصال‌ها و نازل را بررسی کنید. مطمئن شوید هر ابزار در جایگاه خودش است، نگهدارنده خالی است و مسیر حرکت مانعی ندارد. با تأیید، حرکت و گرم‌کردن مجدد آغاز می‌شود.",
+    "Park all tools before pressing Resume": "پیش از فشردن «ادامه»، همهٔ ابزارها را به جایگاهشان برگردانید",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "ادامه از جایگاه ممکن نیست. ابزار را بررسی و چاپ متوقف‌شده را لغو کنید.",
+    "Checking the tool sensor. Wait and press Resume again.": "حسگر ابزار در حال بررسی است. صبر کنید و دوباره «ادامه» را بزنید."
   },
   "he": {
     "Adjust": "כוונון",
@@ -2728,7 +2852,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "האיפוס אינו מזיז את המדפסת ואינו משנה את הגדרת החימום המקדים של הדיזה.",
     "If auxiliary heating is on, turn it off before resetting.": "אם גוף החימום הנוסף פועל, יש לכבות אותו לפני האיפוס.",
     "Reset state": "איפוס מצב",
-    "Tool state changed or reset unnecessary.": "מצב הכלי השתנה או שאין צורך באיפוס."
+    "Tool state changed or reset unnecessary.": "מצב הכלי השתנה או שאין צורך באיפוס.",
+    "Toolhead temperature drop": "ירידה בטמפרטורת ראש ההדפסה",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "בדקו את המגעים ואת הפייה. ודאו שכל כלי נמצא בתחנה שלו, שהתושבת ריקה ושמסלול התנועה פנוי. עם האישור יתחילו התנועה והחימום מחדש.",
+    "Park all tools before pressing Resume": "החזירו את כל הכלים לתחנות לפני הלחיצה על ״המשך״",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "לא ניתן להמשיך מהתחנה. בדקו את הכלי ובטלו את ההדפסה המושהית.",
+    "Checking the tool sensor. Wait and press Resume again.": "חיישן הכלי נבדק. המתינו ולחצו שוב על ״המשך״."
   },
   "de_formal": {
     "Adjust": "Anpassen",
@@ -2792,7 +2921,12 @@
     "Resetting does not move the printer or change nozzle preheat.": "Beim Zurücksetzen bewegt sich der Drucker nicht. Die Vorheizeinstellung der Düse bleibt erhalten.",
     "If auxiliary heating is on, turn it off before resetting.": "Schalten Sie vor dem Zurücksetzen die Zusatzheizung aus, falls sie aktiv ist.",
     "Reset state": "Zurücksetzen",
-    "Tool state changed or reset unnecessary.": "Werkzeugstatus geändert oder Zurücksetzen nicht erforderlich."
+    "Tool state changed or reset unnecessary.": "Werkzeugstatus geändert oder Zurücksetzen nicht erforderlich.",
+    "Toolhead temperature drop": "Temperaturabfall am Werkzeugkopf",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Prüfen Sie Kontakte und Düse. Stellen Sie sicher, dass jedes Werkzeug in seiner Station sitzt, die Aufnahme leer und der Fahrweg frei ist. Nach Bestätigung starten Bewegung und erneutes Aufheizen.",
+    "Park all tools before pressing Resume": "Parken Sie alle Werkzeuge vor dem Fortsetzen",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Wiederaufnahme aus der Station nicht möglich. Prüfen Sie das Werkzeug und brechen Sie den pausierten Druck ab.",
+    "Checking the tool sensor. Wait and press Resume again.": "Werkzeugsensor wird geprüft. Warten Sie und drücken Sie erneut auf Fortsetzen."
   },
   "ja": {
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
@@ -2821,6 +2955,10 @@
     "다음 구간 예약 지연": "次区間の予約遅延",
     "후속 이동 취소": "以降の移動を中止",
     "툴 센서 변경": "ツールセンサー変化",
-    "이상 기록 잠금": "異常ロック"
+    "이상 기록 잠금": "異常ロック",
+    "Toolhead temperature drop": "ツールヘッドの温度急低下",
+    "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "接点とノズルを点検し、全工具が所定のドックにあり、マウントが空で経路に障害物がないことを確認してください。確認すると移動と再加熱が始まります。",
+    "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "復旧できません。ツールを確認し、印刷を中止してください。",
+    "Checking the tool sensor. Wait and press Resume again.": "工具センサーを確認中です。少し待ってから再開を押してください。"
   }
 }

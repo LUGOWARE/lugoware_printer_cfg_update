@@ -386,6 +386,8 @@ class DetachableHeaterSensor:
             return
         if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'manual_dock':
             raise gcmd.error('Contact not restored. Inspect tool and heater contacts.')
+        if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_retry':
+            raise gcmd.error('Contact not restored. Inspect tool and heater contacts.')
         for attempt in range(3):
             if self.failed or self.printer.is_shutdown():
                 raise gcmd.error('Toolhead safety stop during dock check')
@@ -457,7 +459,9 @@ class DetachableHeaterSensor:
 
     def show_tool_fault(self, slot, reason):
         text = 'T%d 툴헤드의 센서를 확인하세요' % (slot + 1) if slot in range(4) else '툴헤드의 센서를 확인하세요'
-        if HEAT_STALL in reason:
+        if reason.startswith('Auxiliary rapid temperature drop ('):
+            text = reason
+        elif HEAT_STALL in reason:
             text = reason.split(HEAT_STALL)[0] + HEAT_STALL
         gcode = self.source.gcode
         if text != reason:
@@ -667,7 +671,8 @@ class DetachableHeaterSensor:
             raise self.printer.command_error('Toolhead heater safety stop is active')
         fast = self.printer.lookup_object('fast_cancel', None)
         self.dock_recovery_travel = (
-            gcmd.get_int('RECOVERY_TRAVEL', 0) and self.recovery_travel_active(fast))
+            (gcmd.get_int('RECOVERY_TRAVEL', 0) or self.drop_hold.phase == 'preprime_retry')
+            and self.recovery_travel_active(fast))
         self.dock_stage = 'preheat' if fast and fast.phase == 'docking' and (
             self.dock_recovery_travel or self.context(self.source.reactor.monotonic())[1] == 'printing') else None
         self.dock_open_until = None
@@ -678,14 +683,22 @@ class DetachableHeaterSensor:
         self.dock_pending = bool(target)
         self.begin_nozzle_dock_recovery(self.source.reactor.monotonic(), target)
 
+    prime_waiting = False
+
     def wait_for_prime(self, gcmd, target=None):
         fast = self.printer.lookup_object('fast_cancel', None)
         recovery = getattr(fast, 'dock_recovery', None)
         if recovery is None:
             return self.wait_prime_temperature(gcmd, target, fast)
         # Long preheat waits can still commit an executed recovery checkpoint.
-        return recovery.run_guarded(lambda: self.wait_prime_temperature(gcmd, target, fast),
-                                    'Toolhead pre-prime heat wait', keep_checkpoint=True)
+        self.prime_waiting = True
+        try:
+            return recovery.run_guarded(lambda: self.wait_prime_temperature(gcmd, target, fast),
+                                        'Toolhead pre-prime heat wait', keep_checkpoint=True)
+        finally:
+            self.prime_waiting = False
+            if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_cut':
+                self.drop_hold.stop('verification failed')
 
     def wait_prime_temperature(self, gcmd, target, fast_cancel):
         if target is None:
@@ -700,6 +713,11 @@ class DetachableHeaterSensor:
         while True:
             if self.failed or self.printer.is_shutdown():
                 raise gcmd.error('Toolhead heater safety stop before prime')
+            if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_cut':
+                return self.drop_hold.finish_preprime(gcmd, reactor.monotonic())
+            if (getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_retry'
+                    and (self.dock_open_until is not None or now >= deadline)):
+                raise gcmd.error('Contact not restored. Inspect tool and heater contacts.')
             if fast_cancel and fast_cancel.stop_wait():
                 # FAST_CANCEL_PRIME will skip extrusion and run the safe dock exit.
                 self.dock_stage = None
@@ -725,6 +743,11 @@ class DetachableHeaterSensor:
                                 or self.printer.lookup_object('extruder').get_heater().get_temp(now)[0] >= nozzle - 5.)
                 if nozzle_ready and nozzle_minimum:
                     nozzle_ready = self.printer.lookup_object('extruder').get_heater().get_temp(now)[0] >= nozzle_minimum
+                if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_retry':
+                    n = self.nozzle_heater
+                    nozzle_ready = (nozzle_ready and n.can_extrude and n.target_temp > 0
+                                    and abs(n.get_temp(now)[0] - n.target_temp) <= 5.
+                                    and abs(sensor['temperature'] - target) <= self.source.prime_temperature_margin)
                 if self.heater.target_temp == target and sensor['temperature'] >= threshold and nozzle_ready:
                     if getattr(self, 'dock_stage', None) == 'preheat':
                         self.dock_stage = 'prime'
@@ -743,6 +766,8 @@ class DetachableHeaterSensor:
                     logging.error('%s (%.1f/%.1f C, PWM %.3f, %.1fs, range %.1f..%.1f C)',
                                   reason, temp, target, pwm, now - samples[0][0],
                                   min(x[1] for x in samples), max(x[1] for x in samples))
+                    if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_retry':
+                        raise gcmd.error(reason)
                     self.pause_at_dock(gcmd, fast_cancel, reason)
                     return
             else:
@@ -1157,10 +1182,10 @@ class DetachableHeaterSensor:
         if (not fast.requested and not fast.dock_abort and self.dock_open_until is None
                 and self.wait_dock_link(fast, 'connected')):
             self.dock_stage = 'exit'
-            if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'manual_dock':
+            if getattr(getattr(self, 'drop_hold', None), 'phase', None) in ('manual_dock', 'preprime_retry'):
                 self.drop_hold.prime_verified = not self.prime_incomplete
             return
-        if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'manual_dock':
+        if getattr(getattr(self, 'drop_hold', None), 'phase', None) in ('manual_dock', 'preprime_retry'):
             raise gcmd.error('Contact lost during prime')
         toolhead.wait_moves()
         while not fast.requested and self.dock_open_until is not None:
@@ -1198,7 +1223,13 @@ class DetachableHeaterSensor:
         fast = self.printer.lookup_object('fast_cancel')
         now = self.source.reactor.monotonic()
         _, state, job, blocked = self.context(now)
-        if gcmd.get_int('RECOVERY_RETURN', 0):
+        if getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_retry':
+            head.wait_moves()
+            if (self.failed or fast.requested or fast.cleaning or self.printer.is_shutdown()
+                    or not 0 <= self.source.reactor.monotonic()-self.source.last <= .35):
+                raise gcmd.error('Toolhead connection failed at dock exit; print paused')
+        if (gcmd.get_int('RECOVERY_RETURN', 0)
+                or getattr(getattr(self, 'drop_hold', None), 'phase', None) == 'preprime_retry'):
             self.dock_recovery_travel = False
             # Recovery moved at clearance and must validate the connector before Z descent.
             if (fast.dock_abort or self.dock_stage != 'exit' or self.dock_open_until is not None
@@ -1644,6 +1675,8 @@ class DetachableHeaterSensor:
             self.trace.add(read_time, getattr(self.source,'raw',None), temperature,
                            'connected', self.heater, False)
             hold = self.drop_hold
+            if hold.phase == 'preprime':
+                hold.preprime_edge(False)
             if hold.active and hold.contact:
                 hold.contact_returned = True
             if (hold.active and hold.phase == 'observing' and hold.stable is not None
@@ -1743,7 +1776,13 @@ class DetachableHeaterSensor:
                         event_peak = self.print_band.peak
                         self.print_band.reset()
                     nozzle_target = getattr(nozzle,'target_temp',None)
-                    recovering = self.drop_hold.begin(now, context, target, event_peak if warning else peak, temperature)
+                    if reason == 'rapid temperature drop' and self.dock_stage == 'preheat':
+                        try:
+                            recovering = self.drop_hold.begin_preprime(now, context, temperature, target, pwm)
+                        except Exception:
+                            logging.exception('Cannot arm pre-prime pause')
+                    else:
+                        recovering = self.drop_hold.begin(now, context, target, event_peak if warning else peak, temperature)
                     if recovering:
                         self.drop_hold.reason = reason
                     self.trace.save(self, now, context, dict(
@@ -1786,6 +1825,8 @@ class DetachableHeaterSensor:
             self.fault('Temperature %.3f above maximum %.3f' % (temperature, self.maximum))
             return
         hold = getattr(self, 'drop_hold', None)
+        if hold and hold.phase == 'preprime':
+            hold.preprime_edge(state == 'disconnected' and temperature is None)
         if (hold and hold.active and state == 'disconnected' and temperature is None
                 and hold.cold_open()):
             self.valid_samples = 0
@@ -1953,6 +1994,10 @@ class DetachableHeaterSensor:
                 self.inspect_manual_off(eventtime)
             return eventtime + .1
         hold = getattr(self, 'drop_hold', None)
+        if hold and hold.phase in ('preprime_cut', 'preprime') and not self.failed:
+            if (not hold.outputs_off() or self.dock_pending
+                    or (hold.phase == 'preprime_cut' and eventtime > hold.pre_deadline)):
+                hold.stop('verification failed')
         if hold and hold.active and not self.failed:
             self.drop_hold.tick(eventtime)
         if not self.failed and not (hold and hold.locked()):

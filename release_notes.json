@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.73",
+    "version": "1.3.74",
     "date": "2026/12/30",
     "notes": {
       "ko": [
-        "XY 모터 보정 중 상태 응답이 일시적으로 늦으면 상태만 한 번 다시 조회합니다. 계속 늦으면 다음 이동을 차단합니다."
+        "보조형에서 프라임 전 예열 중 온도가 급락하면 히터를 끄고 정지 상태가 확인되면 일시정지합니다. 접점과 노즐을 점검하고 모든 툴을 거치한 뒤 이동 경로를 확인하고 재개하세요. 안전 확인 실패 시 보호 정지를 유지합니다."
       ],
       "en": [
-        "XY motor calibration retries a delayed status query once without repeating the move. A second delay blocks further movement."
+        "On auxiliary models, a rapid drop during pre-prime heating cuts heat and pauses the print if stationary. Check contacts and nozzle, park all tools and clear the path before resuming. Failed safety checks keep the printer stopped."
       ],
       "ja": [
-        "XYモーター補正中に状態の応答が遅れた場合、状態だけを一度再取得します。再び遅れた場合は次の移動を停止します。"
+        "補助型でプライム前の予熱中に温度が急低下すると、加熱を停止し、静止確認後に一時停止します。接点とノズルを点検し、全ツールを格納し、経路を確認してから再開してください。安全確認に失敗すると保護停止を維持します。"
       ],
       "zh_CN": [
-        "XY 电机校准期间，若状态响应延迟，仅重新查询一次状态。若再次延迟，将阻止后续移动。"
+        "辅助型在预挤出前预热时若温度骤降，将停止加热，确认静止后暂停打印。检查触点和喷嘴，将所有工具放回各自的停靠位并确认路径畅通后再恢复。安全检查失败时保持保护停机。"
       ],
       "zh_TW": [
-        "XY 馬達校正期間，若狀態回應延遲，僅重新查詢一次狀態。若再次延遲，將阻止後續移動。"
+        "輔助型在預擠出前預熱時若溫度驟降，將停止加熱，確認靜止後暫停列印。檢查接點和噴嘴，將所有工具放回各自的停靠位並確認路徑暢通後再恢復。安全檢查失敗時保持保護停機。"
       ],
       "es": [
-        "Si la respuesta de estado se retrasa durante la calibración de los motores XY, se repite solo la consulta una vez. Un segundo retraso bloquea los movimientos siguientes."
+        "En modelos auxiliares, una caída brusca durante el calentamiento previo al cebado corta el calor y pausa la impresión si se confirma la inmovilidad. Revise los contactos y la boquilla, aparque todas las herramientas y despeje la ruta antes de reanudar. Si falla la verificación de seguridad, la máquina permanece detenida."
       ],
       "jp": [
-        "XYモーター補正中に状態の応答が遅れた場合、状態だけを一度再取得します。再び遅れた場合は次の移動を停止します。"
+        "補助型でプライム前の予熱中に温度が急低下すると、加熱を停止し、静止確認後に一時停止します。接点とノズルを点検し、全ツールを格納し、経路を確認してから再開してください。安全確認に失敗すると保護停止を維持します。"
       ],
       "zh": [
-        "XY 电机校准期间，若状态响应延迟，仅重新查询一次状态。若再次延迟，将阻止后续移动。"
+        "辅助型在预挤出前预热时若温度骤降，将停止加热，确认静止后暂停打印。检查触点和喷嘴，将所有工具放回各自的停靠位并确认路径畅通后再恢复。安全检查失败时保持保护停机。"
       ]
     }
   }

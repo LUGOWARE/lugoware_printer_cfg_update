@@ -53,6 +53,14 @@ class DockRecovery:
             permitted = command in ('M112','CANCEL_PRINT','FAST_CANCEL','TURN_OFF_HEATERS',
                                     'M105','M114','STATUS','GET_POSITION','QUERY_ENDSTOPS',
                                     'RESTART','FIRMWARE_RESTART')
+            if (hold.phase == 'preprime' and depth == 1 and command == 'TOOLHEAD_RESUME_DOCK'
+                    and self.record and self.record.get('preprime') and self.available()):
+                permitted = True
+            if (hold.phase == 'preprime_cut' and depth > 1
+                    and line == 'SAVE_GCODE_STATE NAME=PAUSE_STATE'
+                    and hold.internal_lines == [line]):
+                hold.internal_lines.pop()
+                permitted = True
             if (hold.phase == 'contact_inspection' and depth == 1
                     and command == 'TOOLHEAD_RESUME_DOCK' and getattr(self,'record',None) and self.available()
                     and self.record.get('contact') is True):
@@ -603,6 +611,57 @@ class DockRecovery:
                 logging.info('%s callback timing: %s', label, samples)
 
     def resume(self, gcmd):
+        record = self.record
+        if not record or not record.get('preprime'):
+            return self._resume(gcmd)
+        fast = self.fast
+        a = fast.toolhead_adapter
+        h = a.drop_hold
+        token = gcmd.get_int('CONFIRMED', 0)
+
+        def verify():
+            now = self.reactor.monotonic()
+            if (not self.available() or token != record['id'] or self.record is not record
+                    or h.phase != 'preprime' or not h.pre_empty or a.failed or a.dock_pending
+                    or gcmd.get_int('PARK_ATTACHED', 0) or fast.slot != h.slot
+                    or not h.outputs_off() or h.pre_pose != h.preprime_pose(now)
+                    or fast.sd.next_file_position != h.pre_offset
+                    or not self.printer.lookup_object('pause_resume').sd_paused
+                    or a.context(now)[1:] != ('paused', h.name, False)
+                    or not 0 <= now-a.source.last <= .35):
+                raise gcmd.error('No recoverable dock pause. Confirm the tool is parked before retrying.')
+            self.require_safe(gcmd, record, at_dock=True)
+
+        verify()
+        a.source.begin_link_check()
+        if not a.wait_dock_link(fast, 'disconnected', self.reactor.monotonic() + 2.):
+            raise gcmd.error('Empty carriage could not be verified. Print remains paused.')
+        verify()
+        # Only the already-confirmed, mutex-owned command can run the route.
+        h.phase = 'preprime_retry'
+        h.prime_verified = h.resume_permit = False
+        try:
+            self._resume(gcmd)
+            if (h.resume_permit or self.record is not None or not fast.sd.is_active()
+                    or self.printer.lookup_object('pause_resume').is_paused):
+                raise gcmd.error('Dock recovery did not finish. Inspect the tool before retrying.')
+            h.phase = 'idle'
+        finally:
+            h.resume_permit = False
+            if h.phase == 'preprime_retry':
+                fast.sd.must_pause_work = True
+                h.phase = 'preprime'
+                record['unsafe_replay'] = True
+                fast.phase, fast.critical = 'dock_sensor_hold', True
+                try:
+                    h.cut()
+                    if not h.outputs_off():
+                        h.stop('verification failed')
+                except Exception:
+                    a.fault('Tool contact inspection stopped: verification failed')
+                    raise
+
+    def _resume(self, gcmd):
         if not self.available() or gcmd.get_int('CONFIRMED', 0) != self.record['id']:
             raise gcmd.error('No recoverable dock pause. Confirm the tool is parked before retrying.')
         record = self.record
@@ -694,12 +753,13 @@ class DockRecovery:
                     raise gcmd.error('Check the empty carriage before docking.')
                 record.update(kind='park_dock', slot=record['target'], parked_clear=False)
             started_dock = True
-            run(record['dock'])
+            # The original dock already performed its E0.2 nudge.
+            run(record['dock'] + (' CONTACT_REDOCK=1' if record.get('preprime') else ''))
             if fast.dock_abort or fast.requested or self.printer.is_shutdown():
                 return
             if fast.phase != 'docked' or fast.slot != record['slot']:
                 raise gcmd.error('The tool did not finish docking.')
-            if record.get('kind') == 'park_dock':
+            if record.get('kind') == 'park_dock' or record.get('preprime'):
                 self.require_redocked(gcmd, record)
             for script in record['continuation']:
                 run(script)
@@ -710,8 +770,10 @@ class DockRecovery:
                 return
             # Resume the SD file after the interrupted command without moving
             # back to the original pause point, which is inside the dock.
-            if record.get('kind') == 'park_dock':
+            if record.get('kind') == 'park_dock' or record.get('preprime'):
                 self.require_redocked(gcmd, record)
+            if record.get('preprime'):
+                fast.toolhead_adapter.drop_hold.resume_permit = True
             run('SAVE_GCODE_STATE NAME=PAUSE_STATE\nBASE_RESUME')
         except Exception:
             if started_dock:
@@ -824,6 +886,16 @@ class DockRecovery:
                 or tool['active_tool'] != record['slot'] or tool['is_parked']
                 or source.get_status(now)['state'] != 'connected'):
             raise gcmd.error('The tool did not finish docking. Print recovery stopped.')
+        if record.get('preprime'):
+            a = self.fast.toolhead_adapter
+            n, aux = self.heaters()
+            if (not a.drop_hold.prime_verified or a.failed or not n.can_extrude
+                    or a.dock_stage is not None or a.dock_open_until is not None
+                    or not n.target_temp > 0 or not aux.target_temp > 0
+                    or not 0 <= now-source.last <= .35 or not a.wait_dock_link(self.fast, 'connected')
+                    or not abs(n.get_temp(now)[0]-n.target_temp) <= 5.
+                    or not abs(source.get_status(now)['temperature']-aux.target_temp) <= source.prime_temperature_margin):
+                raise gcmd.error('Recovered tool or prime not ready')
         if record.get('contact'):
             h = self.fast.toolhead_adapter.drop_hold
             n, aux = self.heaters()
