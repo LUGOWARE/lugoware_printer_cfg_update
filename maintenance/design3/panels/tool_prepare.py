@@ -187,7 +187,9 @@ class Panel(ScreenPanel):
 
     def _notify(self, message):
         logging.warning("Preparation notice: %s", message)
-        self._screen.show_popup_message(self._compact_message(message))
+        from ks_includes.printer_messages import translate_printer_message
+        localized = translate_printer_message(message, _)
+        self._screen.show_popup_message(localized if localized is not None else self._compact_message(message))
 
     def _extrude_current(self, widget, diameter):
         # Common extrusion buttons always target the physically reported tool.
@@ -237,12 +239,18 @@ class Panel(ScreenPanel):
         prep = status.get('gcode_macro PREPARE_STATE', {})
         fast = status.get('fast_cancel', {})
         slot = tool.get('active_tool')
+        target = status.get('extruder', {}).get('target')
         now = time.monotonic()
+        sensor = status.get('filament_switch_sensor toolhead_sensor', {})
         eligible = (type(slot) is int and slot in range(4)
                     and self._reset_candidate(status)
-                    and tool.get('changing') == 0 and prep.get('busy') == 0
-                    and status.get('filament_switch_sensor toolhead_sensor', {}).get('filament_detected') is False
-                    and status.get('extruder', {}).get('target') == 0
+                    and ((tool.get('changing') == 0 and prep.get('busy') == 0)
+                         or prep.get('motor_released') == 1)
+                    and sensor.get('filament_detected') is False
+                    and (sensor.get('source') != 'PA2 thermistor' or
+                         (sensor.get('state') == 'disconnected' and sensor.get('sensor_connected') is False
+                          and sensor.get('diagnostic_only') is False))
+                    and type(target) in (int, float) and 0 <= target < float('inf')
                     and status.get('pause_resume', {}).get('is_paused') is False
                     and fast.get('requested') is False and fast.get('cleaning') is False
                     and fast.get('phase') in ('normal', 'empty', 'docked')
@@ -272,32 +280,61 @@ class Panel(ScreenPanel):
     def _offer_reset(self):
         if self._confirm_dialog is not None:
             return
-        label = Gtk.Label(label=_('Tool state incomplete. Turn off nozzle and tool heating. Check that the mount is empty and all tools are parked. Reset does not move the printer.'))
-        wrap_label(label, 32, lines=-1)
-        label.set_justify(Gtk.Justification.CENTER)
+        aux = 'heater_generic Toolhead'
+        has_aux = bool(self._printer.get_config_section(aux) or
+                       self._printer.get_config_section('temperature_toolhead_sensor toolhead_sensor'))
+        target = self._status.get(aux, {}).get('target')
+        blocked = has_aux and not (type(target) in (int, float) and target == 0)
+        slot = self._status.get('gcode_macro TOOL_STATE', {}).get('active_tool')
+        sensor = self._status.get('filament_switch_sensor toolhead_sensor', {})
+        blocked = (blocked or type(slot) is not int or slot not in range(-1, 4)
+                   or sensor.get('filament_detected') is not False
+                   or (has_aux and (sensor.get('state') != 'disconnected'
+                                    or sensor.get('sensor_connected') is not False
+                                    or sensor.get('diagnostic_only') is not False)))
+        title = _('Check tool mount status')
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20, hexpand=True, vexpand=True)
+        body.set_valign(Gtk.Align.CENTER)
+        body.set_margin_start(12)
+        body.set_margin_end(12)
+        lines = [title, _('Check that the mount is empty and all tools are parked.'),
+                 _('Resetting does not move the printer or change nozzle preheat.')]
+        if has_aux:
+            lines.append(_('If auxiliary heating is on, turn it off before resetting.'))
+        for i, text in enumerate(lines):
+            label = Gtk.Label(label=text, hexpand=True)
+            wrap_label(label, 32, lines=-1)
+            if i == 0:
+                attrs = Pango.AttrList()
+                attrs.insert(Pango.attr_weight_new(Pango.Weight.BOLD))
+                attrs.insert(Pango.attr_scale_new(1.2))
+                label.set_attributes(attrs)
+            body.pack_start(label, False, True, 0)
         self._confirm_dialog = self._gtk.Dialog(
-            _('Reset tool state'),
-            [{'name': _('Confirm empty mount'), 'response': Gtk.ResponseType.YES},
-             {'name': _('Cancel'), 'response': Gtk.ResponseType.NO}], label,
+            title,
+            [{'name': _('Reset state'), 'response': Gtk.ResponseType.YES},
+             {'name': _('Cancel'), 'response': Gtk.ResponseType.NO}], body,
             self._reset_response, self._generation, self._screen._ws,
-            self._status.get('gcode_macro TOOL_STATE', {}).get('active_tool'))
+            slot)
+        self._confirm_dialog.set_response_sensitive(Gtk.ResponseType.YES, not blocked)
+        self._confirm_dialog.set_default_response(Gtk.ResponseType.NO)
 
     def _reset_response(self, dialog, response, generation, socket, slot=None):
-        if dialog is not getattr(self, '_confirm_dialog', None):
+        if dialog is None or dialog is not getattr(self, '_confirm_dialog', None):
             return
         self._auto_reset_slot = None
-        self._gtk.remove_dialog(dialog)
         self._confirm_dialog = None
-        if (response != Gtk.ResponseType.YES or not self._active or generation != self._generation
+        allowed = dialog.get_widget_for_response(Gtk.ResponseType.YES).get_sensitive()
+        self._gtk.remove_dialog(dialog)
+        if (type(slot) is not int or slot not in range(-1, 4)
+                or not allowed or response != Gtk.ResponseType.YES or not self._active or generation != self._generation
                 or self._action_pending or self._action_query is not None
                 or socket is not self._screen._ws or not socket.connected):
             return
         self._action_pending = True
         self._sent_action = ('reset', None)
         try:
-            script = 'LUGO_RESET_TOOL_STATE CONFIRM_EMPTY=1'
-            if type(slot) is int and slot in (-1, 0, 1, 2, 3):
-                script += ' EXPECTED_TOOL=%d' % slot
+            script = 'LUGO_RESET_TOOL_STATE CONFIRM_EMPTY=1 EXPECTED_TOOL=%d' % slot
             if socket.send_method('printer.gcode.script', {'script': script},
                                   self._tracked_done()) is False:
                 raise RuntimeError('Reset request not sent')
@@ -373,6 +410,8 @@ class Panel(ScreenPanel):
                 "webhooks": ["state"], "print_stats": ["state"],
                 "idle_timeout": ["state"], "gcode_macro TOOL_STATE": None,
                 "gcode_macro PREPARE_STATE": None,
+                **({"heater_generic Toolhead": ["target"]}
+                   if self._printer.get_config_section("heater_generic Toolhead") else {}),
                 "filament_switch_sensor toolhead_sensor": None}},
                 self._action_status_received, token, self._generation, socket,
                 action, tool, diameter, confirmed_from)
@@ -508,6 +547,8 @@ class Panel(ScreenPanel):
             error = response["error"]
             text = error.get("message", str(error)) if isinstance(error, dict) else str(error)
             self._notify(text)
+        elif completed and completed[0] == 'motor_off':
+            self._empty_sample = self._empty_notified = None
         elif completed and completed[0] == 'reset':
             self._display_pending_tool = None
             self._notify(_('Tool state reset. Select an action again.'))
@@ -666,7 +707,7 @@ class Panel(ScreenPanel):
         # Macro variables are not subscribed on every KlipperScreen version.
         objects = {"webhooks": ["state"]}
         for name, fields in (
-            ("gcode_macro PREPARE_STATE", ["busy", "error", "last_tool"]),
+            ("gcode_macro PREPARE_STATE", ["busy", "error", "last_tool", "motor_released"]),
             ("idle_timeout", ["state"]),
             ("print_stats", ["state"]),
             ("gcode_macro TOOL_STATE", ["active_tool", "changing", "is_parked", "parked_tool"]),
@@ -679,10 +720,10 @@ class Panel(ScreenPanel):
                 and self._printer.get_config_section("temperature_toolhead_sensor toolhead_sensor")
             )
             if name in ("print_stats", "idle_timeout") or self._printer.get_config_section(name) or temperature_presence:
-                objects[name] = fields
+                objects[name] = None if temperature_presence else fields
         self._pending = True
         self._requested_at = time.monotonic()
-        if self._printer.get_config_section('filament_switch_sensor toolhead_sensor') and not self._printer.get_config_section('temperature_toolhead_sensor toolhead_sensor'):
+        if 'filament_switch_sensor toolhead_sensor' in objects:
             objects['pause_resume'] = ['is_paused']
             objects['fast_cancel'] = ['requested', 'cleaning', 'phase']
         try:
@@ -726,7 +767,7 @@ class Panel(ScreenPanel):
             self._notify(_('No nozzle detected.\nCheck the toolhead.'))
         self._reported_error = error
         self._job_active = status.get('print_stats', {}).get('state') not in ('standby', 'complete', 'cancelled')
-        if not self._printer.get_config_section('temperature_toolhead_sensor toolhead_sensor'):
+        if 'filament_switch_sensor toolhead_sensor' in status or getattr(self, '_auto_reset_slot', None) is not None:
             self._switch_level = status.get('filament_switch_sensor toolhead_sensor', {}).get('filament_detected')
             previous = getattr(self, '_empty_sample', None)
             self._manual_empty_notice(status)

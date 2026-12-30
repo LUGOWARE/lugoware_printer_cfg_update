@@ -207,6 +207,7 @@ class DetachableHeaterSensor:
         self.manual_detach = None
         self.dock_checked_slot = None
         self.heat_off_sequence = 0
+        self.reset_nozzle_target = None
         self.manual_controls = None
         self.manual_targets = None
         self.require_open = False
@@ -298,6 +299,8 @@ class DetachableHeaterSensor:
                 if self.failed or status['state'] != 'connected' or self.valid_samples < 9:
                     raise self.printer.command_error('Toolhead sensor is not connected; heating blocked')
             original_set_temp(degrees)
+            if degrees:
+                self.reset_nozzle_target = None
             if not degrees:
                 self.heat_start = None
                 self.heat_watch.reset()
@@ -1878,6 +1881,13 @@ class DetachableHeaterSensor:
         if self.manual_detach is not None or self.manual_inspection is not None:
             return
         nozzle, aux = self.nozzle_heater, self.heater
+        # A disconnected sensor can bounce after an operator reset. A retained
+        # nozzle setpoint alone must not arm the auxiliary heater on reconnect.
+        if getattr(self, 'reset_nozzle_target', None) is not None:
+            if nozzle.target_temp == self.reset_nozzle_target and not aux.target_temp:
+                self.manual_targets = (nozzle.target_temp, 0., False)
+                return
+            self.reset_nozzle_target = None
         observed = (nozzle.target_temp, aux.target_temp)
         sensor_state = self.source.get_status(now)['state']
         connected = sensor_state == 'connected' and self.valid_samples >= 9

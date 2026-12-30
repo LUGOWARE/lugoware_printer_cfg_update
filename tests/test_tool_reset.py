@@ -114,10 +114,12 @@ class ResetTests(unittest.TestCase):
         ui = Obj(_gtk=mock.Mock(), _screen=Obj(_ws=socket), _active=True, _generation=2,
                  _action_pending=False, _action_query=None, _action_done=mock.Mock())
         ui._tracked_done = lambda: ui._action_done
-        for choice, generation in [(0, 2), (1, 1), (1, 2), (1, 2)]:
-            ns['_reset_response'](ui, None, choice, generation, socket)
+        for choice, generation, slot in [(0, 2, 0), (1, 1, 0), (1, 2, None), (1, 2, -1)]:
+            dialog = ui._confirm_dialog = mock.Mock()
+            ns['_reset_response'](ui, dialog, choice, generation, socket, slot)
+        ns['_reset_response'](ui, dialog, 1, 2, socket, -1)
         socket.send_method.assert_called_once_with('printer.gcode.script',
-            {'script': 'LUGO_RESET_TOOL_STATE CONFIRM_EMPTY=1'}, ui._action_done)
+            {'script': 'LUGO_RESET_TOOL_STATE CONFIRM_EMPTY=1 EXPECTED_TOOL=-1'}, ui._action_done)
 
     def test_slot_change_and_switch_bounce(self):
         self.cmd.get_int = lambda key, *a, **kw: 1
@@ -146,13 +148,14 @@ class ResetTests(unittest.TestCase):
             clock.monotonic.return_value=panel._requested_at=t
             ns['_manual_empty_notice'](panel,st)
         for key,flag,v in [('pause_resume','is_paused',True),('print_stats','state','printing'),
-                           ('fast_cancel','requested',True),('extruder','target',220),
+                           ('fast_cancel','requested',True),('extruder','target',None),
                            ('filament_switch_sensor toolhead_sensor','filament_detected',True),
                            ('gcode_macro PREPARE_STATE','busy',1),('idle_timeout','state','Printing')]:
             old=st[key][flag]
             st[key][flag]=v
             poll(0);poll(2)
             st[key][flag]=old
+        st['extruder']['target'] = 220
         poll(4)
         panel._offer_reset.assert_not_called()
         poll(6);poll(8)
@@ -162,6 +165,13 @@ class ResetTests(unittest.TestCase):
         poll(10)
         panel._gtk.remove_dialog.assert_called_once()
         self.assertIsNone(panel._confirm_dialog)
+
+        panel._generation += 1
+        st['filament_switch_sensor toolhead_sensor'].update(filament_detected=False, source='PA2 thermistor',
+            state='disconnected', sensor_connected=False, diagnostic_only=False)
+        st['gcode_macro PREPARE_STATE'].update(busy=1, motor_released=1)
+        poll(12); poll(14)
+        self.assertEqual(panel._offer_reset.call_count, 2)
 
     def test_exit_trace_no_motion(self):
         sample=mock.Mock()
@@ -210,6 +220,7 @@ class ResetTests(unittest.TestCase):
         panel._offer_reset = mock.Mock()
         self.states['fast_cancel'] = dict(requested=False,cleaning=False,phase='normal')
         self.states['gcode_macro TOOL_STATE']['changing'] = 0
+        self.states['filament_switch_sensor toolhead_sensor'].update(sensor_connected=False, diagnostic_only=False)
         for sent, received in [(0.,.010), (.159,.170), (.175,.180), (.250,.260)]:
             panel._requested_at = sent
             ns['time'].monotonic.return_value = received

@@ -104,7 +104,13 @@
     "Update still unconfirmed. Closing this window does not stop the update.": "Update still unconfirmed. Closing this window does not stop the update.",
     "Check command result": "Check command result",
     "Invalid Number": "Invalid Number",
-    "Tool flow": "Tool flow"
+    "Tool flow": "Tool flow",
+    "Check tool mount status": "Check tool mount status",
+    "Check that the mount is empty and all tools are parked.": "Check that the mount is empty and all tools are parked.",
+    "Resetting does not move the printer or change nozzle preheat.": "Resetting does not move the printer or change nozzle preheat.",
+    "If auxiliary heating is on, turn it off before resetting.": "If auxiliary heating is on, turn it off before resetting.",
+    "Reset state": "Reset state",
+    "Tool state changed or reset unnecessary.": "Tool state changed or reset unnecessary."
   },
   "ko": {
     "Adjust": "조정",
@@ -328,7 +334,13 @@
     "Update still unconfirmed. Closing this window does not stop the update.": "완료 여부를 확인하지 못했습니다. 창을 닫아도 업데이트는 계속됩니다.",
     "Check command result": "명령 결과를 확인하세요",
     "Invalid Number": "숫자를 확인하세요",
-    "Tool flow": "툴별 압출량"
+    "Tool flow": "툴별 압출량",
+    "Check tool mount status": "툴 장착 상태 확인",
+    "Check that the mount is empty and all tools are parked.": "마운트가 비어 있고 모든 툴이 거치대에 있는지 확인해 주세요.",
+    "Resetting does not move the printer or change nozzle preheat.": "초기화해도 기기는 움직이지 않으며 노즐 예열 설정은 유지됩니다.",
+    "If auxiliary heating is on, turn it off before resetting.": "보조 히터가 켜져 있으면 먼저 보조 가열을 꺼 주세요.",
+    "Reset state": "상태 초기화",
+    "Tool state changed or reset unnecessary.": "툴 상태가 변경되었거나 초기화가 필요하지 않습니다."
   },
   "jp": {
     "Adjust": "調整",
@@ -543,7 +555,13 @@
     "Update still unconfirmed. Closing this window does not stop the update.": "完了を確認できません。画面を閉じても更新は続きます。",
     "Check command result": "コマンド結果を確認してください",
     "Invalid Number": "数値を確認してください",
-    "Tool flow": "ツール別押出量"
+    "Tool flow": "ツール別押出量",
+    "Check tool mount status": "ツールの装着状態を確認",
+    "Check that the mount is empty and all tools are parked.": "マウントが空で、すべてのツールがラックに戻っていることを確認してください。",
+    "Resetting does not move the printer or change nozzle preheat.": "リセットしても機器は動かず、ノズルの予熱設定は維持されます。",
+    "If auxiliary heating is on, turn it off before resetting.": "補助ヒーターがオンの場合は、リセット前にオフにしてください。",
+    "Reset state": "状態をリセット",
+    "Tool state changed or reset unnecessary.": "ツールの状態が変わったか、リセットは不要です。"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -758,7 +776,13 @@
     "Update still unconfirmed. Closing this window does not stop the update.": "无法确认更新是否完成。关闭窗口不会停止更新。",
     "Check command result": "请确认指令结果",
     "Invalid Number": "请检查数字",
-    "Tool flow": "各工具挤出倍率"
+    "Tool flow": "各工具挤出倍率",
+    "Check tool mount status": "检查工具安装状态",
+    "Check that the mount is empty and all tools are parked.": "请确认安装座为空，所有工具均已放回工具架。",
+    "Resetting does not move the printer or change nozzle preheat.": "重置不会使打印机移动，也不会更改喷嘴预热设置。",
+    "If auxiliary heating is on, turn it off before resetting.": "如果辅助加热已开启，请先关闭再重置。",
+    "Reset state": "重置状态",
+    "Tool state changed or reset unnecessary.": "工具状态已更改或无需重置。"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -817,7 +841,13 @@
     "Cancel not confirmed. Check printer status.": "尚未確認是否已取消。請檢查印表機狀態。",
     "Update still unconfirmed. Closing this window does not stop the update.": "尚未確認更新是否完成。關閉此視窗不會停止更新。",
     "Check command result": "請檢查指令執行結果",
-    "Invalid Number": "數字無效"
+    "Invalid Number": "數字無效",
+    "Check tool mount status": "檢查工具安裝狀態",
+    "Check that the mount is empty and all tools are parked.": "請確認安裝座為空，所有工具均已放回工具架。",
+    "Resetting does not move the printer or change nozzle preheat.": "重設不會使印表機移動，也不會變更噴嘴預熱設定。",
+    "If auxiliary heating is on, turn it off before resetting.": "若輔助加熱已開啟，請先關閉再重設。",
+    "Reset state": "重設狀態",
+    "Tool state changed or reset unnecessary.": "工具狀態已變更或無需重設。"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -875,7 +905,13 @@
     "Cancel not confirmed. Check printer status.": "Abbruch nicht bestätigt. Prüfe den Druckerstatus.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Update noch nicht bestätigt. Das Schließen dieses Fensters stoppt das Update nicht.",
     "Check command result": "Befehlsergebnis prüfen",
-    "Invalid Number": "Ungültige Zahl"
+    "Invalid Number": "Ungültige Zahl",
+    "Check tool mount status": "Werkzeugaufnahme prüfen",
+    "Check that the mount is empty and all tools are parked.": "Prüfe, ob die Aufnahme leer ist und alle Werkzeuge geparkt sind.",
+    "Resetting does not move the printer or change nozzle preheat.": "Beim Zurücksetzen bewegt sich der Drucker nicht. Die Vorheizeinstellung der Düse bleibt erhalten.",
+    "If auxiliary heating is on, turn it off before resetting.": "Schalte vor dem Zurücksetzen die Zusatzheizung aus, falls sie aktiv ist.",
+    "Reset state": "Zurücksetzen",
+    "Tool state changed or reset unnecessary.": "Werkzeugstatus geändert oder Zurücksetzen nicht erforderlich."
   },
   "fr": {
     "Adjust": "Régler",
@@ -933,7 +969,13 @@
     "Cancel not confirmed. Check printer status.": "Annulation non confirmée. Vérifiez l’état de l’imprimante.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Mise à jour non confirmée. Fermer cette fenêtre n’interrompt pas la mise à jour.",
     "Check command result": "Vérifier le résultat de la commande",
-    "Invalid Number": "Nombre non valide"
+    "Invalid Number": "Nombre non valide",
+    "Check tool mount status": "Vérifier le porte-outil",
+    "Check that the mount is empty and all tools are parked.": "Vérifiez que le porte-outil est vide et que tous les outils sont rangés sur leur support.",
+    "Resetting does not move the printer or change nozzle preheat.": "La réinitialisation ne déplace pas l’imprimante et conserve le réglage du préchauffage de la buse.",
+    "If auxiliary heating is on, turn it off before resetting.": "Si le chauffage auxiliaire est actif, coupez-le avant la réinitialisation.",
+    "Reset state": "Réinitialiser",
+    "Tool state changed or reset unnecessary.": "L’état de l’outil a changé ou la réinitialisation est inutile."
   },
   "es": {
     "Adjust": "Ajustar",
@@ -1148,7 +1190,13 @@
     "Update still unconfirmed. Closing this window does not stop the update.": "Actualización sin confirmar. Cerrar la ventana no detiene la actualización.",
     "Check command result": "Comprueba el resultado del comando",
     "Invalid Number": "Comprueba el número",
-    "Tool flow": "Flujo por herramienta"
+    "Tool flow": "Flujo por herramienta",
+    "Check tool mount status": "Comprobar el portaherramientas",
+    "Check that the mount is empty and all tools are parked.": "Comprueba que el portaherramientas esté vacío y que todas las herramientas estén en su soporte.",
+    "Resetting does not move the printer or change nozzle preheat.": "El restablecimiento no mueve la impresora ni cambia el precalentamiento de la boquilla.",
+    "If auxiliary heating is on, turn it off before resetting.": "Si el calentador auxiliar está encendido, apágalo antes de restablecer el estado.",
+    "Reset state": "Restablecer",
+    "Tool state changed or reset unnecessary.": "El estado de la herramienta cambió o no es necesario restablecerlo."
   },
   "it": {
     "Adjust": "Regola",
@@ -1206,7 +1254,13 @@
     "Cancel not confirmed. Check printer status.": "Annullamento non confermato. Verifica lo stato della stampante.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Aggiornamento non ancora confermato. Chiudere questa finestra non interrompe l’aggiornamento.",
     "Check command result": "Verifica l’esito del comando",
-    "Invalid Number": "Numero non valido"
+    "Invalid Number": "Numero non valido",
+    "Check tool mount status": "Controlla il portautensili",
+    "Check that the mount is empty and all tools are parked.": "Verifica che il portautensili sia vuoto e che tutti gli utensili siano riposti nelle loro sedi.",
+    "Resetting does not move the printer or change nozzle preheat.": "Il ripristino non muove la stampante e mantiene il preriscaldamento dell’ugello.",
+    "If auxiliary heating is on, turn it off before resetting.": "Se il riscaldatore ausiliario è acceso, spegnilo prima del ripristino.",
+    "Reset state": "Ripristina stato",
+    "Tool state changed or reset unnecessary.": "Lo stato dell’utensile è cambiato o il ripristino non è necessario."
   },
   "pt": {
     "Adjust": "Ajustar",
@@ -1264,7 +1318,13 @@
     "Cancel not confirmed. Check printer status.": "Cancelamento não confirmado. Verifique o estado da impressora.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Atualização ainda não confirmada. Fechar esta janela não interrompe a atualização.",
     "Check command result": "Verificar o resultado do comando",
-    "Invalid Number": "Número inválido"
+    "Invalid Number": "Número inválido",
+    "Check tool mount status": "Verificar o porta-ferramentas",
+    "Check that the mount is empty and all tools are parked.": "Confirme que o porta-ferramentas está vazio e que todas as ferramentas estão estacionadas.",
+    "Resetting does not move the printer or change nozzle preheat.": "A reposição não move a impressora nem altera o pré-aquecimento do bico.",
+    "If auxiliary heating is on, turn it off before resetting.": "Se o aquecimento auxiliar estiver ligado, desligue-o antes da reposição.",
+    "Reset state": "Repor estado",
+    "Tool state changed or reset unnecessary.": "O estado da ferramenta mudou ou não é necessário repô-lo."
   },
   "pt_BR": {
     "Adjust": "Ajustar",
@@ -1322,7 +1382,13 @@
     "Cancel not confirmed. Check printer status.": "Cancelamento não confirmado. Confira o status da impressora.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Atualização ainda não confirmada. Fechar esta janela não interrompe a atualização.",
     "Check command result": "Confira o resultado do comando",
-    "Invalid Number": "Número inválido"
+    "Invalid Number": "Número inválido",
+    "Check tool mount status": "Verifique o encaixe da ferramenta",
+    "Check that the mount is empty and all tools are parked.": "Confira se o encaixe está vazio e se todas as ferramentas estão nos respectivos suportes.",
+    "Resetting does not move the printer or change nozzle preheat.": "A redefinição não move a impressora nem altera o pré-aquecimento do bico.",
+    "If auxiliary heating is on, turn it off before resetting.": "Se o aquecimento auxiliar estiver ligado, desligue-o antes de redefinir o estado.",
+    "Reset state": "Redefinir estado",
+    "Tool state changed or reset unnecessary.": "O estado da ferramenta mudou ou não é necessário redefini-lo."
   },
   "nl": {
     "Adjust": "Aanpassen",
@@ -1380,7 +1446,13 @@
     "Cancel not confirmed. Check printer status.": "Annulering niet bevestigd. Controleer de printerstatus.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Update nog niet bevestigd. De update gaat door als je dit venster sluit.",
     "Check command result": "Controleer het resultaat van de opdracht",
-    "Invalid Number": "Ongeldig getal"
+    "Invalid Number": "Ongeldig getal",
+    "Check tool mount status": "Gereedschaphouder controleren",
+    "Check that the mount is empty and all tools are parked.": "Controleer of de houder leeg is en alle gereedschappen geparkeerd zijn.",
+    "Resetting does not move the printer or change nozzle preheat.": "Bij het resetten beweegt de printer niet en blijft de voorverwarming van het mondstuk ongewijzigd.",
+    "If auxiliary heating is on, turn it off before resetting.": "Schakel de extra verwarming uit als die aanstaat voordat je de status reset.",
+    "Reset state": "Status resetten",
+    "Tool state changed or reset unnecessary.": "De gereedschapsstatus is gewijzigd of resetten is niet nodig."
   },
   "da": {
     "Adjust": "Juster",
@@ -1438,7 +1510,13 @@
     "Cancel not confirmed. Check printer status.": "Annullering er ikke bekræftet. Kontrollér printerens status.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Opdateringen er endnu ikke bekræftet. Den stopper ikke, når du lukker vinduet.",
     "Check command result": "Kontrollér kommandoens resultat",
-    "Invalid Number": "Ugyldigt tal"
+    "Invalid Number": "Ugyldigt tal",
+    "Check tool mount status": "Kontrollér værktøjsholderen",
+    "Check that the mount is empty and all tools are parked.": "Kontrollér, at holderen er tom, og at alle værktøjer er parkeret.",
+    "Resetting does not move the printer or change nozzle preheat.": "Nulstilling flytter ikke printeren og ændrer ikke dysens forvarmning.",
+    "If auxiliary heating is on, turn it off before resetting.": "Hvis tilskudsvarmen er slået til, skal du slå den fra før nulstilling.",
+    "Reset state": "Nulstil status",
+    "Tool state changed or reset unnecessary.": "Værktøjets status er ændret, eller nulstilling er unødvendig."
   },
   "sv": {
     "Adjust": "Justera",
@@ -1496,7 +1574,13 @@
     "Cancel not confirmed. Check printer status.": "Avbrottet har inte bekräftats. Kontrollera skrivarens status.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Uppdateringen har ännu inte bekräftats. Den fortsätter även om du stänger fönstret.",
     "Check command result": "Kontrollera kommandots resultat",
-    "Invalid Number": "Ogiltigt tal"
+    "Invalid Number": "Ogiltigt tal",
+    "Check tool mount status": "Kontrollera verktygsfästet",
+    "Check that the mount is empty and all tools are parked.": "Kontrollera att fästet är tomt och att alla verktyg är parkerade.",
+    "Resetting does not move the printer or change nozzle preheat.": "Återställningen flyttar inte skrivaren och ändrar inte munstyckets förvärmning.",
+    "If auxiliary heating is on, turn it off before resetting.": "Stäng av extravärmen före återställningen om den är på.",
+    "Reset state": "Återställ status",
+    "Tool state changed or reset unnecessary.": "Verktygets status har ändrats eller så behövs ingen återställning."
   },
   "ru": {
     "Adjust": "Настроить",
@@ -1554,7 +1638,13 @@
     "Cancel not confirmed. Check printer status.": "Отмена не подтверждена. Проверьте состояние принтера.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Обновление ещё не подтверждено. Закрытие окна не остановит обновление.",
     "Check command result": "Проверьте результат команды",
-    "Invalid Number": "Недопустимое число"
+    "Invalid Number": "Недопустимое число",
+    "Check tool mount status": "Проверьте крепление инструмента",
+    "Check that the mount is empty and all tools are parked.": "Убедитесь, что крепление пусто и все инструменты находятся на своих местах в стойке.",
+    "Resetting does not move the printer or change nozzle preheat.": "При сбросе принтер не двигается. Настройка преднагрева сопла сохраняется.",
+    "If auxiliary heating is on, turn it off before resetting.": "Если дополнительный нагреватель включён, выключите его перед сбросом.",
+    "Reset state": "Сброс состояния",
+    "Tool state changed or reset unnecessary.": "Состояние инструмента изменилось или сброс не требуется."
   },
   "uk": {
     "Adjust": "Налаштувати",
@@ -1612,7 +1702,13 @@
     "Cancel not confirmed. Check printer status.": "Скасування не підтверджено. Перевірте стан принтера.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Оновлення ще не підтверджено. Закриття вікна не зупинить оновлення.",
     "Check command result": "Перевірте результат команди",
-    "Invalid Number": "Неприпустиме число"
+    "Invalid Number": "Неприпустиме число",
+    "Check tool mount status": "Перевірте кріплення інструмента",
+    "Check that the mount is empty and all tools are parked.": "Переконайтеся, що кріплення порожнє, а всі інструменти повернуто на стійку.",
+    "Resetting does not move the printer or change nozzle preheat.": "Під час скидання принтер не рухається. Налаштування попереднього нагрівання сопла зберігається.",
+    "If auxiliary heating is on, turn it off before resetting.": "Якщо допоміжний нагрівач увімкнено, вимкніть його перед скиданням.",
+    "Reset state": "Скинути стан",
+    "Tool state changed or reset unnecessary.": "Стан інструмента змінився або скидання не потрібне."
   },
   "pl": {
     "Adjust": "Regulacja",
@@ -1670,7 +1766,13 @@
     "Cancel not confirmed. Check printer status.": "Nie potwierdzono anulowania. Sprawdź stan drukarki.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Nie potwierdzono jeszcze aktualizacji. Zamknięcie okna nie zatrzyma aktualizacji.",
     "Check command result": "Sprawdź wynik polecenia",
-    "Invalid Number": "Nieprawidłowa liczba"
+    "Invalid Number": "Nieprawidłowa liczba",
+    "Check tool mount status": "Sprawdź uchwyt narzędzia",
+    "Check that the mount is empty and all tools are parked.": "Upewnij się, że uchwyt jest pusty, a wszystkie narzędzia są na swoich miejscach w stojaku.",
+    "Resetting does not move the printer or change nozzle preheat.": "Reset nie powoduje ruchu drukarki ani nie zmienia ustawień wstępnego grzania dyszy.",
+    "If auxiliary heating is on, turn it off before resetting.": "Jeśli grzałka pomocnicza jest włączona, wyłącz ją przed resetem.",
+    "Reset state": "Resetuj stan",
+    "Tool state changed or reset unnecessary.": "Stan narzędzia zmienił się lub reset nie jest potrzebny."
   },
   "cs": {
     "Adjust": "Upravit",
@@ -1728,7 +1830,13 @@
     "Cancel not confirmed. Check printer status.": "Zrušení nebylo potvrzeno. Zkontrolujte stav tiskárny.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Aktualizace zatím nebyla potvrzena. Zavření okna aktualizaci nezastaví.",
     "Check command result": "Zkontrolujte výsledek příkazu",
-    "Invalid Number": "Neplatné číslo"
+    "Invalid Number": "Neplatné číslo",
+    "Check tool mount status": "Zkontrolujte držák nástroje",
+    "Check that the mount is empty and all tools are parked.": "Ověřte, že je držák prázdný a všechny nástroje jsou zaparkované.",
+    "Resetting does not move the printer or change nozzle preheat.": "Reset tiskárnu nerozpohybuje a nezmění nastavení předehřevu trysky.",
+    "If auxiliary heating is on, turn it off before resetting.": "Pokud je přídavný ohřev zapnutý, před resetem jej vypněte.",
+    "Reset state": "Resetovat stav",
+    "Tool state changed or reset unnecessary.": "Stav nástroje se změnil nebo není nutné jej resetovat."
   },
   "sk": {
     "Adjust": "Upraviť",
@@ -1786,7 +1894,13 @@
     "Cancel not confirmed. Check printer status.": "Zrušenie nebolo potvrdené. Skontrolujte stav tlačiarne.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Aktualizácia zatiaľ nebola potvrdená. Zatvorenie okna aktualizáciu nezastaví.",
     "Check command result": "Skontrolujte výsledok príkazu",
-    "Invalid Number": "Neplatné číslo"
+    "Invalid Number": "Neplatné číslo",
+    "Check tool mount status": "Skontrolujte držiak nástroja",
+    "Check that the mount is empty and all tools are parked.": "Overte, že je držiak prázdny a všetky nástroje sú zaparkované.",
+    "Resetting does not move the printer or change nozzle preheat.": "Pri obnovení sa tlačiareň nepohne a nastavenie predhrevu dýzy sa nezmení.",
+    "If auxiliary heating is on, turn it off before resetting.": "Ak je zapnutý prídavný ohrev, pred obnovením ho vypnite.",
+    "Reset state": "Obnoviť stav",
+    "Tool state changed or reset unnecessary.": "Stav nástroja sa zmenil alebo nie je potrebné ho resetovať."
   },
   "sl": {
     "Adjust": "Prilagodi",
@@ -1844,7 +1958,13 @@
     "Cancel not confirmed. Check printer status.": "Preklic ni potrjen. Preverite stanje tiskalnika.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Posodobitev še ni potrjena. Če zaprete okno, se posodobitev ne bo ustavila.",
     "Check command result": "Preverite rezultat ukaza",
-    "Invalid Number": "Neveljavno število"
+    "Invalid Number": "Neveljavno število",
+    "Check tool mount status": "Preverite držalo orodja",
+    "Check that the mount is empty and all tools are parked.": "Prepričajte se, da je držalo prazno in da so vsa orodja parkirana.",
+    "Resetting does not move the printer or change nozzle preheat.": "Ponastavitev ne premakne tiskalnika in ne spremeni predgretja šobe.",
+    "If auxiliary heating is on, turn it off before resetting.": "Če je pomožno gretje vklopljeno, ga pred ponastavitvijo izklopite.",
+    "Reset state": "Ponastavi stanje",
+    "Tool state changed or reset unnecessary.": "Stanje orodja se je spremenilo ali ponastavitev ni potrebna."
   },
   "hr": {
     "Adjust": "Prilagodi",
@@ -1902,7 +2022,13 @@
     "Cancel not confirmed. Check printer status.": "Otkazivanje nije potvrđeno. Provjerite stanje pisača.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Ažuriranje još nije potvrđeno. Zatvaranje prozora neće zaustaviti ažuriranje.",
     "Check command result": "Provjerite rezultat naredbe",
-    "Invalid Number": "Neispravan broj"
+    "Invalid Number": "Neispravan broj",
+    "Check tool mount status": "Provjerite držač alata",
+    "Check that the mount is empty and all tools are parked.": "Provjerite je li držač prazan i jesu li svi alati parkirani.",
+    "Resetting does not move the printer or change nozzle preheat.": "Ponovno postavljanje ne pomiče pisač i ne mijenja postavku predgrijavanja mlaznice.",
+    "If auxiliary heating is on, turn it off before resetting.": "Ako je pomoćno grijanje uključeno, isključite ga prije ponovnog postavljanja.",
+    "Reset state": "Poništi stanje",
+    "Tool state changed or reset unnecessary.": "Stanje alata se promijenilo ili poništavanje nije potrebno."
   },
   "rs": {
     "Adjust": "Подеси",
@@ -1960,7 +2086,13 @@
     "Cancel not confirmed. Check printer status.": "Отказивање није потврђено. Проверите стање штампача.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Ажурирање још није потврђено. Затварање прозора неће зауставити ажурирање.",
     "Check command result": "Проверите резултат команде",
-    "Invalid Number": "Неисправан број"
+    "Invalid Number": "Неисправан број",
+    "Check tool mount status": "Проверите држач алата",
+    "Check that the mount is empty and all tools are parked.": "Проверите да ли је држач празан и да ли су сви алати паркирани.",
+    "Resetting does not move the printer or change nozzle preheat.": "Ресетовање не помера штампач и не мења подешавање предгревања млазнице.",
+    "If auxiliary heating is on, turn it off before resetting.": "Ако је помоћно грејање укључено, искључите га пре ресетовања.",
+    "Reset state": "Ресетуј стање",
+    "Tool state changed or reset unnecessary.": "Стање алата се променило или ресетовање није потребно."
   },
   "bg": {
     "Adjust": "Настройка",
@@ -2018,7 +2150,13 @@
     "Cancel not confirmed. Check printer status.": "Отмяната не е потвърдена. Проверете състоянието на принтера.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Актуализацията още не е потвърдена. Затварянето на прозореца няма да я спре.",
     "Check command result": "Проверете резултата от командата",
-    "Invalid Number": "Невалидно число"
+    "Invalid Number": "Невалидно число",
+    "Check tool mount status": "Проверете държача на инструмента",
+    "Check that the mount is empty and all tools are parked.": "Уверете се, че държачът е празен и всички инструменти са паркирани.",
+    "Resetting does not move the printer or change nozzle preheat.": "При нулиране принтерът не се движи и настройката за предварително загряване на дюзата се запазва.",
+    "If auxiliary heating is on, turn it off before resetting.": "Ако допълнителният нагревател е включен, изключете го преди нулиране.",
+    "Reset state": "Нулиране",
+    "Tool state changed or reset unnecessary.": "Състоянието на инструмента е променено или не е нужно нулиране."
   },
   "hu": {
     "Adjust": "Beállítás",
@@ -2076,7 +2214,13 @@
     "Cancel not confirmed. Check printer status.": "A megszakítás nincs megerősítve. Ellenőrizze a nyomtató állapotát.",
     "Update still unconfirmed. Closing this window does not stop the update.": "A frissítés még nincs megerősítve. Az ablak bezárása nem állítja le a frissítést.",
     "Check command result": "Ellenőrizze a parancs eredményét",
-    "Invalid Number": "Érvénytelen szám"
+    "Invalid Number": "Érvénytelen szám",
+    "Check tool mount status": "Ellenőrizze a szerszámfoglalatot",
+    "Check that the mount is empty and all tools are parked.": "Ellenőrizze, hogy a foglalat üres-e, és minden szerszám a helyén van-e az állványon.",
+    "Resetting does not move the printer or change nozzle preheat.": "Visszaállításkor a nyomtató nem mozdul el, és a fúvóka előmelegítési beállítása megmarad.",
+    "If auxiliary heating is on, turn it off before resetting.": "Ha a kiegészítő fűtés be van kapcsolva, visszaállítás előtt kapcsolja ki.",
+    "Reset state": "Visszaállítás",
+    "Tool state changed or reset unnecessary.": "A szerszám állapota megváltozott, vagy nincs szükség visszaállításra."
   },
   "et": {
     "Adjust": "Kohanda",
@@ -2134,7 +2278,13 @@
     "Cancel not confirmed. Check printer status.": "Tühistamine ei ole kinnitatud. Kontrolli printeri olekut.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Värskendus ei ole veel kinnitatud. Akna sulgemine ei peata värskendust.",
     "Check command result": "Kontrolli käsu tulemust",
-    "Invalid Number": "Vigane arv"
+    "Invalid Number": "Vigane arv",
+    "Check tool mount status": "Kontrolli tööriistakinnitust",
+    "Check that the mount is empty and all tools are parked.": "Veendu, et kinnitus on tühi ja kõik tööriistad on pargitud.",
+    "Resetting does not move the printer or change nozzle preheat.": "Lähtestamine ei liiguta printerit ega muuda düüsi eelsoojenduse seadet.",
+    "If auxiliary heating is on, turn it off before resetting.": "Kui lisaküte on sees, lülita see enne lähtestamist välja.",
+    "Reset state": "Lähtesta olek",
+    "Tool state changed or reset unnecessary.": "Tööriista olek muutus või lähtestamine pole vajalik."
   },
   "lt": {
     "Adjust": "Reguliuoti",
@@ -2192,7 +2342,13 @@
     "Cancel not confirmed. Check printer status.": "Atšaukimas nepatvirtintas. Patikrinkite spausdintuvo būseną.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Atnaujinimas dar nepatvirtintas. Uždarius šį langą atnaujinimas nesustos.",
     "Check command result": "Patikrinkite komandos rezultatą",
-    "Invalid Number": "Netinkamas skaičius"
+    "Invalid Number": "Netinkamas skaičius",
+    "Check tool mount status": "Patikrinkite įrankio laikiklį",
+    "Check that the mount is empty and all tools are parked.": "Įsitikinkite, kad laikiklis tuščias ir visi įrankiai grąžinti į stovą.",
+    "Resetting does not move the printer or change nozzle preheat.": "Nustačius būseną iš naujo, spausdintuvas nejudės ir purkštuko pašildymo nuostata nepasikeis.",
+    "If auxiliary heating is on, turn it off before resetting.": "Jei įjungtas papildomas šildymas, prieš nustatydami būseną iš naujo jį išjunkite.",
+    "Reset state": "Atkurti būseną",
+    "Tool state changed or reset unnecessary.": "Įrankio būsena pasikeitė arba jos atkurti nereikia."
   },
   "tr": {
     "Adjust": "Ayarla",
@@ -2250,7 +2406,13 @@
     "Cancel not confirmed. Check printer status.": "İptal doğrulanamadı. Yazıcının durumunu kontrol edin.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Güncelleme henüz doğrulanmadı. Bu pencereyi kapatmak güncellemeyi durdurmaz.",
     "Check command result": "Komut sonucunu kontrol edin",
-    "Invalid Number": "Geçersiz sayı"
+    "Invalid Number": "Geçersiz sayı",
+    "Check tool mount status": "Takım yuvasını kontrol edin",
+    "Check that the mount is empty and all tools are parked.": "Yuvanın boş ve tüm takımların park yerlerinde olduğunu doğrulayın.",
+    "Resetting does not move the printer or change nozzle preheat.": "Sıfırlama yazıcıyı hareket ettirmez ve nozül ön ısıtma ayarını değiştirmez.",
+    "If auxiliary heating is on, turn it off before resetting.": "Yardımcı ısıtıcı açıksa sıfırlamadan önce kapatın.",
+    "Reset state": "Durumu sıfırla",
+    "Tool state changed or reset unnecessary.": "Takım durumu değişti veya sıfırlama gerekmiyor."
   },
   "vi": {
     "Adjust": "Điều chỉnh",
@@ -2308,7 +2470,13 @@
     "Cancel not confirmed. Check printer status.": "Chưa xác nhận được việc hủy. Hãy kiểm tra trạng thái máy in.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Chưa xác nhận được việc cập nhật. Đóng cửa sổ này không làm dừng quá trình cập nhật.",
     "Check command result": "Kiểm tra kết quả lệnh",
-    "Invalid Number": "Số không hợp lệ"
+    "Invalid Number": "Số không hợp lệ",
+    "Check tool mount status": "Kiểm tra vị trí gắn đầu in",
+    "Check that the mount is empty and all tools are parked.": "Đảm bảo vị trí gắn đang trống và tất cả đầu in đã về giá đỡ.",
+    "Resetting does not move the printer or change nozzle preheat.": "Đặt lại trạng thái không làm máy in di chuyển hay thay đổi cài đặt gia nhiệt trước của vòi phun.",
+    "If auxiliary heating is on, turn it off before resetting.": "Nếu bộ gia nhiệt phụ đang bật, hãy tắt trước khi đặt lại.",
+    "Reset state": "Đặt lại trạng thái",
+    "Tool state changed or reset unnecessary.": "Trạng thái dụng cụ đã thay đổi hoặc không cần đặt lại."
   },
   "ar": {
     "Adjust": "ضبط",
@@ -2366,7 +2534,13 @@
     "Cancel not confirmed. Check printer status.": "لم يتم تأكيد الإلغاء. تحقق من حالة الطابعة.",
     "Update still unconfirmed. Closing this window does not stop the update.": "لم يتم تأكيد التحديث بعد. إغلاق هذه النافذة لن يوقف التحديث.",
     "Check command result": "تحقق من نتيجة الأمر",
-    "Invalid Number": "رقم غير صالح"
+    "Invalid Number": "رقم غير صالح",
+    "Check tool mount status": "تحقق من حامل الأداة",
+    "Check that the mount is empty and all tools are parked.": "تأكد من أن الحامل فارغ وأن جميع الأدوات في أماكنها على الرف.",
+    "Resetting does not move the printer or change nozzle preheat.": "لن تؤدي إعادة الضبط إلى تحريك الطابعة أو تغيير إعداد التسخين المسبق للفوهة.",
+    "If auxiliary heating is on, turn it off before resetting.": "إذا كان السخان المساعد يعمل، فأوقفه قبل إعادة الضبط.",
+    "Reset state": "إعادة ضبط الحالة",
+    "Tool state changed or reset unnecessary.": "تغيّرت حالة الأداة أو لا حاجة إلى إعادة ضبطها."
   },
   "fa": {
     "Adjust": "تنظیم",
@@ -2424,7 +2598,13 @@
     "Cancel not confirmed. Check printer status.": "لغو تأیید نشد. وضعیت چاپگر را بررسی کنید.",
     "Update still unconfirmed. Closing this window does not stop the update.": "به‌روزرسانی هنوز تأیید نشده است. بستن این پنجره به‌روزرسانی را متوقف نمی‌کند.",
     "Check command result": "نتیجهٔ فرمان را بررسی کنید",
-    "Invalid Number": "عدد نامعتبر"
+    "Invalid Number": "عدد نامعتبر",
+    "Check tool mount status": "پایهٔ ابزار را بررسی کنید",
+    "Check that the mount is empty and all tools are parked.": "مطمئن شوید پایه خالی است و همهٔ ابزارها در جایگاه خود قرار دارند.",
+    "Resetting does not move the printer or change nozzle preheat.": "بازنشانی چاپگر را حرکت نمی‌دهد و تنظیم پیش‌گرمایش نازل را تغییر نمی‌دهد.",
+    "If auxiliary heating is on, turn it off before resetting.": "اگر گرم‌کن کمکی روشن است، پیش از بازنشانی آن را خاموش کنید.",
+    "Reset state": "بازنشانی وضعیت",
+    "Tool state changed or reset unnecessary.": "وضعیت ابزار تغییر کرده یا نیازی به بازنشانی نیست."
   },
   "he": {
     "Adjust": "כוונון",
@@ -2482,7 +2662,13 @@
     "Cancel not confirmed. Check printer status.": "הביטול לא אושר. יש לבדוק את מצב המדפסת.",
     "Update still unconfirmed. Closing this window does not stop the update.": "העדכון עדיין לא אושר. סגירת החלון לא תעצור את העדכון.",
     "Check command result": "בדיקת תוצאת הפקודה",
-    "Invalid Number": "מספר לא תקין"
+    "Invalid Number": "מספר לא תקין",
+    "Check tool mount status": "בדיקת תושבת הכלי",
+    "Check that the mount is empty and all tools are parked.": "יש לוודא שהתושבת ריקה ושכל הכלים הוחזרו למקומם במעמד.",
+    "Resetting does not move the printer or change nozzle preheat.": "האיפוס אינו מזיז את המדפסת ואינו משנה את הגדרת החימום המקדים של הדיזה.",
+    "If auxiliary heating is on, turn it off before resetting.": "אם גוף החימום הנוסף פועל, יש לכבות אותו לפני האיפוס.",
+    "Reset state": "איפוס מצב",
+    "Tool state changed or reset unnecessary.": "מצב הכלי השתנה או שאין צורך באיפוס."
   },
   "de_formal": {
     "Adjust": "Anpassen",
@@ -2540,7 +2726,13 @@
     "Cancel not confirmed. Check printer status.": "Abbruch nicht bestätigt. Prüfen Sie den Druckerstatus.",
     "Update still unconfirmed. Closing this window does not stop the update.": "Update noch nicht bestätigt. Das Schließen dieses Fensters stoppt das Update nicht.",
     "Check command result": "Befehlsergebnis prüfen",
-    "Invalid Number": "Ungültige Zahl"
+    "Invalid Number": "Ungültige Zahl",
+    "Check tool mount status": "Werkzeugaufnahme prüfen",
+    "Check that the mount is empty and all tools are parked.": "Prüfen Sie, ob die Aufnahme leer ist und alle Werkzeuge geparkt sind.",
+    "Resetting does not move the printer or change nozzle preheat.": "Beim Zurücksetzen bewegt sich der Drucker nicht. Die Vorheizeinstellung der Düse bleibt erhalten.",
+    "If auxiliary heating is on, turn it off before resetting.": "Schalten Sie vor dem Zurücksetzen die Zusatzheizung aus, falls sie aktiv ist.",
+    "Reset state": "Zurücksetzen",
+    "Tool state changed or reset unnecessary.": "Werkzeugstatus geändert oder Zurücksetzen nicht erforderlich."
   },
   "ja": {
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
@@ -2553,6 +2745,12 @@
     "Update still unconfirmed. Closing this window does not stop the update.": "完了を確認できません。画面を閉じても更新は続きます。",
     "Check command result": "コマンド結果を確認してください",
     "Invalid Number": "数値を確認してください",
-    "Tool flow": "ツール別押出量"
+    "Tool flow": "ツール別押出量",
+    "Check tool mount status": "ツールの装着状態を確認",
+    "Check that the mount is empty and all tools are parked.": "マウントが空で、すべてのツールがラックに戻っていることを確認してください。",
+    "Resetting does not move the printer or change nozzle preheat.": "リセットしても機器は動かず、ノズルの予熱設定は維持されます。",
+    "If auxiliary heating is on, turn it off before resetting.": "補助ヒーターがオンの場合は、リセット前にオフにしてください。",
+    "Reset state": "状態をリセット",
+    "Tool state changed or reset unnecessary.": "ツールの状態が変わったか、リセットは不要です。"
   }
 }

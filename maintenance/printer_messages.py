@@ -62,9 +62,22 @@ def translate_toolhead_notice(text, language):
     return None
 
 
+_reset_messages = {
+    'Confirm empty mount and parked tools first.': 'Check that the mount is empty and all tools are parked.',
+    'Tool state changed or reset unnecessary.': 'Tool state changed or reset unnecessary.',
+    'Turn off auxiliary heating first.': 'If auxiliary heating is on, turn it off before resetting.',
+    'Tool reset blocked. Wait for the printer to stop.': 'Tool reset blocked. Wait for the printer to stop.',
+    'Empty mount not confirmed. Check the tool and sensor.': 'Empty mount not confirmed. Check the tool and sensor.',
+    'Turn off nozzle and tool heating first.': 'Turn off nozzle and tool heating first.',
+}
+
+
 def translate_printer_message(text, tr):
     raw = str(text)
     value = raw.strip()
+    flat = ' '.join(value.split())
+    if flat in _reset_messages:
+        return tr(_reset_messages[flat])
     notices, notice_patterns = toolhead_notice_catalog()
     if (value in notices.get('exact', {}) or
             any(pattern.fullmatch(value) for pattern, *_ in notice_patterns)):

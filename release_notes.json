@@ -10,48 +10,40 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.70",
-    "date": "2026/12/29",
+    "version": "1.3.71",
+    "date": "2026/12/30",
     "notes": {
       "ko": [
-        "출력 중 T1~T4 압출량을 각각 화살표로 1%씩 조절하거나 키패드로 입력할 수 있습니다. 새 출력은 100%로 시작합니다.",
-        "수동 프라임 후 위치가 바뀌면 안전 조건을 확인해 일반 파킹으로 전환합니다. 위치나 장착 상태가 불확실하면 이동을 차단합니다.",
-        "이동 키패드 뒤로가기, 출력 시작 및 취소 응답 처리, 도킹 오류 보호와 출력 종료 후 모터 보정 준비 검사를 개선했습니다."
+        "마운트가 비어 있고 모든 툴을 거치한 경우 노즐 예열을 유지하며 툴 상태를 초기화할 수 있습니다. 보조 히터는 꺼져 있어야 합니다.",
+        "준비 화면에서 모터 해제 후 미장착 상태를 확인해 남은 잠금을 정리합니다. 툴 기록이 있으면 거치 확인이 필요합니다. 초기화 안내와 오류 번역을 개선했습니다."
       ],
       "en": [
-        "Adjust flow for T1–T4 separately during printing in 1% steps or with the keypad. Each new print starts at 100%.",
-        "If the position changes after manual priming, normal parking requires safety checks. Motion is blocked if position or attachment is uncertain.",
-        "Improved keypad navigation, print start and cancel responses, docking fault protection and motor calibration readiness checks after printing."
+        "Keep nozzle preheat on during tool reset after checking the empty mount and parking all tools. Auxiliary heating must be off.",
+        "Releasing motors in Preparation checks for an empty mount to clear stale locks. Confirm parking if a tool is recorded. Improved reset prompts and error translations."
       ],
       "ja": [
-        "印刷中にT1～T4の押出量を個別に矢印で1%ずつ調整するか、テンキーで入力できます。新しい印刷は100%で始まります。",
-        "手動プライム後に位置が変わると、安全確認後に通常のパーキングに切り替わります。位置や装着状態が不明な場合は移動を停止します。",
-        "移動用テンキーの戻る操作、印刷開始・キャンセル時の応答、ドッキング異常時の保護、印刷終了後のモーター校正の準備確認を改善しました。"
+        "全ツールを収納しマウントが空であることを確認すると、ノズルの予熱を維持したままツール状態をリセットできます。補助ヒーターはオフにしてください。",
+        "準備画面でモーターを解除すると、未装着を確認して残ったロックを解除します。ツールの記録がある場合は収納確認が必要です。リセット案内とエラー翻訳を改善しました。"
       ],
       "zh_CN": [
-        "打印时可分别调整 T1～T4 的挤出倍率，使用箭头每次调整 1%，也可用键盘输入。每次新打印从 100% 开始。",
-        "手动预挤出后若位置改变，安全检查通过后将切换至常规停放路径。位置或安装状态不明时禁止移动。",
-        "改进了移动键盘的返回操作、打印开始和取消的响应处理、工具对接故障保护及打印结束后电机校准的准备检查。"
+        "确认安装座为空且所有工具均已归位后，可保持喷嘴预热并重置工具状态。辅助加热器必须关闭。",
+        "在准备界面释放电机后，系统会检查空载状态并清除残留锁定。如有工具记录，需确认归位。改进了重置提示和错误翻译。"
       ],
       "zh_TW": [
-        "列印時可分別調整 T1～T4 的擠出倍率，使用箭頭每次調整 1%，也可用鍵盤輸入。每次新列印從 100% 開始。",
-        "手動預擠出後若位置改變，安全檢查通過後將切換至一般停放路徑。位置或安裝狀態不明時禁止移動。",
-        "改善了移動鍵盤的返回操作、列印開始和取消的回應處理、工具對接故障保護及列印結束後馬達校正的準備檢查。"
+        "確認安裝座為空且所有工具均已歸位後，可保持噴嘴預熱並重設工具狀態。輔助加熱器必須關閉。",
+        "在準備畫面釋放馬達後，系統會檢查空載狀態並清除殘留鎖定。若有工具記錄，需確認歸位。改善了重設提示和錯誤翻譯。"
       ],
       "es": [
-        "Durante la impresión, ajuste el flujo de T1 a T4 por separado con las flechas en pasos del 1% o con el teclado. Cada impresión comienza al 100%.",
-        "Si cambia la posición tras la purga manual, se comprueba la seguridad antes de usar la ruta normal de estacionamiento. Si hay dudas sobre la posición o el acoplamiento, se bloquea el movimiento.",
-        "Se mejoraron el botón de retroceso del teclado de movimiento, las respuestas al iniciar y cancelar impresiones, la protección ante fallos de acoplamiento y las comprobaciones previas a la calibración del motor tras imprimir."
+        "Puede mantener el precalentamiento de la boquilla al restablecer las herramientas si el soporte está vacío y todas están estacionadas. Apague el calentador auxiliar.",
+        "Al liberar los motores en Preparación se comprueba que el soporte esté vacío para quitar bloqueos residuales. Confirme el estacionamiento si hay una herramienta registrada. Se mejoraron los avisos y la traducción de errores."
       ],
       "jp": [
-        "印刷中にT1～T4の押出量を個別に矢印で1%ずつ調整するか、テンキーで入力できます。新しい印刷は100%で始まります。",
-        "手動プライム後に位置が変わると、安全確認後に通常のパーキングに切り替わります。位置や装着状態が不明な場合は移動を停止します。",
-        "移動用テンキーの戻る操作、印刷開始・キャンセル時の応答、ドッキング異常時の保護、印刷終了後のモーター校正の準備確認を改善しました。"
+        "全ツールを収納しマウントが空であることを確認すると、ノズルの予熱を維持したままツール状態をリセットできます。補助ヒーターはオフにしてください。",
+        "準備画面でモーターを解除すると、未装着を確認して残ったロックを解除します。ツールの記録がある場合は収納確認が必要です。リセット案内とエラー翻訳を改善しました。"
       ],
       "zh": [
-        "打印时可分别调整 T1～T4 的挤出倍率，使用箭头每次调整 1%，也可用键盘输入。每次新打印从 100% 开始。",
-        "手动预挤出后若位置改变，安全检查通过后将切换至常规停放路径。位置或安装状态不明时禁止移动。",
-        "改进了移动键盘的返回操作、打印开始和取消的响应处理、工具对接故障保护及打印结束后电机校准的准备检查。"
+        "确认安装座为空且所有工具均已归位后，可保持喷嘴预热并重置工具状态。辅助加热器必须关闭。",
+        "在准备界面释放电机后，系统会检查空载状态并清除残留锁定。如有工具记录，需确认归位。改进了重置提示和错误翻译。"
       ]
     }
   }

@@ -259,6 +259,8 @@ class FastCancel:
             if getattr(self, '_manual_park', None) is not None:
                 raise cmd.error('Dock exit position could not be verified. Check the tool and carriage.')
             action, slot = cmd.get('ACTION', '').upper(), cmd.get_int('TOOL', -1)
+            if action == 'MOTOR_OFF':
+                return self._release_prepare(cmd)
             state = status('gcode_macro PREPARE_STATE')
             active = status('gcode_macro TOOL_STATE')['active_tool']
             if (cmd.get_int('CONFIRM_TOOL', 0) == 1 and (active != -1 or action not in ('PARK','PRIME')
@@ -677,12 +679,82 @@ class FastCancel:
                 and sensor.get('state', None if sensor.get('source') == 'PA2 thermistor'
                                else 'disconnected') == 'disconnected')
 
+    def _reset_preheat(self, now, target, sensor, expected):
+        obj = self.printer.lookup_object
+        nozzle = obj('extruder').get_heater()
+        end, estimated, empty = obj('toolhead').check_busy(now)
+        diag = obj('lugo_diagnostics', None)
+        temps = obj('lugo_tool_temperature', None)
+        if (not empty or not end <= estimated or not all(map(math.isfinite, (end, estimated, target)))
+                or target != nozzle.target_temp or target < 0 or (diag and diag.active)
+                or (temps and (temps.depth or temps.changing or temps.start_tool is not None))
+                or (target and (expected not in range(-1, 4)
+                                or not nozzle.min_temp <= target <= nozzle.max_temp
+                                or type(nozzle.control).__name__ not in ('ControlPID', 'ControlBangBang')))):
+            return False
+        adapter = getattr(self, 'toolhead_adapter', None)
+        heater = obj('heater_generic Toolhead', None)
+        if not obj('lugo_motion', None).auxiliary:
+            return (adapter is None and heater is None and sensor.get('source') != 'PA2 thermistor'
+                    and not hasattr(self, 'dock_recovery'))
+        return (adapter is not None and heater is not None and adapter.heater is heater
+                and adapter.nozzle_heater is nozzle and adapter.source.heater_adapter is adapter
+                and sensor.get('state') == 'disconnected' and sensor.get('sensor_connected') is False
+                and sensor.get('source') == 'PA2 thermistor' and sensor.get('diagnostic_only') is False
+                and 0 <= now - adapter.source.last <= .35
+                and heater.target_temp == heater.last_pwm_value == 0
+                and not adapter.failed and adapter.manual_detach is None
+                and adapter.manual_inspection is None and not adapter.drop_hold.locked()
+                and adapter.pending_print_fault is None and adapter.dock_exit is None
+                and self.dock_recovery.record is None and not self.dock_recovery.recovering
+                and adapter.manual_removal_allowed(adapter.context(now)))
+
+    def _release_prepare(self, cmd):
+        # Only the explicit preparation button. Idle-timeout M84 must never reset tools.
+        now = self.reactor.monotonic()
+        obj = self.printer.lookup_object
+        def status(name):
+            return obj(name).get_status(now)
+        if (self.printer.is_shutdown() or self.requested or self.cleaning or self.critical
+                or self.homing_active or self.mesh_active or self.exit_veto or self.dock_abort
+                or self.sd.current_file is not None or self.sd.work_timer is not None
+                or status('webhooks')['state'] != 'ready' or status('pause_resume')['is_paused']
+                or status('print_stats')['state'] not in ('standby', 'complete', 'cancelled')
+                or status('idle_timeout')['state'] not in ('Ready', 'Idle')):
+            raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
+        tool = status('gcode_macro TOOL_STATE')
+        adapter = getattr(self, 'toolhead_adapter', None)
+        if adapter and (adapter.drop_hold.locked() or adapter.pending_print_fault is not None
+                        or self.dock_recovery.record is not None or self.dock_recovery.recovering):
+            raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
+        end, estimated, empty = obj('toolhead').check_busy(now)
+        if not empty or not end <= estimated or not all(map(math.isfinite, (end, estimated))):
+            raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
+        self.prime_pose = None
+        self.gcode.run_script_from_command(
+            'M84\nSET_GCODE_VARIABLE MACRO=PREPARE_STATE VARIABLE=motor_released VALUE=1\n'
+            'SET_GCODE_VARIABLE MACRO=PREPARE_STATE VARIABLE=prime_tool VALUE=-1\nM400')
+        # A recorded tool requires explicit confirmation, even with an open switch.
+        if tool['active_tool'] == -1 and self._empty_sensor(
+                obj('filament_switch_sensor toolhead_sensor').get_status(self.reactor.monotonic())):
+            # M84 queues a short dwell. Allow idle_timeout to return to Ready.
+            for _ in range(24):
+                now = self.reactor.monotonic()
+                if (status('idle_timeout')['state'] != 'Printing' or self.printer.is_shutdown()
+                        or self.requested or self.sd.current_file is not None):
+                    break
+                self.reactor.pause(now + .05)
+            self._clear_empty_state(cmd, -1, released=True)
+
     def reset_tool_state(self, cmd):
         # Never infer a successful park from loss of contact. An operator must
         # physically check the rack and mount. No travel, heater or motor commands.
         if cmd.get_int('CONFIRM_EMPTY', 0) != 1:
             raise cmd.error('Confirm empty mount and parked tools first.')
         expected = cmd.get_int('EXPECTED_TOOL', -2, minval=-2, maxval=3)
+        self._clear_empty_state(cmd, expected, released=False)
+
+    def _clear_empty_state(self, cmd, expected, released):
         snapshot = None
         for sample in range(7):
             now = self.reactor.monotonic()
@@ -690,30 +762,43 @@ class FastCancel:
                 obj = self.printer.lookup_object(name, None)
                 return obj.get_status(now) if obj is not None else {}
             if (self.printer.is_shutdown() or self.requested or self.cleaning or self.critical
-                    or self.mesh_active or self.homing_active or getattr(self, 'dock_abort', False)
+                    or self.mesh_active or self.homing_active or getattr(self, 'exit_veto', False) or getattr(self, 'dock_abort', False)
                     or self.sd.work_timer is not None or self.sd.current_file is not None
                     or status('webhooks').get('state') != 'ready'
                     or status('print_stats').get('state') not in ('cancelled', 'standby', 'complete')
                     or status('pause_resume').get('is_paused') is not False
                     or status('idle_timeout').get('state') not in ('Ready', 'Idle')):
                 raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
-            if (status('extruder').get('target') != 0
-                    or status('heater_generic Toolhead').get('target', 0) != 0):
-                raise cmd.error('Turn off nozzle and tool heating first.')
-            if not self._empty_sensor(status('filament_switch_sensor toolhead_sensor')):
+            sensor = status('filament_switch_sensor toolhead_sensor')
+            if not self._empty_sensor(sensor):
                 raise cmd.error('Empty mount not confirmed. Check the tool and sensor.')
+            target = status('extruder').get('target')
+            if status('heater_generic Toolhead').get('target', 0) != 0:
+                raise cmd.error('Turn off auxiliary heating first.')
+            if (target != 0 or released or getattr(self, 'toolhead_adapter', None) is not None
+                    or hasattr(self, 'dock_recovery')):
+                try:
+                    valid = self._reset_preheat(now, target, sensor, expected)
+                except (AttributeError, KeyError, TypeError, ValueError):
+                    valid = False
+                if not valid:
+                    raise cmd.error('Tool reset blocked. Wait for the printer to stop.')
             tool = status('gcode_macro TOOL_STATE')
             prep = status('gcode_macro PREPARE_STATE')
-            identity = (tool.get('active_tool'), tool.get('changing'), prep.get('busy'))
+            identity = (tool.get('active_tool'), tool.get('changing'), prep.get('busy'), target)
             if ((expected != -2 and identity[0] != expected)
                     or (snapshot is not None and snapshot != identity)):
                 raise cmd.error('Tool state changed or reset unnecessary.')
             snapshot = identity
             if ('changing' not in tool or 'active_tool' not in tool or 'busy' not in prep
-                    or not (tool['changing'] or prep['busy'] or tool['active_tool'] in range(4))):
+                    or not (released or tool['changing'] or prep['busy'] or tool['active_tool'] in range(4))):
                 raise cmd.error('Tool state changed or reset unnecessary.')
             if sample < 6:
                 self.reactor.pause(now + .05)
+        adapter = getattr(self, 'toolhead_adapter', None)
+        if adapter is not None and target:
+            adapter.reset_nozzle_target = target
+        self.prime_pose = None
         lines = []
         for macro, values, fields in (
                 ('TOOL_STATE', tool, [('active_tool', -1), ('is_parked', 0), ('parked_tool', -1)]),
@@ -725,7 +810,7 @@ class FastCancel:
         self.gcode.run_script_from_command('\n'.join(lines))
         if getattr(self, 'toolhead_adapter', None) is None and self.phase in ('normal', 'empty', 'docked'):
             self.phase, self.slot = 'empty', -1
-        logging.info('Operator confirmed empty mount. Tool state reset without motion.')
+        logging.info('Empty tool state reset without motion (motor release=%s)', released)
 
     def _clear_finished_change(self):
         now = self.reactor.monotonic()
