@@ -10,40 +10,40 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.71",
+    "version": "1.3.72",
     "date": "2026/12/30",
     "notes": {
       "ko": [
-        "마운트가 비어 있고 모든 툴을 거치한 경우 노즐 예열을 유지하며 툴 상태를 초기화할 수 있습니다. 보조 히터는 꺼져 있어야 합니다.",
-        "준비 화면에서 모터 해제 후 미장착 상태를 확인해 남은 잠금을 정리합니다. 툴 기록이 있으면 거치 확인이 필요합니다. 초기화 안내와 오류 번역을 개선했습니다."
+        "M5P 최초 설치 시 구형 단일 설정을 백업하고 선택한 모델과 형식의 기본값을 적용합니다.",
+        "기존 설치의 설정과 보정 기록은 유지됩니다. 신규 설치 후 출력 전에 Z 오프셋과 베드 메시를 다시 보정하세요."
       ],
       "en": [
-        "Keep nozzle preheat on during tool reset after checking the empty mount and parking all tools. Auxiliary heating must be off.",
-        "Releasing motors in Preparation checks for an empty mount to clear stale locks. Confirm parking if a tool is recorded. Improved reset prompts and error translations."
+        "First M5P installation backs up a legacy standalone configuration and applies the selected model and variant defaults.",
+        "Updates retain settings and calibration records. After a fresh install, recalibrate the Z offset and bed mesh before printing."
       ],
       "ja": [
-        "全ツールを収納しマウントが空であることを確認すると、ノズルの予熱を維持したままツール状態をリセットできます。補助ヒーターはオフにしてください。",
-        "準備画面でモーターを解除すると、未装着を確認して残ったロックを解除します。ツールの記録がある場合は収納確認が必要です。リセット案内とエラー翻訳を改善しました。"
+        "M5Pの初回インストール時に旧単一設定ファイルをバックアップし、選択したモデルと仕様の初期値を適用します。",
+        "更新時は設定と校正記録を保持します。新規インストール後は印刷前にZオフセットとベッドメッシュを再調整してください。"
       ],
       "zh_CN": [
-        "确认安装座为空且所有工具均已归位后，可保持喷嘴预热并重置工具状态。辅助加热器必须关闭。",
-        "在准备界面释放电机后，系统会检查空载状态并清除残留锁定。如有工具记录，需确认归位。改进了重置提示和错误翻译。"
+        "首次安装 M5P 时会备份旧版单文件配置，并应用所选机型和版本的默认设置。",
+        "更新保留现有设置和校准记录。全新安装后，请在打印前重新校准 Z 偏移和热床网格。"
       ],
       "zh_TW": [
-        "確認安裝座為空且所有工具均已歸位後，可保持噴嘴預熱並重設工具狀態。輔助加熱器必須關閉。",
-        "在準備畫面釋放馬達後，系統會檢查空載狀態並清除殘留鎖定。若有工具記錄，需確認歸位。改善了重設提示和錯誤翻譯。"
+        "首次安裝 M5P 時會備份舊版單一設定檔，並套用所選機型和版本的預設值。",
+        "更新會保留現有設定和校正記錄。全新安裝後，請在列印前重新校正 Z 偏移和熱床網格。"
       ],
       "es": [
-        "Puede mantener el precalentamiento de la boquilla al restablecer las herramientas si el soporte está vacío y todas están estacionadas. Apague el calentador auxiliar.",
-        "Al liberar los motores en Preparación se comprueba que el soporte esté vacío para quitar bloqueos residuales. Confirme el estacionamiento si hay una herramienta registrada. Se mejoraron los avisos y la traducción de errores."
+        "La primera instalación de M5P guarda una copia del archivo único de configuración anterior y aplica los valores predeterminados del modelo y la variante elegidos.",
+        "Las actualizaciones conservan los ajustes y registros de calibración. Tras una instalación nueva, vuelve a calibrar el desplazamiento Z y la malla de la cama antes de imprimir."
       ],
       "jp": [
-        "全ツールを収納しマウントが空であることを確認すると、ノズルの予熱を維持したままツール状態をリセットできます。補助ヒーターはオフにしてください。",
-        "準備画面でモーターを解除すると、未装着を確認して残ったロックを解除します。ツールの記録がある場合は収納確認が必要です。リセット案内とエラー翻訳を改善しました。"
+        "M5Pの初回インストール時に旧単一設定ファイルをバックアップし、選択したモデルと仕様の初期値を適用します。",
+        "更新時は設定と校正記録を保持します。新規インストール後は印刷前にZオフセットとベッドメッシュを再調整してください。"
       ],
       "zh": [
-        "确认安装座为空且所有工具均已归位后，可保持喷嘴预热并重置工具状态。辅助加热器必须关闭。",
-        "在准备界面释放电机后，系统会检查空载状态并清除残留锁定。如有工具记录，需确认归位。改进了重置提示和错误翻译。"
+        "首次安装 M5P 时会备份旧版单文件配置，并应用所选机型和版本的默认设置。",
+        "更新保留现有设置和校准记录。全新安装后，请在打印前重新校准 Z 偏移和热床网格。"
       ]
     }
   }

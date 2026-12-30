@@ -55,8 +55,67 @@ def merge(existing, template, fallback='', gcode_path=None):
     return result.rstrip() + '\n\n' + ensure_probe_offset(marker + saved, old)
 
 
+def first_install_source(target, *, stage=False):
+    """Only a full, explicit model selection can adopt a standalone legacy file.
+
+    Never treat a missing version/XY marker on a managed device as a new board.
+    Bind both consumers to the exact bytes checked before any upgrade work.
+    """
+    root = os.environ.get('BACKUP_DIR')
+    if not root or os.environ.get('LUGOWARE_SENSOR_RUN') != root:
+        return target
+    run = Path(root)
+    cfg = target.parent
+    home = cfg.parent.parent
+    if (target != home/'printer_data/config/printer.cfg' or
+            run.parent != home/'lugoware_backups' or not run.is_dir() or
+            run.is_symlink() or os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1' or
+            os.environ.get('LUGOWARE_COMPANY_BACKUP') or
+            os.environ.get('LUGOWARE_BRANCH') not in ('FLEX4_M', 'FLEX4_L', 'FLEX4_W') or
+            os.environ.get('LUGOWARE_VARIANT') not in ('standard', 'toolhead')):
+        return target
+    original = run/'legacy-printer.original'
+    source = run/'legacy-connections.cfg'
+    if not stage and not original.exists() and not source.exists():
+        return target
+    state = home/'.local/share/lugoware'
+    markers = [cfg/name for name in ('printer_base.cfg', 'printer_custom.cfg',
+               'toolhead_auxiliary.cfg', 'tool_position.cfg')]
+    markers += [state/'variant.json', state/'m5p-xy-v1', home/'flex_xy151',
+                home/'klipper/klippy/extras/flex_xy_guard.py',
+                home/'klipper/klippy/extras/lugo_motion.py']
+    if (target.is_symlink() or any(p.exists() or p.is_symlink() for p in markers)
+            or any(cfg.glob('tool_motion_*.cfg')) or any(state.glob('motion_*.json'))):
+        if stage:
+            return target
+        raise ValueError('Review XY overrides before migrating')
+    raw = target.read_bytes()
+    body = raw.decode('utf-8-sig').partition(SAVED)[0]
+    parts = sections(body)
+    if (not {'printer', 'stepper_x', 'stepper_y', 'stepper_z', 'extruder', 'mcu'} <= parts.keys()
+            or {'flex_xy_guard', 'toolhead_auxiliary', 'heater_generic Toolhead',
+                'lugo_tool_temperature', 'fast_cancel', 'print_sensor'} & parts.keys()
+            or any(k.startswith('include ') and k not in ('include mainsail.cfg',
+                   'include timelapse.cfg') for k in parts)):
+        if stage:
+            return target
+        raise ValueError('Review XY overrides before migrating')
+    connections = ''.join(parts.get(k, '') for k in ('mcu', 'mcu CB2', 'virtual_sdcard'))
+    if stage:
+        # Validate the connection now, not after updating services.
+        merge(connections, '[mcu]\nserial: @MCU_SERIAL@\n')
+        with original.open('xb') as f:
+            f.write(raw)
+        with source.open('xb') as f:
+            f.write(connections.encode())
+    if original.read_bytes() != raw or source.read_bytes() != connections.encode():
+        raise ValueError('Review XY overrides before migrating')
+    return source
+
+
 def install(template, target, backup, fallback=None):
-    previous = target.read_bytes().decode('utf-8')
+    source = first_install_source(target)
+    previous = source.read_bytes().decode('utf-8')
     updated = merge(previous, template.read_text(encoding='utf-8'),
                     fallback.read_text(encoding='utf-8') if fallback and fallback.exists() else '')
     system = os.environ.get('LUGOWARE_SYSTEM_ONLY') == '1'
@@ -80,6 +139,8 @@ def install(template, target, backup, fallback=None):
         os.replace(tmp, target)
     finally:
         tmp.unlink(missing_ok=True)
+    if source != target:
+        return
     print('[완료] printer.cfg 공통 헤더 적용 / MCU 연결·SAVE_CONFIG 보존')
 
 

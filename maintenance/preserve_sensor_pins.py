@@ -149,5 +149,6 @@ if __name__ == '__main__':
     parser.add_argument('current', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
-    text = preserve(args.template.read_text(encoding='utf-8-sig'), args.current)
+    from install_printer_header import first_install_source
+    text = preserve(args.template.read_text(encoding='utf-8-sig'), first_install_source(args.current))
     args.output.write_bytes(text.encode('utf-8'))

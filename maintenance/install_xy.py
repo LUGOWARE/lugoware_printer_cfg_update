@@ -160,7 +160,13 @@ def preflight(home):
     if previous and os.environ.get('BACKUP_DIR'):
         (Path(os.environ['BACKUP_DIR'])/'xy-preserve-currents').touch()
     if not (home/MARK).exists() and (cfg/'printer.cfg').is_file():
-        body=(cfg/'printer.cfg').read_text(encoding='utf-8-sig').partition('#*#')[0]
+        from install_printer_header import first_install_source
+        current = cfg/'printer.cfg'
+        source = current if previous else first_install_source(current, stage=True)
+        body = source.read_text(encoding='utf-8-sig').partition('#*#')[0]
+        if source != current:
+            # These includes survive the header refresh. Keep override checks.
+            body += '\n[include mainsail.cfg]\n[include timelapse.cfg]\n'
         check_overrides(body,cfg,(cfg/'printer_base.cfg').resolve(),set())
 
 
