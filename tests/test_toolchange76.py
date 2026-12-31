@@ -150,6 +150,64 @@ class ToolTestCase(unittest.TestCase):
                     self.assertEqual(r.n.targets,[200.,0.]*len(ids)*heat)
                     self.assertEqual(r.a.targets,[200.,0.]*len(ids)*heat*aux)
 
+    def test_cooling_and_late_stop(self):
+        for aux in (False,True):
+            for stall in (False,True):
+                r=Run(aux)
+                r.call(mask=1,count=200,heat=1)
+                r.until(lambda:r.h.rack.state=='condition')
+                for i in range(240):
+                    r.n.temp=r.a.temp=215. if stall else 215.-.05*i
+                    r.f.now+=.95
+                    r.tick()
+                    if not r.h.active or r.n.target_temp:break
+                if stall:
+                    self.assertEqual(r.h.phase,'failed')
+                    self.assertFalse(r.n.targets or r.a.targets)
+                    self.assertEqual(len(r.log),1)
+                    continue
+                self.assertGreater(i,180)
+                self.assertEqual(r.n.target_temp,200.)
+                r.n.temp=r.a.temp=200.
+                r.until(lambda:r.h.data['done']==199 and r.n.target_temp,9000)
+                r.call('stop');r.tick()
+                self.assertEqual(r.h.phase,'stopped')
+                self.assertEqual(len(r.log),399)
+                self.assertEqual((r.n.target_temp,r.a.target_temp),(0.,0.))
+
+    def test_max_cycles(self):
+        for aux in (False,True):
+            for heat in (0,1):
+                r=Run(aux)
+                r.call(mask=15,count=200,heat=heat)
+                for _ in range(40000):
+                    if r.n.target_temp:r.n.temp=r.a.temp=200.
+                    r.tick()
+                    if not r.h.active:break
+                self.assertEqual(r.h.phase,'passed')
+                self.assertEqual(r.h.data['done'],800)
+                self.assertEqual([(i,b) for _,i,b in r.log],
+                                 [(i,b) for i in range(4) for b in (True,False)]*200)
+                self.assertEqual(r.n.targets,[200.,0.]*800*heat)
+                self.assertEqual(r.a.targets,[200.,0.]*800*heat*aux)
+
+    def test_slow_progress_and_stall(self):
+        for aux in (False,True):
+            for stall in (False,True):
+                r=Run(aux)
+                r.call(mask=1,count=1,heat=1)
+                r.until(lambda:r.n.target_temp)
+                for i in range(1,301):
+                    r.f.now+=.95
+                    r.n.temp=r.a.temp=min(145. if stall else 200.,25.+i)
+                    r.tick()
+                    if not r.h.active:break
+                self.assertEqual(r.h.phase,'failed' if stall else 'passed')
+                self.assertEqual(len(r.log),1 if stall else 2)
+                self.assertEqual(r.n.target_temp,0.)
+                self.assertEqual(r.a.target_temp,0.)
+                if stall:self.assertEqual(r.h.data['events'][-1]['reason'],'no_temperature_progress')
+
     def test_auto_home(self):
         for aux in (0,1):
             for axes in ('', 'xy','xyz'):
@@ -199,7 +257,7 @@ class ToolTestCase(unittest.TestCase):
                 self.assertFalse(r.log or r.n.targets or r.a.targets)
 
     def test_confirmation(self):
-        for k,v in [('mask',0),('mask',16),('count',0),('count',100),('heat',2),
+        for k,v in [('mask',0),('mask',16),('count',0),('count',201),('count',True),('count',1.5),('heat',2),
                     ('confirmed',0),('token',''),('serial',-1)]:
             r = Run(0)
             with self.assertRaises(ValueError):r.call(**{k:v})

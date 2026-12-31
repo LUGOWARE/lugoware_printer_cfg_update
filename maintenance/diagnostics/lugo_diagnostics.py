@@ -20,7 +20,7 @@ class ToolTest:
     """One verified PREPARE_ACTION at a time. Never queue the next tool."""
     def __init__(self, host, mask, count, heat, token):
         if (type(mask) is not int or not 1 <= mask <= 15 or type(count) is not int
-                or not 1 <= count <= 99 or type(heat) is not int or heat not in (0, 1)
+                or not 1 <= count <= 200 or type(heat) is not int or heat not in (0, 1)
                 or not isinstance(token, str) or not token.isalnum() or len(token) != 32):
             raise ValueError(RACK_ERROR)
         self.h = host
@@ -432,6 +432,7 @@ class ToolTest:
             if d['heat']:
                 # Do not turn on a heater above the diagnostic temperature limit.
                 h.phase = self.state = 'condition'
+                self.cool_gap = None
                 self.deadline = self.now()+180.
             return
         if self.state == 'condition':
@@ -443,12 +444,19 @@ class ToolTest:
             if not all(math.isfinite(t) and t > 0 for t in current):
                 self.fail('conditioning_temperature')
             d['temps'] = [round(current[-1],1)]
-            if max(current) <= 210. and current[-1] <= 205.:
+            # No overall test timer. A cooling tool must still make progress.
+            gap=max(max(current)-210.,current[-1]-205.)
+            if self.cool_gap is None or gap<=self.cool_gap-1.:
+                self.cool_gap=gap
+                self.deadline=now+180.
+            if gap <= 0.:
                 self.owned = True
                 for heater in self.heaters:
                     heater.set_temp(200.)
                 self.samples.clear()
-                self.deadline = self.now()+(self.aux.source.prime_timeout if self.aux else 120.)
+                self.progress_window = self.aux.source.prime_timeout if self.aux else 120.
+                self.progress_temp = current[-1]
+                self.deadline = self.now()+self.progress_window
                 h.phase = self.state = 'heating'
                 self.stable = None
             return
@@ -469,12 +477,17 @@ class ToolTest:
                     h.finish('failed','Heating failure')
                     return
             if now >= self.deadline:
-                h.finish('failed','Diagnostic timeout')
-                return
+                self.fail('no_temperature_progress')
             if not all(math.isfinite(x) and 0 < x < 220 for x in temps):
                 self.fail('temperature_limit')
             # Toolhead thermistor on auxiliary models, nozzle on standard models.
             reference = temps[-1]
+            # Keep the existing no-progress interval, never renew it for
+            # oscillation, communication retries or an overshoot.
+            if (reference <= 205. and self.progress_temp < 200.
+                    and reference >= min(200., self.progress_temp+1.)):
+                self.progress_temp = reference
+                self.deadline = now+self.progress_window
             d['temps'] = [round(reference,1)]
             if self.stable is None:
                 if 200. <= reference <= 205.:

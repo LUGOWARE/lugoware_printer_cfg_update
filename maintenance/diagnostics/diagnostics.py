@@ -107,6 +107,9 @@ class Panel(ScreenPanel):
         target.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 20)
         if isinstance(target, Gtk.Label):
             from gi.repository import Pango
+            attrs = Pango.AttrList()
+            attrs.insert(Pango.attr_size_new_absolute(pixels * Pango.SCALE))
+            target.set_attributes(attrs)
             target.set_line_wrap(True)
             target.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
             target.set_justify(Gtk.Justification.CENTER)
@@ -127,12 +130,13 @@ class Panel(ScreenPanel):
         rows.reorder_child(self._tool_open, 1)
         self._tool_size(self._tool_open, 19, 60)
         self._mount_detected = None
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        page.get_style_context().add_class('diagnostic-card')
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9)
+        page.get_style_context().add_class('lugo-rack-page')
+        self._count_pad = None
         heading = Gtk.Label(label=_('Tool change test'), wrap=True)
         self._tool_size(heading, 21, 38)
         page.pack_start(heading, False, False, 0)
-        box = Gtk.Box(spacing=6, homogeneous=True)
+        box = Gtk.Box(spacing=2, homogeneous=True)
         self._tools = []
         for i in range(4):
             button = Gtk.ToggleButton(label='T%d' % (i+1))
@@ -141,13 +145,15 @@ class Panel(ScreenPanel):
             self._tools.append(button)
             box.pack_start(button, True, True, 0)
         page.pack_start(box, False, False, 0)
-        self._cycles = Gtk.Label(wrap=True)
+        self._cycles = Gtk.Button(label='')
+        self._cycles.connect('clicked', self._edit_count)
         self._tool_size(self._cycles, 21)
-        spinner = Gtk.Box(spacing=8)
-        for delta, text in ((-1, '↓'), (1, '↑')):
-            arrow = Gtk.Button(label=text)
-            self._tool_size(arrow, 27)
-            arrow.set_size_request(80, 66)
+        spinner = Gtk.Box(spacing=2)
+        for delta, icon in ((-1, 'arrow-down'), (1, 'arrow-up')):
+            arrow = Gtk.Button()
+            arrow.set_image(self._gtk.Image(icon, 26, 26))
+            arrow.set_always_show_image(True)
+            arrow.set_size_request(74, 66)
             arrow.connect('clicked', self.tool_adjust, delta)
             spinner.pack_start(arrow, False, False, 0)
             if delta < 0:
@@ -155,16 +161,24 @@ class Panel(ScreenPanel):
         page.pack_start(spinner, False, False, 0)
         self._heat = Gtk.CheckButton()
         self._heat.add(Gtk.Label(label=_('Preheat on tool change')+'  200°C', wrap=True))
-        self._tool_size(self._heat, 29, 72)
+        self._tool_size(self._heat, 19, 60)
         self._heat.set_hexpand(True)
         self._heat.set_halign(Gtk.Align.FILL)
         self._heat.get_style_context().add_class('lugo-rack-preheat')
         # GTK draws the check mark in a child CSS node.
         check_css = Gtk.CssProvider()
         check_css.load_from_data(b'''
+            .lugo-rack-page { background-color: #222; border-radius: 8px; padding: 7px; }
+            .lugo-rack-page button {
+                background-image: none; background-color: #303030; border: 1px solid #3a3a3a;
+                border-radius: 7px; margin: 3px; padding: 4px; box-shadow: none;
+            }
+            .lugo-rack-page button:active, .lugo-rack-page button:checked {
+                background-color: #555; border-color: #bcbcbc;
+            }
             checkbutton.lugo-rack-preheat check {
-                min-width: 29px; min-height: 29px; padding: 0; margin-right: 10px;
-                border-radius: 5px; border: 2px solid #aaaaaa;
+                min-width: 18px; min-height: 18px; padding: 0; margin-right: 10px;
+                border-radius: 4px; border: 1px solid #aaaaaa;
             }
             checkbutton.lugo-rack-preheat check:checked {
                 background-image: none; background-color: #1565c0;
@@ -176,7 +190,7 @@ class Panel(ScreenPanel):
         self._heat.connect('destroy', lambda *_: Gtk.StyleContext.remove_provider_for_screen(screen, check_css))
         page.pack_start(self._heat, False, False, 0)
         self._tool_status = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
-        self._tool_size(self._tool_status, 29, 62)
+        self._tool_size(self._tool_status, 20, 68)
         page.pack_start(self._tool_status, False, False, 0)
         self._tool_bar = Gtk.ProgressBar(show_text=True)
         self._tool_size(self._tool_bar, 18)
@@ -186,11 +200,13 @@ class Panel(ScreenPanel):
         self._tool_reset.set_no_show_all(True)
         self._tool_reset.connect('clicked', self.reset_test)
         self._tool_size(self._tool_reset, 19, 58)
-        page.pack_start(self._tool_reset, False, False, 0)
+        actions = Gtk.Box(spacing=4, homogeneous=True)
+        actions.pack_start(self._tool_reset, True, True, 0)
         self._tool_start = Gtk.Button(label=_('Start test'))
         self._tool_start.connect('clicked', self.tool_confirm)
         self._tool_size(self._tool_start, 20, 66)
-        page.pack_start(self._tool_start, False, False, 0)
+        actions.pack_start(self._tool_start, True, True, 0)
+        page.pack_start(actions, False, False, 0)
         scroller = self._gtk.ScrolledWindow()
         scroller.add(page)
         self._tool_page.add_named(scroller, 'tools')
@@ -199,7 +215,59 @@ class Panel(ScreenPanel):
         self.tool_refresh()
         return self._tool_page
 
+    def _can_edit_count(self):
+        return (self.state.get('active') is False and self.state.get('tool_test_version') == 1
+                and not self._tool_token and not self._tool_confirming)
+
+    def _edit_count(self, button):
+        if not self._can_edit_count() or self._tool_page.get_visible_child_name() != 'tools':
+            return
+        if self._count_pad is None:
+            from ks_includes.widgets.keypad import Keypad
+
+            class CountPad(Keypad):
+                def get_value(self):
+                    raw = self.entry.get_text()
+                    if raw.isascii() and raw.isdigit() and 1 <= len(raw) <= 3 and 1 <= int(raw) <= 200:
+                        return int(raw)
+                    return None
+
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            label = Gtk.Label(label=_('Tool change test') + '  ·  1–200')
+            self._tool_size(label, 19, 58)
+            box.pack_start(label, False, False, 0)
+            pad = self._count_pad = CountPad(self._screen, self._apply_count, self._close_count,
+                                             entry_max=4, error_msg=_('Invalid Number') + ' (1–200)')
+            for child in pad.get_children():
+                if isinstance(child, Gtk.Grid):
+                    dot = child.get_child_at(2, 3)
+                    if dot is not None:
+                        dot.set_sensitive(False)
+                        dot.set_label('')
+            box.pack_start(pad, False, False, 0)
+            self._tool_page.add_named(box, 'count')
+            box.show_all()
+        self._count_pad.clear()
+        self._count_pad.entry.set_placeholder_text(str(self._tool_count))
+        self._tool_page.set_visible_child_name('count')
+
+    def _close_count(self, *args):
+        if self._tool_page.get_visible_child_name() == 'count':
+            self._count_pad.clear()
+            self._tool_page.set_visible_child_name('tools')
+
+    def _apply_count(self, value):
+        if self._tool_page.get_visible_child_name() != 'count':
+            return
+        if self._can_edit_count() and type(value) is int and 1 <= value <= 200:
+            self._tool_count = value
+            self.tool_refresh(self._cycles)
+        self._close_count()
+
     def back(self):
+        if self._tool_page.get_visible_child_name() == 'count':
+            self._close_count()
+            return True
         if self._tool_page.get_visible_child_name() == 'tools':
             if not self._tool_token:
                 self._tool_page.set_visible_child_name('list')
@@ -207,7 +275,7 @@ class Panel(ScreenPanel):
         return False
 
     def tool_adjust(self, button, delta):
-        self._tool_count = min(99, max(1, self._tool_count + delta))
+        self._tool_count = min(200, max(1, self._tool_count + delta))
         self.tool_refresh(button)
 
     def tool_mask(self):
@@ -229,8 +297,10 @@ class Panel(ScreenPanel):
         if not hasattr(self, '_tool_settings'):
             return
         mask = self.tool_mask()
-        self._cycles.set_text(_('{count} cycles').format(count=self._tool_count))
+        self._cycles.get_child().set_text(_('{count} cycles').format(count=self._tool_count))
         active = self.state.get('active')
+        if active and self._count_pad is not None:
+            self._close_count()
         enabled = (active is False and self.state.get('tool_test_version') == 1
                    and not self._tool_token and not self._tool_confirming)
         for widget in self._tool_settings:
@@ -725,6 +795,7 @@ class Panel(ScreenPanel):
         context.add_class('sensor-on' if value is True else 'sensor-off' if value is False else 'sensor-unknown')
 
     def deactivate(self):
+        self._close_count()
         self._tool_confirming = False
         if self._tool_token and not self.state.get('active'):
             self.request('stop')
