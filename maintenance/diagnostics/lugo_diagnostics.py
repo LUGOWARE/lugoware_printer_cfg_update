@@ -38,6 +38,8 @@ class ToolTest:
         self.outputs = tuple(self.manager.heaters.values())
         if not all(item in self.outputs for item in self.heaters):
             raise ValueError(RACK_ERROR)
+        self.delayed = self.rechecked = False
+        self.reason = None
         self.cut_pending = True
         self.confirmed = False
         self.owned = False
@@ -83,6 +85,161 @@ class ToolTest:
             if self.lease:
                 self.lease.close()
 
+    def event(self, reason):
+        # Keep bounded incident details in the existing diagnostic result only.
+        try:
+            now = self.now()
+            a = self.aux
+            s = self.h.status('filament_switch_sensor toolhead_sensor')
+            info = dict(reason=reason, stage=self.state, phase=self.h.phase,
+                        tool=self.data.get('tool'), cycle=1+self.data['done']//len(self.slots),
+                        elapsed=round(now-self.h.started,3), heartbeat_left=round(self.until-now,3),
+                        present=s.get('filament_detected'), state=s.get('state'),
+                        adc=s.get('adc'), sensor_connected=s.get('sensor_connected'),
+                        xyz=list(self.h.status('toolhead')['position'][:3]),
+                        homed=self.h.status('toolhead')['homed_axes'],
+                        targets=[x.target_temp for x in self.heaters],
+                        pwm=[x.last_pwm_value for x in self.heaters])
+            if a:
+                info.update(valid=a.valid_samples, age=round(now-a.source.last,4)
+                            if a.source.last is not None else None,
+                            candidate=getattr(a.source,'candidate',None),
+                            heater_state=a.heater.get_status(now).get('sensor_state'),
+                            hold=a.drop_hold.locked(), failed=a.failed,
+                            manual_detach=a.manual_detach is not None,
+                            inspection=a.manual_inspection is not None,
+                            history=list(getattr(getattr(a,'trace',None),'rows',()))[-52:])
+            # Invalid ADC values must not break strict JSON readers.
+            def clean(v):
+                if isinstance(v,float) and not math.isfinite(v):return str(v)
+                if isinstance(v,(tuple,list)):return [clean(x) for x in v]
+                return v
+            item={k:clean(v) for k,v in info.items()}
+        except Exception:
+            item=dict(reason=reason, stage=self.state)
+        events=self.data.setdefault('events',[])
+        if len(events)>=6:
+            events.pop(1)
+        events.append(item)
+
+    def fail(self, reason):
+        if not self.lease:
+            logging.warning('Tool test preflight: %s',reason)
+        self.reason=reason
+        raise ValueError(RACK_ERROR)
+
+    def link(self, sensor, attached, now):
+        a=self.aux
+        expected='connected' if attached else 'disconnected'
+        for condition,code in (
+                (a.failed,'adapter_fault'),(a.drop_hold.locked(),'drop_hold'),
+                (a.manual_detach is not None,'manual_detach'),
+                (a.manual_inspection is not None,'manual_inspection'),
+                (a.dock_pending or a.dock_exit or a.dock_stage or a.dock_open_until is not None,'dock_transition'),
+                (a.pending_print_fault,'pending_print_fault'),
+                (sensor['diagnostic_only'] is not False,'sensor_unbound'),
+                (sensor['state']!=expected,'sensor_'+str(sensor['state'])),
+                (sensor['sensor_connected'] is not attached,'connection_mismatch'),
+                (a.heater.get_status(now)['sensor_state']!=expected,'heater_sensor_mismatch'),
+                (a.source.last is None or not now>=a.source.last,'sample_clock')):
+            if condition:self.fail(code)
+        age=now-a.source.last
+        if attached and a.valid_samples<9:
+            if (self.state not in ('dock','settling') or self.owned
+                    or not 0<a.valid_samples<=a.source.count
+                    or a.source.candidate!='connected'):
+                self.fail('insufficient_valid_samples')
+            if self.state=='settling' and a.valid_samples<self.last_count:
+                self.fail('sample_count_reset')
+            self.last_count=a.valid_samples
+        if age > .35:
+            if self.state=='recheck' and age<=.60 and not self.fresh:
+                return
+            if self.state!='heating' or not self.owned or age>.60:
+                self.fail('sample_delay')
+            if self.rechecked:self.fail('repeated_delay')
+            self.delayed=True
+
+    def begin_recheck(self, now):
+        a=self.aux
+        self.rechecked=True
+        self.delayed=False
+        # Cut first. An actual contact change never qualifies for retry.
+        before=[(x.target_temp,x.last_pwm_value) for x in self.heaters]
+        self.off()
+        self.event('sample_delay')
+        self.data['events'][-1]['before_cut']=before
+        if now>=self.deadline or self.samples or not 0<=before[1][1]<.90*a.heater.max_power:
+            self.fail('delay_at_high_duty_or_timeout')
+        self.edge=a.source.last_read_time
+        self.cut_sequence=a.heat_off_sequence
+        self.fresh=0
+        self.first_fresh=None
+        self.newest=self.edge
+        self.recheck_end=min(self.deadline,now+2.)
+        self.off_since=None
+        self.state='recheck'
+        self.stable=None
+        self.verify_trace(now)
+
+    def verify_trace(self, now):
+        a=self.aux
+        src=a.source
+        rows=list(a.trace.rows)
+        pt=src.adc.get_mcu().estimated_print_time(now)
+        if (not rows or not rows[-1][6] or rows[-1][0]!=src.last_read_time
+                or not 0<=pt-src.last_read_time<=.65
+                or src.candidate!='connected' or src.count<9
+                or a.heat_off_sequence!=self.cut_sequence):
+            self.fail('unverified_stream')
+        window=[row for row in rows if row[0]>=self.edge-.85]
+        if (not window or window[0][0]>self.edge-.7
+                or not any(r[0]==self.edge for r in window)):
+            self.fail('incomplete_history')
+        previous=None
+        for stamp,raw,temp,state,target,pwm,latest in window:
+            if (state!='connected' or raw is None or not .001<raw<.995
+                    or temp is None or not max(0.,a.minimum)<temp<min(220.,a.maximum)):
+                self.fail('raw_sensor_fault')
+            if previous is not None and not .075<=stamp-previous<=.125:
+                self.fail('adc_gap')
+            previous=stamp
+        values=[row[2] for row in window]
+        if max(values)-min(values)>=15.:
+            self.fail('temperature_unstable')
+        if src.last_read_time<self.newest:
+            self.fail('sample_clock')
+        if src.last_read_time>self.newest:
+            if not 0<=pt-src.last_read_time<=.35 or now-src.last>.35:
+                self.fail('late_recheck_sample')
+            self.newest=src.last_read_time
+            if self.first_fresh is None:self.first_fresh=src.last
+            self.fresh+=1
+
+    def recheck(self, slot, now):
+        if now>=self.recheck_end:self.fail('recheck_timeout')
+        if self.check(slot,0,True)!=self.pose:self.fail('pose_changed')
+        self.verify_trace(now)
+        if any(x.last_pwm_value for x in self.outputs):
+            self.off_since=None
+            return
+        if self.off_since is None:self.off_since=now
+        if (self.fresh<9 or self.newest-self.edge<.85 or self.aux.source.last-self.first_fresh<.75
+                or now-self.off_since<self.settle):
+            return
+        if (self.h.stop_requested or not self.h.active or self.now()>=self.until
+                or not all(0.<x.get_temp(now)[0]<220. for x in self.heaters)):
+            self.fail('recheck_veto')
+        # No queued motion, no new test or extended deadline. Only restore the
+        # existing test setpoint after proving contiguous raw delivery.
+        self.event('delivery_verified')
+        self.owned=True
+        for heater in self.heaters:
+            heater.set_temp(200.)
+        self.state='heating'
+
+
+
     def check(self, slot, target, cooling=False, stage=None):
         h = self.h
         now = self.now()
@@ -95,8 +252,17 @@ class ToolTest:
         recovery = read('lugo_recovery')
         guard = read('flex_xy_guard')
         if slot == -1 and sensor.get('filament_detected') is True:
+            self.reason='mounted_tool'
             raise MountedTool('Park the mounted tool before starting the test.')
-        if (h.printer.is_shutdown() or now >= self.until
+        if now>=self.until:self.fail('screen_timeout')
+        if sensor.get('filament_detected') is not attached:self.fail('presence_mismatch')
+        if prep['error'] or prep['busy']:self.fail('prepare_state')
+        if tool['changing'] or tool['active_tool']!=slot:self.fail('tool_mismatch')
+        if guard.get('trips') or guard.get('suspicions'):self.fail('motor_guard')
+        if not empty or not e<=clock:self.fail('motion_pending')
+        if stage!='home' and set(head['homed_axes'])!=set('xyz'):self.fail('lost_home')
+        if self.fast.requested or self.fast.cleaning:self.fail('cancel_pending')
+        if (h.printer.is_shutdown()
                 or getattr(self.fast,'homing_active',False) or getattr(self.fast,'mesh_active',False)
                 or read('print_stats')['state'] not in ('standby','complete','cancelled')
                 or read('pause_resume')['is_paused'] is not False
@@ -107,15 +273,12 @@ class ToolTest:
                 or self.fast.phase not in ('normal','docked','empty')
                 or self.fast.requested or self.fast.cleaning or self.fast.critical
                 or getattr(self.fast,'exit_veto',False) or getattr(self.fast,'dock_abort',False)
-                or guard.get('trips') or guard.get('suspicions')
                 or guard.get('state') not in ('armed','monitoring','needs_calibration','observe_only')
-                or prep['busy'] or prep['error'] or prep['prime_tool'] != -1
-                or tool['changing'] or tool['active_tool'] != slot
-                or sensor['filament_detected'] is not attached
-                or (stage != 'home' and set(head['homed_axes']) != set('xyz')) or not empty or not e <= clock
+                or prep['prime_tool'] != -1
+                or (stage != 'home' and set(head['homed_axes']) != set('xyz'))
                 or head['extruder'] != 'extruder'
                 or any(not abs(move['homing_origin'][i]) < .001 for i in (0,1))):
-            raise ValueError(RACK_ERROR)
+            self.fail('printer_interlock')
         xyz, pos, gpos = (tuple(row[:3]) for row in
                           (head['position'],move['position'],move['gcode_position']))
         if (not all(math.isfinite(v) for v in xyz+pos+gpos)
@@ -125,29 +288,20 @@ class ToolTest:
                 or any(not head['axis_minimum'][i] <= xyz[i] <= head['axis_maximum'][i]
                        for i in range(3) if stage != 'home' or 'xyz'[i] in head['homed_axes'])
                 or any(abs(xyz[i]-gpos[i]) > .1 for i in (0,1))):
-            raise ValueError(RACK_ERROR)
+            self.fail('position_limit')
         if self.aux:
-            a = self.aux
-            state = 'connected' if attached else 'disconnected'
-            if (a.failed or a.drop_hold.locked() or a.manual_detach is not None
-                    or a.manual_inspection is not None or a.dock_pending or a.dock_exit
-                    or a.dock_stage or a.pending_print_fault or a.dock_open_until is not None
-                    or sensor['state'] != state or sensor['sensor_connected'] is not attached
-                    or sensor['diagnostic_only'] is not False or not 0 <= now-a.source.last <= .35
-                    or a.heater.get_status(now)['sensor_state'] != state
-                    or (attached and a.valid_samples < 9)):
-                raise ValueError(RACK_ERROR)
+            self.link(sensor, attached, now)
         if self.cut_pending and stage == 'home':
             if any(not math.isfinite(out.target_temp) or out.target_temp < 0
                    or not 0 <= out.last_pwm_value <= 1 for out in self.outputs):
-                raise ValueError(RACK_ERROR)
+                self.fail('invalid_heater_status')
             return xyz,pos,gpos,tuple(move['homing_origin'])
         if any(heater.target_temp != target or
                (not target and not cooling and heater.last_pwm_value != 0.) for heater in self.heaters):
-            raise ValueError(RACK_ERROR)
+            self.fail('heater_output')
         for out in self.outputs:
             if out not in self.heaters and (out.target_temp or out.last_pwm_value):
-                raise ValueError(RACK_ERROR)
+                self.fail('other_heater')
         return xyz,pos,gpos,tuple(move['homing_origin'])
 
     def cut_before_home(self, now):
@@ -157,7 +311,7 @@ class ToolTest:
             self.zero_since = None
             self.settle = max(out.get_pwm_delay() for out in self.outputs) + .1
             if not 0 < self.settle < 8.:
-                raise ValueError(RACK_ERROR)
+                self.fail('pwm_delay')
             if any(out.target_temp or out.last_pwm_value for out in self.outputs):
                 try:
                     self.manager.turn_off_all_heaters()
@@ -167,7 +321,7 @@ class ToolTest:
                     self.h.printer.invoke_shutdown('Toolhead heater safety stop: verification failed')
                     raise
         if now >= self.cut_deadline or any(out.target_temp for out in self.outputs):
-            raise ValueError(RACK_ERROR)
+            self.fail('cut_timeout_or_target')
         if any(out.last_pwm_value for out in self.outputs):
             self.zero_since = None
         elif self.zero_since is None:
@@ -191,11 +345,11 @@ class ToolTest:
         now = self.now()
         if not self.confirmed:
             if now >= self.until:
-                raise ValueError(RACK_ERROR)
+                self.fail('screen_timeout')
             return
         if self.state == 'home':
             if self.check(-1,0,stage='home') != self.pose:
-                raise ValueError(RACK_ERROR)
+                self.fail('home_pose')
             if now < self.next_time:
                 return
             if self.cut_pending:
@@ -211,30 +365,41 @@ class ToolTest:
             return
         if self.state == 'lift':
             if self.check(-1,0,stage='lift') != self.pose:
-                raise ValueError(RACK_ERROR)
+                self.fail('lift_pose')
             # Lift only. The extra millimetre allows for small mesh corrections.
             z = min(row[2] for row in self.pose[:3])
             if z < 20.:
                 lift = 21. - z
                 if max(row[2] for row in self.pose[:3])+lift > h.status('toolhead')['axis_maximum'][2]:
-                    raise ValueError(RACK_ERROR)
+                    self.fail('lift_limit')
                 h.script('G90\nG1 Z%.5f F600' % (self.pose[2][2]+lift))
                 h.toolhead.wait_moves()
                 if h.stop_requested or not h.active:
                     return
             final = self.check(-1,0)
             if any(a[:2] != b[:2] for a,b in zip(self.pose[:3],final[:3])) or final[3] != self.pose[3]:
-                raise ValueError(RACK_ERROR)
+                self.fail('lift_xy_offset')
             self.pose = final
             self.state = 'dock'
             return
         if self.state == 'dock':
             if self.check(-1,0) != self.pose:
-                raise ValueError(RACK_ERROR)
+                self.fail('dock_pose')
             if now < self.next_time:
                 return
             if not self.move('DOCK',slot):
                 return
+            if self.aux and self.aux.valid_samples<9:
+                self.state = 'settling'
+                self.deadline = self.now()+1.5
+                self.event('waiting_for_first_samples')
+                return
+        elif self.state == 'settling':
+            if now>=self.deadline:self.fail('initial_samples_timeout')
+            if self.check(slot,0)!=self.pose:self.fail('pose_changed')
+            if self.aux.valid_samples<9:return
+            self.event('initial_samples_verified')
+        if self.state in ('dock','settling'):
             self.state = 'wait'
             self.next_time = self.now()+.5
             if d['heat']:
@@ -244,12 +409,12 @@ class ToolTest:
             return
         if self.state == 'condition':
             if self.check(slot,0) != self.pose or now >= self.deadline:
-                raise ValueError(RACK_ERROR)
+                self.fail('conditioning_timeout_or_pose')
             current = [heater.get_temp(now)[0] for heater in self.heaters]
             if self.aux:
                 current[1] = self.aux.source.get_status(now)['temperature']
             if not all(math.isfinite(t) and t > 0 for t in current):
-                raise ValueError(RACK_ERROR)
+                self.fail('conditioning_temperature')
             d['temps'] = [round(current[-1],1)]
             if max(current) <= 210. and current[-1] <= 205.:
                 self.owned = True
@@ -260,8 +425,14 @@ class ToolTest:
                 h.phase = self.state = 'heating'
                 self.stable = None
             return
+        if self.state=='recheck':
+            self.recheck(slot,now)
+            return
         if self.check(slot,200 if self.owned else 0,self.state=='off') != self.pose:
-            raise ValueError(RACK_ERROR)
+            self.fail('pose_changed')
+        if self.delayed:
+            self.begin_recheck(now)
+            return
         if self.state == 'heating':
             temps = [heater.get_temp(now)[0] for heater in self.heaters]
             if self.aux:
@@ -274,7 +445,7 @@ class ToolTest:
                 h.finish('failed','Diagnostic timeout')
                 return
             if not all(math.isfinite(x) and 0 < x < 220 for x in temps):
-                raise ValueError(RACK_ERROR)
+                self.fail('temperature_limit')
             # Toolhead thermistor on auxiliary models, nozzle on standard models.
             reference = temps[-1]
             d['temps'] = [round(reference,1)]
@@ -293,7 +464,7 @@ class ToolTest:
             return
         if self.state == 'off':
             if now >= self.deadline:
-                raise ValueError(RACK_ERROR)
+                self.fail('pwm_off_timeout')
             if any(x.last_pwm_value != 0 for x in self.heaters):
                 return
         elif now < self.next_time:
@@ -302,7 +473,7 @@ class ToolTest:
         if not self.move('PARK',slot):
             return
         if h.status('gcode_macro TOOL_STATE')['parked_tool'] != slot:
-            raise ValueError(RACK_ERROR)
+            self.fail('park_slot')
         d['done'] += 1
         if d['done'] == d['total']:
             h.finish('passed','Test complete')
@@ -530,6 +701,7 @@ class Diagnostics:
             return self.reactor.NEVER
         if self.active and self.kind == 'toolchange' and self.gcode.get_mutex().test():
             # A competing command must never let heating continue unattended.
+            self.rack.reason='command_busy'
             self.finish('failed', RACK_ERROR)
             return self.reactor.NEVER
         if self.gcode.get_mutex().test():
@@ -565,9 +737,11 @@ class Diagnostics:
             if self.active:
                 self.finish('failed', str(exc))
         except Exception as exc:
-            logging.exception('LUGO diagnostic failed')
             if self.active:
+                if self.kind=='toolchange' and not self.rack.reason:
+                    self.rack.reason='exception_'+type(exc).__name__
                 self.finish('failed', RACK_ERROR if self.kind == 'toolchange' else str(exc))
+            logging.exception('LUGO diagnostic failed')
         delay = .05 if self.kind == 'toolchange' else .2
         return self.reactor.monotonic() + delay if self.active else self.reactor.NEVER
 
@@ -853,7 +1027,13 @@ class Diagnostics:
     def finish(self, outcome, message, cleanup=True):
         if self.kind == 'toolchange':
             self.active = False
-            self.rack.close()
+            rack=self.rack
+            before=[(x.target_temp,x.last_pwm_value) for x in rack.heaters] if outcome!='passed' else None
+            rack.close()
+            if before is not None:
+                rack.event(rack.reason or message)
+                self.data['events'][-1]['before_cut']=before
+                logging.warning('Tool test T%s %s: %s', self.data.get('tool'), rack.state, rack.reason or message)
         if cleanup:
             if self.kind == 'factory':self.factory.cleanup()
             else:self.cleanup()

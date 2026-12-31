@@ -299,6 +299,144 @@ class ToolTestCase(unittest.TestCase):
                 self.assertFalse(r.f.scripts or r.log)
                 self.assertEqual(r.n.target_temp,190.)
 
+    def delayed(self):
+        import runpy
+        trace=runpy.run_path(str(Path(__file__).resolve().parents[1]/
+                                 'maintenance/toolhead_variant/lugo_aux_trace.py'))['DropTrace']()
+        r=Run(True)
+        r.call(heat=1,mask=1,count=1)
+        r.until(lambda:r.n.target_temp)
+        for _ in range(50):r.tick()
+        a=r.fast.toolhead_adapter
+        a.minimum,a.maximum,a.heat_off_sequence,a.trace=0.,300.,1,trace
+        r.a.max_power=1.
+        r.a.last_pwm_value=.567
+        r.source.candidate,r.source.count='connected',31
+        r.source.adc=N(get_mcu=lambda:N(estimated_print_time=lambda now:now))
+        edge=r.f.now-.4
+        r.source.last=r.source.last_read_time=edge
+        for i in range(10):
+            trace.add(edge-.1*(9-i),.95,21.5,'connected',r.a,True)
+        r.h.tick(r.f.now)
+        self.assertEqual(r.h.rack.state,'recheck')
+        self.assertEqual((r.a.target_temp,r.n.target_temp),(0.,0.))
+        self.assertEqual(r.h.data['events'][0]['reason'],'sample_delay')
+        return r
+
+    def feed(self,r,problem=''):
+        a=r.fast.toolhead_adapter
+        if problem!='pwm':r.a.last_pwm_value=0.
+        for i in range(1,23):
+            r.f.now+=.1
+            stamp=r.f.now
+            if i==1:
+                for j in range(4,0,-1):
+                    if problem=='gap' and j==3:continue
+                    bad=j==2 and problem=='open'
+                    a.trace.add(stamp-.1*j,1. if bad else .95,None if bad else 21.5,
+                                'disconnected' if bad else 'connected',r.a,False)
+            if problem!='frozen':
+                a.trace.add(stamp,.95,45. if problem=='jump' else 21.5,'connected',r.a,True)
+                r.source.last_read_time=stamp
+            r.source.last=stamp
+            if problem=='stop' and i==6:r.call('stop')
+            if problem=='pose' and i==6:r.f.pos[1]+=1
+            if problem=='cut' and i==5:a.heat_off_sequence+=1
+            if problem=='manual' and i==6:a.manual_detach=(1,2,3)
+            if problem=='checking' and i==4:r.sensor['state']='checking'
+            if problem=='valid' and i==3:a.valid_samples=0
+            if problem=='heater' and i==4:r.b.target_temp=100.
+            if problem=='lock' and i==7:a.drop_hold.locked=lambda:True
+            if problem=='tool' and i==7:r.tool['active_tool']=2
+            if problem=='trip' and i==5:r.s['flex_xy_guard']['trips']=1
+            if problem=='timeout':r.h.rack.deadline=r.h.rack.recheck_end=stamp
+            if problem=='screen':r.h.rack.until=stamp
+            r.h.tick(r.f.now)
+            if not r.h.active or r.a.target_temp:break
+            self.assertFalse(r.n.target_temp)
+            self.assertEqual(len(r.log),1)
+        return i
+
+    def test_delivery_only(self):
+        r=self.delayed()
+        deadline=r.h.rack.deadline
+        self.assertGreaterEqual(self.feed(r),9)
+        self.assertEqual(r.h.rack.deadline,deadline)
+        self.assertEqual(r.a.target_temp,200.)
+        self.assertEqual(r.h.data['events'][-1]['reason'],'delivery_verified')
+        self.assertEqual(len(r.log),1)
+        r.a.temp=200.
+        r.until(lambda:not r.h.active)
+        self.assertEqual(r.h.phase,'passed')
+        self.assertEqual(len(r.log),2)
+
+    def test_delivery_veto(self):
+        for error in ('open','gap','jump','frozen','manual','checking','valid','lock','stop',
+                      'pose','trip','tool','heater','pwm','timeout','screen','cut'):
+            with self.subTest(error=error):
+                r=self.delayed()
+                self.feed(r,error)
+                self.assertFalse(r.h.active)
+                self.assertEqual(r.n.targets,[200.,0.])
+                self.assertEqual(len(r.log),1)
+                self.assertNotEqual(r.h.data['events'][-1]['reason'],'delivery_verified')
+
+    def test_delay_repeat(self):
+        r=self.delayed()
+        self.feed(r)
+        r.f.now+=.4
+        r.h.tick(r.f.now)
+        self.assertFalse(r.h.active)
+        self.assertEqual(r.h.data['events'][-1]['reason'],'repeated_delay')
+        self.assertEqual(r.n.targets,[200.,0.,200.,0.])
+        self.assertEqual(len(r.log),1)
+
+    def test_sensor_evidence(self):
+        import json
+        for aux in (False,True):
+            r=Run(aux)
+            r.call(heat=1)
+            r.until(lambda:r.n.target_temp)
+            for n in range(8):
+                r.h.rack.event('previous_%d'%n)
+            r.sense(False)
+            r.tick()
+            self.assertFalse(r.h.active)
+            self.assertEqual(r.n.target_temp,0.)
+            events=r.h.result['data']['events']
+            self.assertEqual(len(events),6)
+            self.assertEqual(events[0]['reason'],'previous_0')
+            event=r.h.result['data']['events'][-1]
+            self.assertEqual(event['reason'],'presence_mismatch')
+            self.assertEqual(event['before_cut'][0][0],200.)
+            self.assertEqual(event['tool'],1)
+            self.assertEqual(event['stage'],'heating')
+            json.dumps(event,allow_nan=False)
+            self.assertEqual(len(r.log),1)
+
+    def test_first_samples(self):
+        for issue in ('ok','reset','timeout','open'):
+            r=Run(True)
+            r.source.count=6
+            r.source.candidate='connected'
+            a=r.fast.toolhead_adapter
+            a.valid_samples=6
+            r.call(heat=1,mask=1,count=1)
+            r.until(lambda:bool(r.log))
+            self.assertEqual(r.h.rack.state,'settling')
+            self.assertFalse(r.a.targets or r.n.targets)
+            if issue=='ok':
+                r.source.count=a.valid_samples=9
+                r.until(lambda:r.a.target_temp)
+                r.a.temp=200.
+            if issue=='reset':a.valid_samples=3
+            if issue=='open':r.sense(False)
+            r.until(lambda:not r.h.active)
+            self.assertEqual(r.h.phase,'passed' if issue=='ok' else 'failed')
+            self.assertEqual(len(r.log),2 if issue=='ok' else 1)
+            if issue!='ok':self.assertFalse(r.a.targets or r.n.targets)
+
+
     def test_thermal(self):
         for reason in ('stall','timeout','drop','partial','pwm'):
             r = Run(True)
