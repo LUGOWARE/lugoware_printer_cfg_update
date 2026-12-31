@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.77",
+    "version": "1.3.78",
     "date": "2026/12/31",
     "notes": {
       "ko": [
-        "툴체인지 점검을 툴 감지 바로 아래로 옮기고 글자와 버튼을 키웠습니다. 툴을 모두 거치하고 베드와 이동 경로를 비우세요. 시작을 확인하면 XYZ 홈 이동 후 Z 안전 높이를 확보하고 점검합니다."
+        "툴체인지 점검 시작 시 기존 예열을 끄고 자동 홈을 진행합니다. 이전 출력물과 이동 경로를 비우세요. 복구 기록은 유지됩니다. 예열 점검은 보조형은 툴헤드, 표준형은 노즐이 200°C에 도달해 안정되면 자동 파킹합니다."
       ],
       "en": [
-        "Tool change test now appears below tool detection with larger text and buttons. Park all tools and clear the bed and travel path. After confirmation, XYZ homes automatically and Z rises to a safe height before testing."
+        "Tool change tests turn off preheating before automatic homing. Remove prior prints and clear the travel path. Recovery records are kept. With test preheating enabled, parking follows stabilization at 200°C on the auxiliary toolhead or standard nozzle."
       ],
       "ja": [
-        "ツール検出の下にツール交換テストを移し、文字とボタンを大きくしました。全ツールを格納し、ベッドと移動経路を空けてください。開始を確認するとXYZが自動で原点復帰し、Zを安全な高さまで上げてからテストします。"
+        "ツール交換テストは予熱を停止してから自動で原点復帰します。前の造形物を取り除き、移動経路を空けてください。復旧記録は保持されます。予熱テストでは補助型はツールヘッド、標準型はノズルが200°Cに達して安定すると自動格納します。"
       ],
       "zh_CN": [
-        "换头测试已移至工具检测下方，并放大文字和按钮。请将所有工具归位，清空热床和移动路径。确认开始后，XYZ 自动回零，Z 轴升至安全高度后开始测试。"
+        "换头测试会先关闭已有预热，再自动回零。请移走之前的打印件并清空移动路径。保留恢复记录。启用预热测试时，辅助型以工具头、标准型以喷嘴为准，达到200°C并稳定后自动归位。"
       ],
       "zh_TW": [
-        "換頭測試已移至工具偵測下方，並放大文字與按鈕。請將所有工具歸位，清空熱床和移動路徑。確認開始後，XYZ 自動歸零，Z 軸升至安全高度後開始測試。"
+        "換頭測試會先關閉原有預熱，再自動歸零。請移走先前的列印件並清空移動路徑。保留復原記錄。啟用預熱測試時，輔助型以工具頭、標準型以噴嘴為準，達到200°C並穩定後自動歸位。"
       ],
       "es": [
-        "La prueba de cambio de herramienta aparece debajo de la detección, con texto y botones más grandes. Aparque todas las herramientas y despeje la cama y el recorrido. Al confirmar, los ejes XYZ vuelven al origen y Z sube a una altura segura antes de la prueba."
+        "La prueba de cambio de herramienta desactiva el precalentamiento antes de volver al origen. Retire la pieza anterior y despeje el recorrido. Se conserva el registro de recuperación. Con precalentamiento, el aparcado es automático al estabilizarse a 200°C el cabezal auxiliar o la boquilla estándar."
       ],
       "jp": [
-        "ツール検出の下にツール交換テストを移し、文字とボタンを大きくしました。全ツールを格納し、ベッドと移動経路を空けてください。開始を確認するとXYZが自動で原点復帰し、Zを安全な高さまで上げてからテストします。"
+        "ツール交換テストは予熱を停止してから自動で原点復帰します。前の造形物を取り除き、移動経路を空けてください。復旧記録は保持されます。予熱テストでは補助型はツールヘッド、標準型はノズルが200°Cに達して安定すると自動格納します。"
       ],
       "zh": [
-        "换头测试已移至工具检测下方，并放大文字和按钮。请将所有工具归位，清空热床和移动路径。确认开始后，XYZ 自动回零，Z 轴升至安全高度后开始测试。"
+        "换头测试会先关闭已有预热，再自动回零。请移走之前的打印件并清空移动路径。保留恢复记录。启用预热测试时，辅助型以工具头、标准型以喷嘴为准，达到200°C并稳定后自动归位。"
       ]
     }
   }

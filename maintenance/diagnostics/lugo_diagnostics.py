@@ -34,6 +34,11 @@ class ToolTest:
         if bool(heater_profile(settings)['toolhead_pin']) != bool(self.aux):
             raise ValueError(RACK_ERROR)
         self.heaters = [self.nozzle] + ([self.aux.heater] if self.aux else [])
+        self.manager = host.printer.lookup_object('heaters')
+        self.outputs = tuple(self.manager.heaters.values())
+        if not all(item in self.outputs for item in self.heaters):
+            raise ValueError(RACK_ERROR)
+        self.cut_pending = True
         self.confirmed = False
         self.owned = False
         self.lease = None
@@ -97,7 +102,8 @@ class ToolTest:
                 or read('pause_resume')['is_paused'] is not False
                 or read('virtual_sdcard')['is_active'] is not False
                 or h.printer.lookup_object('virtual_sdcard').current_file is not None
-                or recovery['recovering'] or recovery['available'] or recovery.get('error')
+                or recovery['recovering'] is not False or recovery.get('recording')
+                or recovery.get('error') or recovery.get('write_error')
                 or self.fast.phase not in ('normal','docked','empty')
                 or self.fast.requested or self.fast.cleaning or self.fast.critical
                 or getattr(self.fast,'exit_veto',False) or getattr(self.fast,'dock_abort',False)
@@ -131,13 +137,43 @@ class ToolTest:
                     or a.heater.get_status(now)['sensor_state'] != state
                     or (attached and a.valid_samples < 9)):
                 raise ValueError(RACK_ERROR)
+        if self.cut_pending and stage == 'home':
+            if any(not math.isfinite(out.target_temp) or out.target_temp < 0
+                   or not 0 <= out.last_pwm_value <= 1 for out in self.outputs):
+                raise ValueError(RACK_ERROR)
+            return xyz,pos,gpos,tuple(move['homing_origin'])
         if any(heater.target_temp != target or
                (not target and not cooling and heater.last_pwm_value != 0.) for heater in self.heaters):
             raise ValueError(RACK_ERROR)
-        for name in read('heaters')['available_heaters']:
-            if name not in ('extruder', 'heater_generic Toolhead') and read(name)['target'] != 0:
+        for out in self.outputs:
+            if out not in self.heaters and (out.target_temp or out.last_pwm_value):
                 raise ValueError(RACK_ERROR)
         return xyz,pos,gpos,tuple(move['homing_origin'])
+
+    def cut_before_home(self, now):
+        # No change before confirmation, the first UI heartbeat and an idle recheck.
+        if not hasattr(self, 'cut_deadline'):
+            self.cut_deadline = now + 8.
+            self.zero_since = None
+            self.settle = max(out.get_pwm_delay() for out in self.outputs) + .1
+            if not 0 < self.settle < 8.:
+                raise ValueError(RACK_ERROR)
+            if any(out.target_temp or out.last_pwm_value for out in self.outputs):
+                try:
+                    self.manager.turn_off_all_heaters()
+                    if self.aux:
+                        self.aux.stop_aux_output(self.now())
+                except Exception:
+                    self.h.printer.invoke_shutdown('Toolhead heater safety stop: verification failed')
+                    raise
+        if now >= self.cut_deadline or any(out.target_temp for out in self.outputs):
+            raise ValueError(RACK_ERROR)
+        if any(out.last_pwm_value for out in self.outputs):
+            self.zero_since = None
+        elif self.zero_since is None:
+            self.zero_since = now
+        elif now - self.zero_since >= self.settle:
+            self.cut_pending = False
 
     def move(self, action, slot):
         self.h.phase = action.lower()
@@ -161,6 +197,9 @@ class ToolTest:
             if self.check(-1,0,stage='home') != self.pose:
                 raise ValueError(RACK_ERROR)
             if now < self.next_time:
+                return
+            if self.cut_pending:
+                self.cut_before_home(now)
                 return
             h.phase = 'homing'
             h.script('G28')
@@ -199,6 +238,20 @@ class ToolTest:
             self.state = 'wait'
             self.next_time = self.now()+.5
             if d['heat']:
+                # Do not turn on a heater above the diagnostic temperature limit.
+                h.phase = self.state = 'condition'
+                self.deadline = self.now()+180.
+            return
+        if self.state == 'condition':
+            if self.check(slot,0) != self.pose or now >= self.deadline:
+                raise ValueError(RACK_ERROR)
+            current = [heater.get_temp(now)[0] for heater in self.heaters]
+            if self.aux:
+                current[1] = self.aux.source.get_status(now)['temperature']
+            if not all(math.isfinite(t) and t > 0 for t in current):
+                raise ValueError(RACK_ERROR)
+            d['temps'] = [round(current[-1],1)]
+            if max(current) <= 210. and current[-1] <= 205.:
                 self.owned = True
                 for heater in self.heaters:
                     heater.set_temp(200.)
@@ -222,12 +275,14 @@ class ToolTest:
                 return
             if not all(math.isfinite(x) and 0 < x < 220 for x in temps):
                 raise ValueError(RACK_ERROR)
-            d['temps'] = [round(x,1) for x in temps]
+            # Toolhead thermistor on auxiliary models, nozzle on standard models.
+            reference = temps[-1]
+            d['temps'] = [round(reference,1)]
             if self.stable is None:
-                if min(temps) >= 200 and max(temps) <= 205:
+                if 200. <= reference <= 205.:
                     self.stable = now
                 return
-            if not all(195 <= x <= 205 for x in temps):
+            if not 195. <= reference <= 205.:
                 self.stable = None
                 return
             if now-self.stable < .5:
@@ -395,6 +450,9 @@ class Diagnostics:
             except Exception:
                 logging.exception('Tool change test preflight')
                 raise request.error(RACK_ERROR)
+            # A previous recovery approval cannot survive a new home.
+            # Leave the interrupted file and its checkpoint intact.
+            self.printer.lookup_object('lugo_recovery').resume_token = None
             self.rack = run
             self.start('toolchange')
             self.phase = 'homing'

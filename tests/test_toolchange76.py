@@ -19,6 +19,8 @@ class Heat:
         self.target_temp = temp
         self.targets.append(temp)
 
+    def get_pwm_delay(self):return .25
+
     def get_temp(self, now):
         return self.temp, self.target_temp
 
@@ -52,6 +54,11 @@ class Run:
                 valid_samples=9,manual_detach=None,manual_inspection=None,dock_pending=False,
                 dock_exit=None,dock_open_until=None,dock_stage=None,pending_print_fault=None,
                 drop_hold=N(locked=lambda:False),stop_aux_output=lambda t:self.a.set_temp(0.))
+        self.b = Heat()
+        self.outputs = dict(extruder=self.n,heater_bed=self.b)
+        if aux:self.outputs['Toolhead']=self.a
+        f.objects['heaters']=N(heaters=self.outputs,turn_off_all_heaters=lambda:[x.set_temp(0.) for x in self.outputs.values()])
+        self.recovery=f.objects['lugo_recovery']=N(resume_token=None,get_status=lambda t:s['lugo_recovery'])
         self.sense(False)
         self.log = []
         f.gcode.run_script_from_command = self.action
@@ -158,12 +165,12 @@ class ToolTestCase(unittest.TestCase):
 
     def test_no_home(self):
         for aux in (0,1):
-            for reason in ('mounted','unknown','record','old_ui','before','stop','heater'):
+            for reason in ('mounted','unknown','record','old_ui','before','stop','invalid_target'):
                 r=Run(aux)
                 if reason=='mounted':r.sense(True)
                 if reason=='unknown':r.sensor['filament_detected']=None
                 if reason=='record':r.tool['active_tool']=2
-                if reason=='heater':r.n.target_temp=200.
+                if reason=='invalid_target':r.n.target_temp=float('nan')
                 if reason=='mounted':
                     with self.assertRaisesRegex(ValueError,'Park the mounted tool'):r.call()
                 elif reason in ('before','stop'):
@@ -225,6 +232,72 @@ class ToolTestCase(unittest.TestCase):
                 self.assertFalse(r.h.active)
                 self.assertEqual(len(r.log),1)
                 self.assertEqual((r.n.target_temp,r.a.target_temp),(0.,0.))
+
+    def test_hot_idle_recovery_record(self):
+        for aux in (0,1):
+            for heat in (0,1):
+                r=Run(aux)
+                r.s['toolhead']['homed_axes']=''
+                r.s['idle_timeout']['state']='Idle'
+                r.s['flex_xy_guard']['state']='needs_calibration'
+                r.s['lugo_recovery'].update(available=True,recording=False,session='1230')
+                r.recovery.resume_token={'token':'old'}
+                r.n.temp,r.n.target_temp,r.b.target_temp=245.,245.,55.
+                r.n.last_pwm_value=r.b.last_pwm_value=.5
+                r.call(count=1,mask=1,heat=heat)
+                self.assertIsNone(r.recovery.resume_token)
+                self.assertEqual(r.n.target_temp,245.)
+                r.until(lambda:not r.n.target_temp)
+                self.assertFalse(r.b.target_temp)
+                for _ in range(12):r.tick()
+                self.assertFalse(r.f.scripts)
+                r.n.last_pwm_value=r.b.last_pwm_value=0.
+                r.until(lambda:bool(r.log))
+                if heat:
+                    for _ in range(5):r.tick()
+                    self.assertEqual(r.n.target_temp,0)
+                    r.n.temp=140. if aux else 200.
+                    r.until(lambda:bool(r.n.target_temp))
+                    r.a.temp=200.
+                r.until(lambda:not r.h.active)
+                self.assertEqual(r.h.phase,'passed')
+                self.assertEqual(len(r.log),2)
+                self.assertTrue(r.s['lugo_recovery']['available'])
+                self.assertEqual(r.s['lugo_recovery']['session'],'1230')
+                self.assertFalse(any(x.target_temp for x in r.outputs.values()))
+
+    def test_cut_interlocks(self):
+        for aux in (0,1):
+            for problem in ('pwm','target','recovery','recording','mounted','stop','lost'):
+                r=Run(aux)
+                r.b.target_temp=60.
+                r.call()
+                r.until(lambda:not r.b.target_temp)
+                if problem=='pwm':r.b.last_pwm_value=.1
+                if problem=='target':r.n.target_temp=50.
+                if problem=='recovery':r.s['lugo_recovery']['recovering']=True
+                if problem=='recording':r.s['lugo_recovery']['recording']=True
+                if problem=='mounted':r.sense(True)
+                if problem=='stop':r.call('stop')
+                if problem=='lost':r.f.now+=5.
+                r.until(lambda:not r.h.active)
+                self.assertFalse(r.f.scripts or r.log)
+
+    def test_hot_start_rejected(self):
+        for aux in (0,1):
+            for reason in ('recovering','recording','error','paused','mounted','unconfirmed'):
+                r=Run(aux)
+                r.n.target_temp=190.
+                if reason=='paused':r.s['pause_resume']['is_paused']=True
+                elif reason=='mounted':r.sense(True)
+                elif reason=='unconfirmed':
+                    r.call()
+                    for _ in range(90):r.tick(False)
+                else:r.s['lugo_recovery'][reason]=True
+                if reason!='unconfirmed':
+                    with self.assertRaises(ValueError):r.call()
+                self.assertFalse(r.f.scripts or r.log)
+                self.assertEqual(r.n.target_temp,190.)
 
     def test_thermal(self):
         for reason in ('stall','timeout','drop','partial','pwm'):

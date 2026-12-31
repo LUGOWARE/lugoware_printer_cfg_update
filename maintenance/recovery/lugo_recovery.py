@@ -618,6 +618,9 @@ class Recovery(RecoveryExecution):
         if request.get_str('session') != self.record['session']:
             raise request.error('Recovery record changed; reopen the review')
         if action == 'prepare':
+            diag = self.printer.lookup_object('lugo_diagnostics', None)
+            if getattr(diag, 'active', False) and diag.kind == 'toolchange':
+                raise request.error('Recovery review requires an idle printer')
             self.prepare_resume(request)
             return
         if action == 'discard':

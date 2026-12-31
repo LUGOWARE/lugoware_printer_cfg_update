@@ -241,9 +241,9 @@ class Panel(ScreenPanel):
         mask, count, heat = self.tool_mask(), self._tool_count, int(self._heat.get_active())
         text = ' → '.join('T%d' % (i+1) for i in range(4) if mask & (1 << i))
         text += ' · ' + _('{count} cycles').format(count=count)
-        text += '\n\n'+_('XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.')
+        text += '\n\n'+_('XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.')
         if heat:
-            text += '\n\n'+_('Wait for 200°C before parking. Hot surfaces. Do not touch the tools.')
+            text += '\n\n'+_('Each tool is picked up, preheated to 200°C and parked automatically.\nHot surfaces. Do not touch the tools.')
         def begin():
             import uuid
             if (self.timer is None or self._screen._ws is not socket or not self._tool_confirming
