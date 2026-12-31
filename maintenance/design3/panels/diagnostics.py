@@ -171,6 +171,12 @@ class Panel(ScreenPanel):
         self._tool_bar = Gtk.ProgressBar(show_text=True)
         self._tool_size(self._tool_bar, 18)
         page.pack_start(self._tool_bar, False, False, 0)
+        self._cleared_test = None
+        self._tool_reset = Gtk.Button(label=_('Reset test'))
+        self._tool_reset.set_no_show_all(True)
+        self._tool_reset.connect('clicked', self.reset_test)
+        self._tool_size(self._tool_reset, 19, 58)
+        page.pack_start(self._tool_reset, False, False, 0)
         self._tool_start = Gtk.Button(label=_('Start test'))
         self._tool_start.connect('clicked', self.tool_confirm)
         self._tool_size(self._tool_start, 20, 66)
@@ -197,6 +203,18 @@ class Panel(ScreenPanel):
     def tool_mask(self):
         return sum(1 << i for i, b in enumerate(self._tools) if b.get_active())
 
+    def reset_test(self, button):
+        # Clear only the completed run on this panel. Never issue motion,
+        # unlock a heater, acknowledge a fault or discard the incident log.
+        result = self.state.get('result') or {}
+        if (self.state.get('active') is not False or self._tool_token or self._tool_confirming
+                or result.get('kind') != 'toolchange' or result.get('outcome') not in ('failed', 'stopped')):
+            return
+        self._cleared_test = (result['serial'], result.get('timestamp'))
+        self.tool_refresh()
+        if self._mount_detected is True:
+            self.dialog(_('Tool change test'), _('Park the mounted tool before starting the test.'))
+
     def tool_refresh(self, *args):
         if not hasattr(self, '_tool_settings'):
             return
@@ -207,6 +225,11 @@ class Panel(ScreenPanel):
                    and not self._tool_token and not self._tool_confirming)
         for widget in self._tool_settings:
             widget.set_sensitive(bool(enabled))
+        result = self.state.get('result') or {}
+        cleared = self._cleared_test == (result.get('serial'), result.get('timestamp'))
+        retry = (result.get('kind') == 'toolchange' and not cleared
+                 and result.get('outcome') in ('failed','stopped'))
+        self._tool_reset.set_visible(bool(retry and enabled))
         self._tool_start.set_sensitive(bool(enabled and mask))
         self._tool_open.set_sensitive(bool(self.state.get('tool_test_version') == 1))
         if active and self.state.get('kind') == 'toolchange':
@@ -226,7 +249,7 @@ class Panel(ScreenPanel):
             self._tool_bar.set_fraction(0)
             self._tool_bar.set_text('0 / %d' % (bin(mask).count('1')*self._tool_count))
             result = self.state.get('result') or {}
-            if (result.get('kind') == 'toolchange' and not args and
+            if (not cleared and result.get('kind') == 'toolchange' and not args and
                     result['data']['mask'] == mask and result['data']['count'] == self._tool_count):
                 self.tool_result(result)
 
@@ -334,6 +357,7 @@ class Panel(ScreenPanel):
                 self._tool_token = None
                 self.state = {}
                 self.summary.set_text(_('Check printer connection.'))
+                self._tool_reset.hide()
                 self._tool_start.set_sensitive(False)
                 return False
             if action == 'tool_start' and 'error' in reply:

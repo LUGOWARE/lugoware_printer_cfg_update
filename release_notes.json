@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.79",
+    "version": "1.3.80",
     "date": "2026/12/31",
     "notes": {
       "ko": [
-        "툴체인지 점검 중 보조 센서 데이터 전달이 늦으면 가열과 이동을 차단합니다. 신호가 계속 정상이었음을 확인한 경우에만 한 번 예열을 이어갑니다. 단선이나 검증 실패 시 중단하고 원인을 기록합니다."
+        "툴체인지 점검 중 새 센서 표본을 시간 오류로 오인해 중단하던 문제를 수정했습니다. 실패하거나 중지한 뒤 점검 초기화를 누르면 선택과 기록을 유지하고 진행률을 초기화합니다. 장착된 툴은 거치한 뒤 다시 시작하세요."
       ],
       "en": [
-        "During tool change tests, delayed auxiliary sensor data blocks heating and motion. Preheating resumes once only if continuous signal integrity is verified. Disconnection or failed verification stops the test and logs the reason."
+        "Fixed false clock errors when new sensor readings arrive during a tool change test. After failure or stop, Reset test clears progress and keeps selections and logs. Park any mounted tool before restarting."
       ],
       "ja": [
-        "ツール交換テストでは補助センサーのデータが遅れると加熱と移動を停止します。信号が連続して正常だったと確認できた場合のみ一度だけ予熱を再開します。断線や検証失敗時はテストを中止し原因を記録します。"
+        "ツール交換テスト中の新しいセンサー値を時刻異常と誤判定する問題を修正しました。失敗・停止後のテストリセットでは選択内容と記録を保持し、進捗をクリアします。装着中のツールを格納してから再開してください。"
       ],
       "zh_CN": [
-        "换头测试中辅助传感器数据延迟时，停止加热和移动。仅在确认信号持续正常后恢复预热一次。断线或验证失败时终止测试并记录原因。"
+        "修复换头测试期间将新传感器读数误判为时钟错误的问题。失败或停止后，重置测试会清除进度，保留选择和记录。请先将已安装的工具头放回支架再重新开始。"
       ],
       "zh_TW": [
-        "換頭測試中輔助感測器資料延遲時，停止加熱和移動。僅在確認訊號持續正常後恢復預熱一次。斷線或驗證失敗時終止測試並記錄原因。"
+        "修正換頭測試期間將新感測器讀數誤判為時鐘錯誤的問題。失敗或停止後，重設測試會清除進度，保留選擇和紀錄。請先將已安裝的工具頭放回支架再重新開始。"
       ],
       "es": [
-        "En la prueba de cambio de herramienta, un retraso de datos del sensor auxiliar bloquea el calentamiento y el movimiento. El precalentamiento se reanuda una sola vez si se verifica la continuidad de la señal válida. La desconexión o el fallo de verificación detienen la prueba y se registra el motivo."
+        "Se corrigió un falso error de reloj al recibir nuevas lecturas durante la prueba de cambio de herramienta. Tras un fallo o una parada, restablecer la prueba borra el progreso y conserva las selecciones y los registros. Aparque la herramienta montada antes de volver a empezar."
       ],
       "jp": [
-        "ツール交換テストでは補助センサーのデータが遅れると加熱と移動を停止します。信号が連続して正常だったと確認できた場合のみ一度だけ予熱を再開します。断線や検証失敗時はテストを中止し原因を記録します。"
+        "ツール交換テスト中の新しいセンサー値を時刻異常と誤判定する問題を修正しました。失敗・停止後のテストリセットでは選択内容と記録を保持し、進捗をクリアします。装着中のツールを格納してから再開してください。"
       ],
       "zh": [
-        "换头测试中辅助传感器数据延迟时，停止加热和移动。仅在确认信号持续正常后恢复预热一次。断线或验证失败时终止测试并记录原因。"
+        "修复换头测试期间将新传感器读数误判为时钟错误的问题。失败或停止后，重置测试会清除进度，保留选择和记录。请先将已安装的工具头放回支架再重新开始。"
       ]
     }
   }

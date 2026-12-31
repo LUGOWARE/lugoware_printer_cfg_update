@@ -135,7 +135,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.",
     "Homing XYZ": "Homing XYZ",
-    "Park the mounted tool before starting the test.": "Park the mounted tool before starting the test."
+    "Park the mounted tool before starting the test.": "Park the mounted tool before starting the test.",
+    "Reset test": "Reset test"
   },
   "ko": {
     "Adjust": "조정",
@@ -390,7 +391,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "점검 시작 시 기존 예열이 자동으로 꺼집니다.\nXYZ 자동 원점 이동 후 Z축 안전 높이를 확보합니다.\n\n이전 출력물을 치우고 베드와 이동 경로를 비워 주세요.\n마운트를 비우고 각 툴을 제 거치대에 놓으세요.\n점검 중 자리를 비우지 마세요.\n중지를 누르면 현재 이동 후 멈춥니다.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "점검을 시작하면 XYZ축이 자동으로 원점으로 이동하고 Z축이 안전 높이까지 올라갑니다.\n\n먼저 모든 히터를 끄세요.\n베드와 이동 경로를 비우세요.\n마운트가 비어 있고 선택한 각 툴이 제 거치대에 있는지 확인하세요.\n\n점검 중에는 자리를 비우지 마세요. 중지를 누르면 현재 이동이 끝난 뒤 멈춥니다.",
     "Homing XYZ": "XYZ 원점 이동 중",
-    "Park the mounted tool before starting the test.": "마운트에 툴이 장착되어 있습니다. 툴을 거치대에 놓은 뒤 점검을 시작하세요."
+    "Park the mounted tool before starting the test.": "마운트에 툴이 장착되어 있습니다. 툴을 거치대에 놓은 뒤 점검을 시작하세요.",
+    "Reset test": "점검 초기화"
   },
   "jp": {
     "Adjust": "調整",
@@ -636,7 +638,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ軸が自動で原点に戻り、Z軸が安全な高さまで上がります。\nテスト開始時に、それまでの予熱は自動でオフになります。\n\n前の造形物を取り除き、ベッドと移動経路を空けてください。\nマウントが空で、選択した各ツールが所定のドックにあることを確認してください。\n\nそばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ軸が自動で原点に戻り、Z軸が安全な高さまで上がります。\n\n先にすべてのヒーターを切ってください。\nベッドと移動経路から物を取り除いてください。\nマウントが空で、選択した各ツールが所定のドックにあることを確認してください。\n\nそばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
     "Homing XYZ": "XYZ原点復帰中",
-    "Park the mounted tool before starting the test.": "装着中のツールをドックに戻してからテストを開始してください。"
+    "Park the mounted tool before starting the test.": "装着中のツールをドックに戻してからテストを開始してください。",
+    "Reset test": "テストをリセット"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -882,7 +885,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ 轴将自动归零，Z 轴将升至安全高度。\n测试开始时会自动关闭原有的预热。\n\n请移走上次的打印件，清空热床和移动路径。\n确认安装座为空，且所选工具均在各自的停靠座中。\n\n请留在设备旁。按下停止后，设备将在当前移动结束后停止。",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ 轴将自动归零，Z 轴将升至安全高度。\n\n请先关闭所有加热器。\n清空热床和移动路径。\n确认安装座为空，且所选工具均在各自的停靠座中。\n\n请留在设备旁。按下停止后，设备将在当前移动结束后停止。",
     "Homing XYZ": "XYZ 轴归零中",
-    "Park the mounted tool before starting the test.": "请将已安装的工具放回停靠座后再开始测试。"
+    "Park the mounted tool before starting the test.": "请将已安装的工具放回停靠座后再开始测试。",
+    "Reset test": "重置测试"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -976,7 +980,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ 軸將自動歸零，Z 軸將升至安全高度。\n測試開始時會自動關閉原先的預熱。\n\n請移走上次的列印件，清空熱床和移動路徑。\n確認安裝座為空，且所選工具均在各自的停靠座中。\n\n請留在設備旁。按下停止後，設備會在目前的移動結束後停止。",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ 軸將自動歸零，Z 軸將升至安全高度。\n\n請先關閉所有加熱器。\n清空熱床和移動路徑。\n確認安裝座為空，且所選工具均在各自的停靠座中。\n\n請留在設備旁。按下停止後，設備會在目前的移動結束後停止。",
     "Homing XYZ": "XYZ 軸歸零中",
-    "Park the mounted tool before starting the test.": "請將已安裝的工具放回停靠座後再開始測試。"
+    "Park the mounted tool before starting the test.": "請將已安裝的工具放回停靠座後再開始測試。",
+    "Reset test": "重設測試"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -1060,7 +1065,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ wird automatisch referenziert und Z auf sichere Höhe angehoben.\nBeim Teststart wird laufendes Vorheizen automatisch beendet.\n\nEntferne vorherige Drucke und räume Bett und Fahrweg frei.\nPrüfe, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt.\n\nBleib in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ wird automatisch referenziert und Z auf sichere Höhe angehoben.\n\nSchalte vorher alle Heizungen aus.\nRäume Bett und Fahrweg frei.\nPrüfe, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt.\n\nBleib in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
     "Homing XYZ": "XYZ-Referenzfahrt",
-    "Park the mounted tool before starting the test.": "Lege das montierte Werkzeug vor dem Test in seiner Station ab."
+    "Park the mounted tool before starting the test.": "Lege das montierte Werkzeug vor dem Test in seiner Station ab.",
+    "Reset test": "Test zurücksetzen"
   },
   "fr": {
     "Adjust": "Régler",
@@ -1144,7 +1150,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "La prise d’origine XYZ est automatique et Z monte à une hauteur sûre.\nLe préchauffage en cours s’arrête automatiquement au début du test.\n\nRetirez les impressions précédentes et dégagez le plateau et le trajet.\nVérifiez que le support est vide et que chaque outil choisi est dans sa station.\n\nRestez à proximité. L’arrêt prend effet après le mouvement en cours.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "La prise d’origine XYZ est automatique et Z monte à une hauteur sûre.\n\nCoupez d’abord tous les chauffages.\nDégagez le plateau et le trajet.\nVérifiez que le support est vide et que chaque outil choisi est dans sa station.\n\nRestez à proximité. L’arrêt prend effet après le mouvement en cours.",
     "Homing XYZ": "Prise d’origine XYZ",
-    "Park the mounted tool before starting the test.": "Rangez l’outil monté dans sa station avant le test."
+    "Park the mounted tool before starting the test.": "Rangez l’outil monté dans sa station avant le test.",
+    "Reset test": "Réinitialiser le test"
   },
   "es": {
     "Adjust": "Ajustar",
@@ -1390,7 +1397,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ irá al origen automáticamente y Z subirá a una altura segura.\nAl iniciar la prueba, se apaga automáticamente el precalentamiento en curso.\n\nRetire las impresiones anteriores y despeje la cama y el recorrido.\nConfirme que el soporte esté vacío y cada herramienta elegida esté en su estación.\n\nPermanezca cerca. La parada se hará efectiva al terminar el movimiento actual.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ irá al origen automáticamente y Z subirá a una altura segura.\n\nApague primero todos los calentadores.\nDespeje la cama y el recorrido.\nConfirme que el soporte esté vacío y cada herramienta elegida esté en su estación.\n\nPermanezca cerca. La parada se hará efectiva al terminar el movimiento actual.",
     "Homing XYZ": "XYZ al origen",
-    "Park the mounted tool before starting the test.": "Devuelva la herramienta montada a su estación antes de iniciar la prueba."
+    "Park the mounted tool before starting the test.": "Devuelva la herramienta montada a su estación antes de iniciar la prueba.",
+    "Reset test": "Restablecer prueba"
   },
   "it": {
     "Adjust": "Regola",
@@ -1474,7 +1482,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ torna automaticamente all’origine e Z sale a un’altezza sicura.\nAll’avvio del test il preriscaldamento in corso si disattiva automaticamente.\n\nRimuovi le stampe precedenti e libera il piano e il percorso.\nVerifica che il supporto sia vuoto e ogni utensile scelto sia nella propria stazione.\n\nResta vicino alla stampante. L’arresto avviene al termine del movimento in corso.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ torna automaticamente all’origine e Z sale a un’altezza sicura.\n\nPrima spegni tutti i riscaldatori.\nLibera il piano e il percorso.\nVerifica che il supporto sia vuoto e ogni utensile scelto sia nella propria stazione.\n\nResta vicino alla stampante. L’arresto avviene al termine del movimento in corso.",
     "Homing XYZ": "Azzeramento XYZ",
-    "Park the mounted tool before starting the test.": "Riponi l’utensile montato nella sua stazione prima del test."
+    "Park the mounted tool before starting the test.": "Riponi l’utensile montato nella sua stazione prima del test.",
+    "Reset test": "Azzera test"
   },
   "pt": {
     "Adjust": "Ajustar",
@@ -1558,7 +1567,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ regressa automaticamente à origem e Z sobe até uma altura segura.\nO pré-aquecimento em curso desliga-se automaticamente no início do teste.\n\nRetire as impressões anteriores e desimpeça a mesa e o percurso.\nConfirme que o suporte está vazio e cada ferramenta selecionada está na respetiva estação.\n\nFique por perto. A paragem só ocorre após o movimento em curso.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ regressa automaticamente à origem e Z sobe até uma altura segura.\n\nDesligue primeiro todos os aquecedores.\nDesimpeça a mesa e o percurso.\nConfirme que o suporte está vazio e cada ferramenta selecionada está na respetiva estação.\n\nFique por perto. A paragem só ocorre após o movimento em curso.",
     "Homing XYZ": "Referência XYZ",
-    "Park the mounted tool before starting the test.": "Guarde a ferramenta montada na respetiva estação antes do teste."
+    "Park the mounted tool before starting the test.": "Guarde a ferramenta montada na respetiva estação antes do teste.",
+    "Reset test": "Repor teste"
   },
   "pt_BR": {
     "Adjust": "Ajustar",
@@ -1642,7 +1652,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ volta automaticamente à origem e Z sobe até uma altura segura.\nAo iniciar o teste, o pré-aquecimento em andamento é desligado automaticamente.\n\nRetire as impressões anteriores e libere a mesa e o caminho.\nConfirme que o suporte está vazio e cada ferramenta selecionada está na própria estação.\n\nFique por perto. A parada só ocorre após o movimento atual.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ volta automaticamente à origem e Z sobe até uma altura segura.\n\nDesligue primeiro todos os aquecedores.\nLibere a mesa e o caminho.\nConfirme que o suporte está vazio e cada ferramenta selecionada está na própria estação.\n\nFique por perto. A parada só ocorre após o movimento atual.",
     "Homing XYZ": "Retorno de XYZ à origem",
-    "Park the mounted tool before starting the test.": "Guarde a ferramenta montada na estação antes do teste."
+    "Park the mounted tool before starting the test.": "Guarde a ferramenta montada na estação antes do teste.",
+    "Reset test": "Redefinir teste"
   },
   "nl": {
     "Adjust": "Aanpassen",
@@ -1726,7 +1737,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ gaat automatisch naar de referentiepositie en Z stijgt tot een veilige hoogte.\nBij de start van de test stopt het voorverwarmen automatisch.\n\nVerwijder eerdere afdrukken en maak het bed en de bewegingsbaan vrij.\nControleer of de houder leeg is en elk gekozen gereedschap in het eigen station zit.\n\nBlijf in de buurt. Stoppen gebeurt pas na de huidige beweging.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ gaat automatisch naar de referentiepositie en Z stijgt tot een veilige hoogte.\n\nZet eerst alle verwarmingen uit.\nMaak het bed en de baan vrij.\nControleer of de houder leeg is en elk gekozen gereedschap in het eigen station zit.\n\nBlijf in de buurt. Stoppen gebeurt pas na de huidige beweging.",
     "Homing XYZ": "XYZ-referentiebeweging",
-    "Park the mounted tool before starting the test.": "Zet het gemonteerde gereedschap vóór de test terug in het eigen station."
+    "Park the mounted tool before starting the test.": "Zet het gemonteerde gereedschap vóór de test terug in het eigen station.",
+    "Reset test": "Test resetten"
   },
   "da": {
     "Adjust": "Juster",
@@ -1810,7 +1822,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ kører automatisk til nulpunktet, og Z hæves til sikker højde.\nIgangværende forvarmning afbrydes automatisk ved teststart.\n\nFjern tidligere udskrifter, og ryd pladen og bevægelsesbanen.\nKontrollér, at holderen er tom, og at hvert valgt værktøj er i sin egen station.\n\nBliv i nærheden. Stop træder først i kraft efter den aktuelle bevægelse.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ kører automatisk til nulpunktet, og Z hæves til sikker højde.\n\nSluk først alle varmelegemer.\nRyd pladen og bevægelsesbanen.\nKontrollér, at holderen er tom, og at hvert valgt værktøj er i sin egen station.\n\nBliv i nærheden. Stop træder først i kraft efter den aktuelle bevægelse.",
     "Homing XYZ": "XYZ til nulpunkt",
-    "Park the mounted tool before starting the test.": "Parkér det monterede værktøj i sin station før testen."
+    "Park the mounted tool before starting the test.": "Parkér det monterede værktøj i sin station før testen.",
+    "Reset test": "Nulstil test"
   },
   "sv": {
     "Adjust": "Justera",
@@ -1894,7 +1907,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ går automatiskt till referensläget och Z höjs till säker höjd.\nPågående förvärmning stängs automatiskt av när testet startar.\n\nTa bort tidigare utskrifter och frigör bädden och rörelsebanan.\nKontrollera att hållaren är tom och att varje valt verktyg sitter i sin egen station.\n\nStanna i närheten. Stopp får effekt först efter den pågående rörelsen.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ går automatiskt till referensläget och Z höjs till säker höjd.\n\nStäng först av alla värmare.\nFrigör bädden och rörelsebanan.\nKontrollera att hållaren är tom och att varje valt verktyg sitter i sin egen station.\n\nStanna i närheten. Stopp får effekt först efter den pågående rörelsen.",
     "Homing XYZ": "XYZ till referensläge",
-    "Park the mounted tool before starting the test.": "Parkera det monterade verktyget i sin station före testet."
+    "Park the mounted tool before starting the test.": "Parkera det monterade verktyget i sin station före testet.",
+    "Reset test": "Återställ test"
   },
   "ru": {
     "Adjust": "Настроить",
@@ -1978,7 +1992,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "Принтер автоматически найдёт ноль XYZ и поднимет Z на безопасную высоту.\nПри запуске проверки текущий преднагрев автоматически отключается.\n\nУберите предыдущие изделия, освободите стол и путь движения.\nУбедитесь, что крепление пусто и каждый выбранный инструмент на своей станции.\n\nОставайтесь рядом. Остановка произойдёт после текущего перемещения.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "Принтер автоматически найдёт ноль XYZ и поднимет Z на безопасную высоту.\n\nСначала отключите все нагреватели.\nОсвободите стол и путь движения.\nУбедитесь, что крепление пусто и каждый выбранный инструмент на своей станции.\n\nОставайтесь рядом. Остановка произойдёт после текущего перемещения.",
     "Homing XYZ": "Поиск нуля XYZ",
-    "Park the mounted tool before starting the test.": "Перед проверкой верните установленный инструмент на его станцию."
+    "Park the mounted tool before starting the test.": "Перед проверкой верните установленный инструмент на его станцию.",
+    "Reset test": "Сбросить тест"
   },
   "uk": {
     "Adjust": "Налаштувати",
@@ -2062,7 +2077,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "Принтер автоматично знайде нуль XYZ і підніме Z на безпечну висоту.\nНа початку перевірки поточний підігрів автоматично вимикається.\n\nПриберіть попередні вироби, звільніть стіл і шлях руху.\nПереконайтеся, що кріплення порожнє, а кожен вибраний інструмент на своїй станції.\n\nЗалишайтеся поруч. Зупинка відбудеться після поточного руху.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "Принтер автоматично знайде нуль XYZ і підніме Z на безпечну висоту.\n\nСпочатку вимкніть усі нагрівачі.\nЗвільніть стіл і шлях руху.\nПереконайтеся, що кріплення порожнє, а кожен вибраний інструмент на своїй станції.\n\nЗалишайтеся поруч. Зупинка відбудеться після поточного руху.",
     "Homing XYZ": "Пошук нуля XYZ",
-    "Park the mounted tool before starting the test.": "Перед перевіркою поверніть установлений інструмент на його станцію."
+    "Park the mounted tool before starting the test.": "Перед перевіркою поверніть установлений інструмент на його станцію.",
+    "Reset test": "Скинути тест"
   },
   "pl": {
     "Adjust": "Regulacja",
@@ -2146,7 +2162,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "Drukarka automatycznie zbazuje osie XYZ i podniesie Z na bezpieczną wysokość.\nUruchomienie testu automatycznie wyłącza bieżące podgrzewanie.\n\nUsuń poprzednie wydruki i zwolnij stół oraz tor ruchu.\nSprawdź, czy uchwyt jest pusty, a każde wybrane narzędzie jest w swojej stacji.\n\nPozostań w pobliżu. Zatrzymanie nastąpi po bieżącym ruchu.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "Drukarka automatycznie zbazuje osie XYZ i podniesie Z na bezpieczną wysokość.\n\nNajpierw wyłącz wszystkie grzałki.\nOpróżnij stół i usuń przeszkody z toru ruchu.\nSprawdź, czy uchwyt jest pusty, a każde wybrane narzędzie jest w swojej stacji.\n\nPozostań w pobliżu. Zatrzymanie nastąpi po bieżącym ruchu.",
     "Homing XYZ": "Bazowanie XYZ",
-    "Park the mounted tool before starting the test.": "Przed testem odłóż zamontowane narzędzie do jego stacji."
+    "Park the mounted tool before starting the test.": "Przed testem odłóż zamontowane narzędzie do jego stacji.",
+    "Reset test": "Resetuj test"
   },
   "cs": {
     "Adjust": "Upravit",
@@ -2230,7 +2247,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ se automaticky vrátí do výchozí polohy a Z se zvedne do bezpečné výšky.\nPři spuštění testu se probíhající předehřev automaticky vypne.\n\nOdstraňte předchozí výtisky a uvolněte podložku i dráhu pohybu.\nOvěřte, že držák je prázdný a každý vybraný nástroj je ve své stanici.\n\nZůstaňte poblíž. Zastavení nastane po dokončení aktuálního pohybu.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ se automaticky vrátí do výchozí polohy a Z se zvedne do bezpečné výšky.\n\nNejprve vypněte všechna topná tělesa.\nUvolněte podložku a dráhu pohybu.\nOvěřte, že držák je prázdný a každý vybraný nástroj je ve své stanici.\n\nZůstaňte poblíž. Zastavení nastane po dokončení aktuálního pohybu.",
     "Homing XYZ": "Návrat XYZ do výchozí polohy",
-    "Park the mounted tool before starting the test.": "Před testem odložte nasazený nástroj do jeho stanice."
+    "Park the mounted tool before starting the test.": "Před testem odložte nasazený nástroj do jeho stanice.",
+    "Reset test": "Resetovat test"
   },
   "sk": {
     "Adjust": "Upraviť",
@@ -2314,7 +2332,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ sa automaticky vráti do východiskovej polohy a Z sa zdvihne do bezpečnej výšky.\nPri spustení testu sa prebiehajúci predohrev automaticky vypne.\n\nOdstráňte predchádzajúce výtlačky a uvoľnite podložku aj dráhu pohybu.\nOverte, že držiak je prázdny a každý vybraný nástroj je vo svojej stanici.\n\nZostaňte nablízku. Zastavenie nastane po dokončení aktuálneho pohybu.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ sa automaticky vráti do východiskovej polohy a Z sa zdvihne do bezpečnej výšky.\n\nNajprv vypnite všetky ohrievače.\nUvoľnite podložku a dráhu pohybu.\nOverte, že držiak je prázdny a každý vybraný nástroj je vo svojej stanici.\n\nZostaňte nablízku. Zastavenie nastane po dokončení aktuálneho pohybu.",
     "Homing XYZ": "Návrat XYZ do východiskovej polohy",
-    "Park the mounted tool before starting the test.": "Pred testom odložte nasadený nástroj do jeho stanice."
+    "Park the mounted tool before starting the test.": "Pred testom odložte nasadený nástroj do jeho stanice.",
+    "Reset test": "Resetovať test"
   },
   "sl": {
     "Adjust": "Prilagodi",
@@ -2398,7 +2417,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ se samodejno vrne v izhodišče in Z se dvigne na varno višino.\nOb začetku preizkusa se trenutno predgretje samodejno izklopi.\n\nOdstranite prejšnje izdelke ter sprostite ploščo in pot gibanja.\nPreverite, da je nosilec prazen in vsako izbrano orodje v svoji postaji.\n\nOstanite v bližini. Ustavitev začne veljati po trenutnem premiku.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ se samodejno vrne v izhodišče in Z se dvigne na varno višino.\n\nNajprej izklopite vse grelnike.\nSprostite ploščo in pot gibanja.\nPreverite, da je nosilec prazen in vsako izbrano orodje v svoji postaji.\n\nOstanite v bližini. Ustavitev začne veljati po trenutnem premiku.",
     "Homing XYZ": "Vračanje XYZ v izhodišče",
-    "Park the mounted tool before starting the test.": "Pred preizkusom odložite nameščeno orodje v njegovo postajo."
+    "Park the mounted tool before starting the test.": "Pred preizkusom odložite nameščeno orodje v njegovo postajo.",
+    "Reset test": "Ponastavi preizkus"
   },
   "hr": {
     "Adjust": "Prilagodi",
@@ -2482,7 +2502,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ se automatski vraća u ishodište i Z se podiže na sigurnu visinu.\nPri pokretanju testa automatski se isključuje postojeće predgrijavanje.\n\nUklonite prethodne ispise i oslobodite podlogu i put kretanja.\nProvjerite je li držač prazan i svaki odabrani alat u svojoj stanici.\n\nOstanite u blizini. Zaustavljanje slijedi nakon trenutačnog pomaka.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ se automatski vraća u ishodište i Z se podiže na sigurnu visinu.\n\nNajprije isključite sve grijače.\nOslobodite podlogu i put kretanja.\nProvjerite je li držač prazan i svaki odabrani alat u svojoj stanici.\n\nOstanite u blizini. Zaustavljanje slijedi nakon trenutačnog pomaka.",
     "Homing XYZ": "Povratak XYZ u ishodište",
-    "Park the mounted tool before starting the test.": "Prije testa vratite montirani alat u njegovu stanicu."
+    "Park the mounted tool before starting the test.": "Prije testa vratite montirani alat u njegovu stanicu.",
+    "Reset test": "Poništi test"
   },
   "rs": {
     "Adjust": "Подеси",
@@ -2566,7 +2587,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ се аутоматски враћа у почетни положај и Z се подиже на безбедну висину.\nНа почетку теста аутоматски се искључује претходно загревање.\n\nУклоните претходне отиске и ослободите подлогу и путању.\nПроверите да ли је носач празан и сваки изабрани алат у својој станици.\n\nОстаните у близини. Заустављање следи по завршетку тренутног покрета.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ се аутоматски враћа у почетни положај и Z се подиже на безбедну висину.\n\nПрво искључите све грејаче.\nОслободите подлогу и путању.\nПроверите да ли је носач празан и сваки изабрани алат у својој станици.\n\nОстаните у близини. Заустављање следи по завршетку тренутног покрета.",
     "Homing XYZ": "Повратак XYZ у почетни положај",
-    "Park the mounted tool before starting the test.": "Пре теста вратите постављени алат у његову станицу."
+    "Park the mounted tool before starting the test.": "Пре теста вратите постављени алат у његову станицу.",
+    "Reset test": "Ресетуј тест"
   },
   "bg": {
     "Adjust": "Настройка",
@@ -2650,7 +2672,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ се връща автоматично в начална позиция и Z се повдига на безопасна височина.\nПри стартиране на теста текущото подгряване се изключва автоматично.\n\nОтстранете предишните изделия и освободете плочата и пътя на движение.\nУверете се, че държачът е празен и всеки избран инструмент е в своята станция.\n\nОстанете наблизо. Спирането става след текущото движение.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ се връща автоматично в начална позиция и Z се повдига на безопасна височина.\n\nПърво изключете всички нагреватели.\nОсвободете плочата и пътя на движение.\nУверете се, че държачът е празен и всеки избран инструмент е в своята станция.\n\nОстанете наблизо. Спирането става след текущото движение.",
     "Homing XYZ": "Връщане на XYZ в начална позиция",
-    "Park the mounted tool before starting the test.": "Преди теста върнете монтирания инструмент в неговата станция."
+    "Park the mounted tool before starting the test.": "Преди теста върнете монтирания инструмент в неговата станция.",
+    "Reset test": "Нулирай теста"
   },
   "hu": {
     "Adjust": "Beállítás",
@@ -2734,7 +2757,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "A gép automatikusan elvégzi az XYZ referenciakeresést, majd biztonságos magasságba emeli a Z tengelyt.\nA teszt indításakor a folyamatban lévő előmelegítés automatikusan kikapcsol.\n\nTávolítsa el a korábbi nyomatokat, tegye szabaddá az asztalt és a mozgás útját.\nEllenőrizze, hogy a tartó üres, és minden kiválasztott szerszám a saját állomásán van.\n\nMaradjon a közelben. A leállítás az aktuális mozgás végén lép életbe.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "A gép automatikusan elvégzi az XYZ referenciakeresést, majd biztonságos magasságba emeli a Z tengelyt.\n\nElőbb kapcsoljon ki minden fűtést.\nTegye szabaddá az asztalt és a mozgás útját.\nEllenőrizze, hogy a tartó üres, és minden kiválasztott szerszám a saját állomásán van.\n\nMaradjon a közelben. A leállítás az aktuális mozgás végén lép életbe.",
     "Homing XYZ": "XYZ referenciakeresés",
-    "Park the mounted tool before starting the test.": "A teszt előtt tegye vissza a felszerelt szerszámot a saját állomására."
+    "Park the mounted tool before starting the test.": "A teszt előtt tegye vissza a felszerelt szerszámot a saját állomására.",
+    "Reset test": "Teszt alaphelyzetbe"
   },
   "et": {
     "Adjust": "Kohanda",
@@ -2818,7 +2842,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ liigub automaatselt algasendisse ja Z tõuseb ohutule kõrgusele.\nTesti käivitamisel lülitub pooleliolev eelkuumutus automaatselt välja.\n\nEemaldage varasemad prinditud esemed ning vabastage alus ja liikumistee.\nVeenduge, et hoidik on tühi ja iga valitud tööriist oma pesas.\n\nJääge lähedusse. Seiskamine jõustub pärast praeguse liikumise lõppu.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ liigub automaatselt algasendisse ja Z tõuseb ohutule kõrgusele.\n\nLülitage esmalt kõik kuumutid välja.\nVabastage alus ja liikumistee.\nVeenduge, et hoidik on tühi ja iga valitud tööriist oma pesas.\n\nJääge lähedusse. Seiskamine jõustub pärast praeguse liikumise lõppu.",
     "Homing XYZ": "XYZ liigub algasendisse",
-    "Park the mounted tool before starting the test.": "Enne testi pange paigaldatud tööriist oma pessa tagasi."
+    "Park the mounted tool before starting the test.": "Enne testi pange paigaldatud tööriist oma pessa tagasi.",
+    "Reset test": "Lähtesta test"
   },
   "lt": {
     "Adjust": "Reguliuoti",
@@ -2902,7 +2927,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ automatiškai grįš į pradinę padėtį, o Z pakils į saugų aukštį.\nPradėjus bandymą ankstesnis kaitinimas automatiškai išjungiamas.\n\nPašalinkite ankstesnius spaudinius ir atlaisvinkite pagrindą bei judėjimo kelią.\nPatikrinkite, ar laikiklis tuščias ir kiekvienas pasirinktas įrankis yra savo stotelėje.\n\nLikite šalia. Sustojama baigus dabartinį judesį.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ automatiškai grįš į pradinę padėtį, o Z pakils į saugų aukštį.\n\nPirmiausia išjunkite visus šildytuvus.\nAtlaisvinkite pagrindą ir judėjimo kelią.\nPatikrinkite, ar laikiklis tuščias ir kiekvienas pasirinktas įrankis yra savo stotelėje.\n\nLikite šalia. Sustojama baigus dabartinį judesį.",
     "Homing XYZ": "XYZ grįžta į pradinę padėtį",
-    "Park the mounted tool before starting the test.": "Prieš bandymą grąžinkite pritvirtintą įrankį į jo stotelę."
+    "Park the mounted tool before starting the test.": "Prieš bandymą grąžinkite pritvirtintą įrankį į jo stotelę.",
+    "Reset test": "Atkurti bandymą"
   },
   "tr": {
     "Adjust": "Ayarla",
@@ -2986,7 +3012,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ otomatik olarak referans konumuna gider ve Z güvenli yüksekliğe çıkar.\nTest başladığında devam eden ön ısıtma otomatik olarak kapatılır.\n\nÖnceki baskıları kaldırın, tablayı ve hareket yolunu boşaltın.\nTutucunun boş ve seçilen her takımın kendi istasyonunda olduğunu doğrulayın.\n\nYakında kalın. Durdurma mevcut hareket bitince gerçekleşir.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ otomatik olarak referans konumuna gider ve Z güvenli yüksekliğe çıkar.\n\nÖnce tüm ısıtıcıları kapatın.\nTabla ve hareket yolunu boşaltın.\nTutucunun boş ve seçilen her takımın kendi istasyonunda olduğunu doğrulayın.\n\nYakında kalın. Durdurma mevcut hareket bitince gerçekleşir.",
     "Homing XYZ": "XYZ referans konumuna gidiyor",
-    "Park the mounted tool before starting the test.": "Testten önce takılı takımı kendi istasyonuna park edin."
+    "Park the mounted tool before starting the test.": "Testten önce takılı takımı kendi istasyonuna park edin.",
+    "Reset test": "Testi sıfırla"
   },
   "vi": {
     "Adjust": "Điều chỉnh",
@@ -3070,7 +3097,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ sẽ tự động về gốc và Z sẽ nâng lên độ cao an toàn.\nKhi bắt đầu kiểm tra, chế độ gia nhiệt trước đang chạy sẽ tự động tắt.\n\nLấy các bản in trước ra, dọn trống bàn in và đường di chuyển.\nXác nhận giá gắn trống và từng dụng cụ đã chọn ở đúng trạm riêng.\n\nHãy ở gần máy. Lệnh dừng có hiệu lực sau khi kết thúc chuyển động hiện tại.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ sẽ tự động về gốc và Z sẽ nâng lên độ cao an toàn.\n\nTrước tiên hãy tắt tất cả bộ gia nhiệt.\nDọn trống bàn in và đường di chuyển.\nXác nhận giá gắn trống và từng dụng cụ đã chọn ở đúng trạm riêng.\n\nHãy ở gần máy. Lệnh dừng có hiệu lực sau khi kết thúc chuyển động hiện tại.",
     "Homing XYZ": "Đang đưa XYZ về gốc",
-    "Park the mounted tool before starting the test.": "Đưa dụng cụ đang gắn về đúng trạm trước khi kiểm tra."
+    "Park the mounted tool before starting the test.": "Đưa dụng cụ đang gắn về đúng trạm trước khi kiểm tra.",
+    "Reset test": "Đặt lại kiểm tra"
   },
   "ar": {
     "Adjust": "ضبط",
@@ -3154,7 +3182,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "تعود محاور XYZ تلقائيًا إلى الأصل ويرتفع Z إلى ارتفاع آمن.\nيتوقف التسخين المسبق الجاري تلقائيًا عند بدء الاختبار.\n\nأزل المطبوعات السابقة وأخلِ السرير ومسار الحركة.\nتأكد من أن الحامل فارغ وأن كل أداة مختارة في محطتها.\n\nابقَ بالقرب من الطابعة. يسري أمر الإيقاف بعد انتهاء الحركة الحالية.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "تعود محاور XYZ تلقائيًا إلى الأصل ويرتفع Z إلى ارتفاع آمن.\n\nأطفئ جميع السخانات أولًا.\nأخلِ السرير ومسار الحركة.\nتأكد من أن الحامل فارغ وأن كل أداة مختارة في محطتها.\n\nابقَ بالقرب من الطابعة. يسري أمر الإيقاف بعد انتهاء الحركة الحالية.",
     "Homing XYZ": "إرجاع XYZ إلى الأصل",
-    "Park the mounted tool before starting the test.": "أعد الأداة المثبتة إلى محطتها قبل بدء الاختبار."
+    "Park the mounted tool before starting the test.": "أعد الأداة المثبتة إلى محطتها قبل بدء الاختبار.",
+    "Reset test": "إعادة ضبط الاختبار"
   },
   "fa": {
     "Adjust": "تنظیم",
@@ -3238,7 +3267,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "محورهای XYZ خودکار به مبدأ بازمی‌گردند و Z تا ارتفاع ایمن بالا می‌رود.\nبا شروع آزمون، پیش‌گرمایش فعلی به‌طور خودکار خاموش می‌شود.\n\nقطعات چاپ‌شدهٔ قبلی را بردارید و صفحه و مسیر حرکت را خالی کنید.\nمطمئن شوید نگهدارنده خالی است و هر ابزار انتخابی در جایگاه خودش است.\n\nنزدیک دستگاه بمانید. فرمان توقف پس از پایان حرکت فعلی اجرا می‌شود.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "محورهای XYZ خودکار به مبدأ بازمی‌گردند و Z تا ارتفاع ایمن بالا می‌رود.\n\nابتدا همهٔ گرم‌کن‌ها را خاموش کنید.\nصفحه و مسیر حرکت را خالی کنید.\nمطمئن شوید نگهدارنده خالی است و هر ابزار انتخابی در جایگاه خودش است.\n\nنزدیک دستگاه بمانید. فرمان توقف پس از پایان حرکت فعلی اجرا می‌شود.",
     "Homing XYZ": "بازگشت XYZ به مبدأ",
-    "Park the mounted tool before starting the test.": "پیش از آزمون ابزار نصب‌شده را به جایگاهش برگردانید."
+    "Park the mounted tool before starting the test.": "پیش از آزمون ابزار نصب‌شده را به جایگاهش برگردانید.",
+    "Reset test": "بازنشانی آزمون"
   },
   "he": {
     "Adjust": "כוונון",
@@ -3322,7 +3352,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "צירי XYZ יחזרו אוטומטית לנקודת הבית וציר Z יעלה לגובה בטוח.\nעם תחילת הבדיקה החימום המקדים הפעיל יכבה אוטומטית.\n\nהסירו הדפסות קודמות ופנו את המשטח ואת נתיב התנועה.\nודאו שהתושבת ריקה ושכל כלי שנבחר נמצא בתחנה שלו.\n\nהישארו בקרבת המדפסת. העצירה תתבצע בתום התנועה הנוכחית.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "צירי XYZ יחזרו אוטומטית לנקודת הבית וציר Z יעלה לגובה בטוח.\n\nכבו תחילה את כל גופי החימום.\nפנו את המשטח ואת נתיב התנועה.\nודאו שהתושבת ריקה ושכל כלי שנבחר נמצא בתחנה שלו.\n\nהישארו בקרבת המדפסת. העצירה תתבצע בתום התנועה הנוכחית.",
     "Homing XYZ": "החזרת XYZ לנקודת הבית",
-    "Park the mounted tool before starting the test.": "החזירו את הכלי המותקן לתחנה שלו לפני הבדיקה."
+    "Park the mounted tool before starting the test.": "החזירו את הכלי המותקן לתחנה שלו לפני הבדיקה.",
+    "Reset test": "איפוס הבדיקה"
   },
   "de_formal": {
     "Adjust": "Anpassen",
@@ -3406,7 +3437,8 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ wird automatisch referenziert und Z auf sichere Höhe angehoben.\nBeim Teststart wird laufendes Vorheizen automatisch beendet.\n\nEntfernen Sie vorherige Drucke und räumen Sie Bett und Fahrweg frei.\nPrüfen Sie, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt.\n\nBleiben Sie in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ wird automatisch referenziert und Z auf sichere Höhe angehoben.\n\nSchalten Sie vorher alle Heizungen aus.\nRäumen Sie Bett und Fahrweg frei.\nPrüfen Sie, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt.\n\nBleiben Sie in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
     "Homing XYZ": "XYZ-Referenzfahrt",
-    "Park the mounted tool before starting the test.": "Legen Sie das montierte Werkzeug vor dem Test in seiner Station ab."
+    "Park the mounted tool before starting the test.": "Legen Sie das montierte Werkzeug vor dem Test in seiner Station ab.",
+    "Reset test": "Test zurücksetzen"
   },
   "ja": {
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
@@ -3454,6 +3486,7 @@
     "XYZ will home automatically and Z will rise to a safe height.\nStarting the test automatically turns off existing preheat.\n\nRemove previous prints and clear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ軸が自動で原点に戻り、Z軸が安全な高さまで上がります。\nテスト開始時に、それまでの予熱は自動でオフになります。\n\n前の造形物を取り除き、ベッドと移動経路を空けてください。\nマウントが空で、選択した各ツールが所定のドックにあることを確認してください。\n\nそばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
     "XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.": "XYZ軸が自動で原点に戻り、Z軸が安全な高さまで上がります。\n\n先にすべてのヒーターを切ってください。\nベッドと移動経路から物を取り除いてください。\nマウントが空で、選択した各ツールが所定のドックにあることを確認してください。\n\nそばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
     "Homing XYZ": "XYZ原点復帰中",
-    "Park the mounted tool before starting the test.": "装着中のツールをドックに戻してからテストを開始してください。"
+    "Park the mounted tool before starting the test.": "装着中のツールをドックに戻してからテストを開始してください。",
+    "Reset test": "テストをリセット"
   }
 }

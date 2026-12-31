@@ -219,6 +219,8 @@ class ToolTest:
     def recheck(self, slot, now):
         if now>=self.recheck_end:self.fail('recheck_timeout')
         if self.check(slot,0,True)!=self.pose:self.fail('pose_changed')
+        now=self.now()
+        if now>=self.recheck_end:self.fail('recheck_timeout')
         self.verify_trace(now)
         if any(x.last_pwm_value for x in self.outputs):
             self.off_since=None
@@ -290,7 +292,14 @@ class ToolTest:
                 or any(abs(xyz[i]-gpos[i]) > .1 for i in (0,1))):
             self.fail('position_limit')
         if self.aux:
-            self.link(sensor, attached, now)
+            # Status calls can deliver a newer sample. Compare the current
+            # snapshot to a clock taken after the read, without a grace period.
+            sensor = read('filament_switch_sensor toolhead_sensor')
+            checked = self.now()
+            if not now <= checked or checked-now > .35:self.fail('sample_clock')
+            if checked>=self.until:self.fail('screen_timeout')
+            if sensor.get('filament_detected') is not attached:self.fail('presence_mismatch')
+            self.link(sensor, attached, checked)
         if self.cut_pending and stage == 'home':
             if any(not math.isfinite(out.target_temp) or out.target_temp < 0
                    or not 0 <= out.last_pwm_value <= 1 for out in self.outputs):
@@ -431,7 +440,7 @@ class ToolTest:
         if self.check(slot,200 if self.owned else 0,self.state=='off') != self.pose:
             self.fail('pose_changed')
         if self.delayed:
-            self.begin_recheck(now)
+            self.begin_recheck(self.now())
             return
         if self.state == 'heating':
             temps = [heater.get_temp(now)[0] for heater in self.heaters]

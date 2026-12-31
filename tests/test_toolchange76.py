@@ -357,6 +357,32 @@ class ToolTestCase(unittest.TestCase):
             self.assertEqual(len(r.log),1)
         return i
 
+    def test_sample_arrival_during_check(self):
+        for case in ('arrival','future','disconnected','stale'):
+            with self.subTest(case=case):
+                r=Run(True)
+                r.call(mask=1,heat=1,count=1)
+                r.until(lambda:r.n.target_temp)
+                original=r.h.status
+                def status(name):
+                    if name=='lugo_recovery':
+                        r.f.now+=.0021
+                        r.source.last=r.f.now
+                        if case=='future':r.source.last+=.001
+                        if case=='disconnected':r.sense(False)
+                        if case=='stale':r.source.last-=.7
+                    return original(name)
+                r.h.status=status
+                r.tick()
+                if case=='arrival':
+                    self.assertTrue(r.h.active,r.h.result)
+                    self.assertEqual(r.n.targets,[200.])
+                    r.call('stop');r.tick()
+                else:
+                    self.assertFalse(r.h.active)
+                    self.assertEqual(r.n.target_temp,0.)
+                self.assertEqual(len(r.log),1)
+
     def test_delivery_only(self):
         r=self.delayed()
         deadline=r.h.rack.deadline
