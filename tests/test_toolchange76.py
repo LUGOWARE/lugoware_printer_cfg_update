@@ -179,17 +179,17 @@ class ToolTestCase(unittest.TestCase):
         for aux in (False,True):
             for heat in (0,1):
                 r=Run(aux)
-                r.call(mask=15,count=200,heat=heat)
-                for _ in range(40000):
+                r.call(mask=15,count=1000,heat=heat)
+                for _ in range(200000):
                     if r.n.target_temp:r.n.temp=r.a.temp=200.
                     r.tick()
                     if not r.h.active:break
                 self.assertEqual(r.h.phase,'passed')
-                self.assertEqual(r.h.data['done'],800)
+                self.assertEqual(r.h.data['done'],4000)
                 self.assertEqual([(i,b) for _,i,b in r.log],
-                                 [(i,b) for i in range(4) for b in (True,False)]*200)
-                self.assertEqual(r.n.targets,[200.,0.]*800*heat)
-                self.assertEqual(r.a.targets,[200.,0.]*800*heat*aux)
+                                 [(i,b) for i in range(4) for b in (True,False)]*1000)
+                self.assertEqual(r.n.targets,[200.,0.]*4000*heat)
+                self.assertEqual(r.a.targets,[200.,0.]*4000*heat*aux)
 
     def test_slow_progress_and_stall(self):
         for aux in (False,True):
@@ -257,7 +257,7 @@ class ToolTestCase(unittest.TestCase):
                 self.assertFalse(r.log or r.n.targets or r.a.targets)
 
     def test_confirmation(self):
-        for k,v in [('mask',0),('mask',16),('count',0),('count',201),('count',True),('count',1.5),('heat',2),
+        for k,v in [('mask',0),('mask',16),('count',0),('count',1001),('count',True),('count',1.5),('heat',2),
                     ('confirmed',0),('token',''),('serial',-1)]:
             r = Run(0)
             with self.assertRaises(ValueError):r.call(**{k:v})

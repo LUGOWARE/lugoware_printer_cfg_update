@@ -227,16 +227,16 @@ class Panel(ScreenPanel):
             class CountPad(Keypad):
                 def get_value(self):
                     raw = self.entry.get_text()
-                    if raw.isascii() and raw.isdigit() and 1 <= len(raw) <= 3 and 1 <= int(raw) <= 200:
+                    if raw.isascii() and raw.isdigit() and 1 <= len(raw) <= 4 and 1 <= int(raw) <= 1000:
                         return int(raw)
                     return None
 
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-            label = Gtk.Label(label=_('Tool change test') + '  ·  1–200')
+            label = Gtk.Label(label=_('Tool change test') + '  ·  1–1000')
             self._tool_size(label, 19, 58)
             box.pack_start(label, False, False, 0)
             pad = self._count_pad = CountPad(self._screen, self._apply_count, self._close_count,
-                                             entry_max=4, error_msg=_('Invalid Number') + ' (1–200)')
+                                             entry_max=5, error_msg=_('Invalid Number') + ' (1–1000)')
             for child in pad.get_children():
                 if isinstance(child, Gtk.Grid):
                     dot = child.get_child_at(2, 3)
@@ -258,7 +258,7 @@ class Panel(ScreenPanel):
     def _apply_count(self, value):
         if self._tool_page.get_visible_child_name() != 'count':
             return
-        if self._can_edit_count() and type(value) is int and 1 <= value <= 200:
+        if self._can_edit_count() and type(value) is int and 1 <= value <= 1000:
             self._tool_count = value
             self.tool_refresh(self._cycles)
         self._close_count()
@@ -274,7 +274,7 @@ class Panel(ScreenPanel):
         return False
 
     def tool_adjust(self, button, delta):
-        self._tool_count = min(200, max(1, self._tool_count + delta))
+        self._tool_count = min(1000, max(1, self._tool_count + delta))
         self.tool_refresh(button)
 
     def tool_mask(self):

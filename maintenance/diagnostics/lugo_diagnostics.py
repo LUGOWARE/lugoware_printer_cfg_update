@@ -20,7 +20,7 @@ class ToolTest:
     """One verified PREPARE_ACTION at a time. Never queue the next tool."""
     def __init__(self, host, mask, count, heat, token):
         if (type(mask) is not int or not 1 <= mask <= 15 or type(count) is not int
-                or not 1 <= count <= 200 or type(heat) is not int or heat not in (0, 1)
+                or not 1 <= count <= 1000 or type(heat) is not int or heat not in (0, 1)
                 or not isinstance(token, str) or not token.isalnum() or len(token) != 32):
             raise ValueError(RACK_ERROR)
         self.h = host
