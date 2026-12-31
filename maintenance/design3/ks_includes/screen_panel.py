@@ -49,6 +49,13 @@ class ScreenPanel:
         adj.set_value(adj.get_upper() - adj.get_page_size())
 
     def emergency_stop(self, widget):
+        self._screen.test_emergency = True
+        try:
+            self._emergency_stop_action(widget)
+        finally:
+            self._screen.test_emergency = False
+
+    def _emergency_stop_action(self, widget):
         if (getattr(getattr(self._screen, "trial_touch_lock", None), "layer", None) is not None
                 or self._config.get_main_config().getboolean("confirm_estop", False)):
             self._screen._confirm_send_action(

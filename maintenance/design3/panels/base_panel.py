@@ -176,6 +176,8 @@ class BasePanel(ScreenPanel):
 
         from ks_includes.design3_native import install
         install(self)
+        from ks_includes.tool_observer import TestObserver
+        self.tool_observer = TestObserver(self)
         self.update_time()
 
     def _reconfigure_main_grid(self):
@@ -412,6 +414,7 @@ class BasePanel(ScreenPanel):
         from ks_includes.design3_native import refresh_language
         refresh_language(self)
         printing, connected, printer_select = self.get_printer_state()
+        printing = printing or getattr(getattr(self, 'tool_observer', None), 'busy', False)
         self.control["estop"].set_visible(printing)
         self.control["shutdown"].set_visible(not printing)
         self.show_shortcut(self.shortcut["panel"])
@@ -446,6 +449,7 @@ class BasePanel(ScreenPanel):
         self.update_action_bar()
         self.set_title(panel.title)
         self.content.add(panel.content)
+        self.tool_observer.enter()
         self.reset_print_return()
 
     def can_return_to_print(self):

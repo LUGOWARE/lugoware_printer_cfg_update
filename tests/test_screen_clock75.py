@@ -23,6 +23,13 @@ def status(printing=True):
 
 
 class ClockTests(unittest.TestCase):
+    def test_tool_supervision(self):
+        s = status(False)
+        s['lugo_diagnostics'] = dict(active=True, kind='toolchange')
+        self.assertIsNone(sch.classify(s))
+        s['lugo_diagnostics']['active'] = False
+        self.assertEqual(sch.classify(s), ('idle', 'standby'))
+
     def test_wall_clock(self):
         for h in range(24):
             for sec in (0, 1, 4, 5, 20):

@@ -24,6 +24,11 @@ class ToolTest:
                 or not isinstance(token, str) or not token.isalnum() or len(token) != 32):
             raise ValueError(RACK_ERROR)
         self.h = host
+        import uuid
+        self.run_id = uuid.uuid4().hex
+        self.supervised = False
+        self.watch = self.watch_fd = None
+        self.watch_seq = 0
         self.token = token
         self.slots = [i for i in range(4) if mask & (1 << i)]
         self.data = dict(mask=mask, count=count, heat=heat, done=0, total=count*len(self.slots))
@@ -51,6 +56,82 @@ class ToolTest:
         self.state = 'home'
         self.pose = self.check(-1, 0, stage='home')
         self.next_time = self.now()+.3
+
+
+    def watch_start(self):
+        import os, subprocess, sys
+        path = Path(__file__).with_name('lugo_tool_watch.py')
+        self.watch = subprocess.Popen(
+            [sys.executable, '-I', '-B', str(path), str(os.getpid()), self.run_id],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, bufsize=0)
+        fd = self.watch.stdout.fileno()
+        os.set_blocking(fd, False)
+        self.watch_fd = self.h.reactor.register_fd(fd, self.watch_read)
+
+    def watch_read(self, eventtime):
+        import os
+        try:
+            packet = os.read(self.watch.stdout.fileno(), 512)
+            if not packet:
+                raise ValueError('monitor exit')
+            # Ignore buffered/late beats. A new GET must see our next sequence.
+            seq, stamp = packet.split()
+            self.beat(int(seq), time.monotonic()-float(stamp))
+        except BlockingIOError:
+            return
+        except Exception:
+            logging.exception('Tool monitor unavailable')
+            self.until = self.now()
+            self.watch_close()
+
+    def beat(self, seq, age):
+        now = self.now()
+        if (not self.h.active or self.h.rack is not self or self.h.stop_requested
+                or self.watch is None or self.watch.poll() is not None
+                or now >= self.until or seq != self.watch_seq or not 0 <= age < 1.):
+            return
+        commands = self.h.gcode.get_status(now)['commands']
+        if 'LUGO_DIAGNOSTICS_STOP' not in commands or 'M112' not in commands:
+            self.until = now
+            return
+        self.watch_seq += 1
+        self.confirmed = True
+        self.until = min(self.view_until, now + 4. - age)
+
+    def watch_close(self):
+        if self.watch_fd is not None:
+            self.h.reactor.unregister_fd(self.watch_fd)
+            self.watch_fd = None
+        child, self.watch = self.watch, None
+        if child is not None:
+            child.stdout.close()
+            if child.poll() is None:
+                child.terminate()
+                def reap(eventtime):
+                    return self.h.reactor.NEVER if child.poll() is not None else eventtime+.25
+                self.h.reactor.register_timer(reap, self.now()+.25)
+
+    def view(self, run_id):
+        now = self.now()
+        if self.supervised and run_id == self.run_id and now < self.until:
+            self.view_until = now + 60.
+
+    def poll(self):
+        now = self.now()
+        if self.h.stop_requested or now >= self.until:
+            return
+        if not self.supervised:
+            self.confirmed = True
+            self.until = now + 4.
+            return
+        self.view(self.run_id)
+        if self.watch is None:
+            try:
+                self.watch_start()
+            except Exception:
+                logging.exception('Cannot start tool monitor')
+                self.until = now
+                self.reason = 'monitor_start'
 
     def acquire(self):
         import fcntl
@@ -81,6 +162,10 @@ class ToolTest:
             logging.exception('Tool test heater cutoff failed')
             self.h.printer.invoke_shutdown('Toolhead heater safety stop: verification failed')
         finally:
+            try:
+                self.watch_close()
+            except Exception:
+                logging.exception('Tool monitor cleanup')
             self.fast.rack_test = None
             if self.lease:
                 self.lease.close()
@@ -370,9 +455,9 @@ class ToolTest:
         slot = self.slots[d['done'] % len(self.slots)]
         d['tool'] = slot+1
         now = self.now()
+        if now >= self.until:
+            self.fail('screen_timeout')
         if not self.confirmed:
-            if now >= self.until:
-                self.fail('screen_timeout')
             return
         if self.state == 'home':
             if self.check(-1,0,stage='home') != self.pose:
@@ -655,6 +740,10 @@ class Diagnostics:
                     raise ValueError(RACK_ERROR)
                 run = ToolTest(self, request.get_int('mask'), request.get_int('count'),
                                request.get_int('heat'), request.get_str('token'))
+                mode = request.get_int('supervised', 0)
+                if type(mode) is not int or mode not in (0, 1):
+                    raise ValueError(RACK_ERROR)
+                run.supervised = bool(mode)
                 run.acquire()
             except MountedTool as exc:
                 raise request.error(str(exc))
@@ -672,12 +761,11 @@ class Diagnostics:
             return
         if action == 'tool_poll':
             if self.active and self.kind == 'toolchange' and self.rack.token == request.get_str('token'):
-                now = self.reactor.monotonic()
-                if now < self.rack.until:
-                    self.rack.confirmed = True
-                    self.rack.until = now+4.
+                self.rack.poll()
             request.send(self.get_status(self.reactor.monotonic()))
             return
+        if action == 'status' and self.active and self.kind == 'toolchange':
+            self.rack.view(request.get_str('view_run_id', ''))
         if action == 'factory_start':
             try:self.factory.begin(request.get_int('minutes'), request.get_str('token'))
             except (ValueError,KeyError) as exc:raise request.error(str(exc))
@@ -1083,6 +1171,8 @@ class Diagnostics:
                        'message': message, 'data': self.data,
                        'duration': round(self.reactor.monotonic()-self.started, 2),
                        'timestamp': time.strftime('%Y-%m-%d %H:%M:%S')}
+        if self.kind == 'toolchange':
+            self.result['tool_run_id'] = self.rack.run_id
         self.results[self.kind] = self.result
         try:
             path = Path.home()/'printer_data/logs/lugoware_diagnostics.jsonl'
@@ -1102,7 +1192,12 @@ class Diagnostics:
             profile = heater_profile(self.status('configfile').get('settings', {}))
         except ValueError as exc:
             profile = {'error': str(exc)}
-        return {'heater_profile': profile, 'tool_test_version': 1, 'factory_qc_version': 3, 'active': self.active, 'kind': self.kind, 'phase': self.phase,
+        run = self.rack if self.active and self.kind == 'toolchange' else None
+        return {'tool_supervision_version': 1, 'tool_run_id': run.run_id if run else '',
+                'tool_supervised': bool(run and run.supervised and run.confirmed
+                                        and not self.stop_requested and self.reactor.monotonic() < run.until),
+                'tool_watch_seq': run.watch_seq if run and run.watch is not None and not self.stop_requested else -1,
+                'heater_profile': profile, 'tool_test_version': 1, 'factory_qc_version': 3, 'active': self.active, 'kind': self.kind, 'phase': self.phase,
                 'serial': self.serial, 'data': getattr(self, 'data', {}),
                 'elapsed': round(eventtime-self.started, 1) if self.active else 0,
                 'result': self.result, 'results': self.results,

@@ -345,7 +345,11 @@ class KlippyGtk:
         # Change cursor to blank
         self.set_cursor(show=self.screen.show_cursor, window=dialog.get_window())
 
+        dialog.test_emergency = getattr(self.screen, 'test_emergency', False)
         self.screen.dialogs.append(dialog)
+        if not dialog.test_emergency and getattr(getattr(self.screen, 'tool_observer', None), 'busy', False):
+            dialog.set_sensitive(False)
+            GLib.idle_add(self.remove_dialog, dialog)
         logging.info(f"Showing dialog {dialog.get_title()} {dialog.get_size()}")
         return dialog
 

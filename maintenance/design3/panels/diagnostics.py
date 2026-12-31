@@ -126,6 +126,10 @@ class Panel(ScreenPanel):
             widget.set_size_request(-1, height)
 
     def tool_panel(self, rows, scroll):
+        self._restoring = False
+        self._show_running = True
+        self._owner_socket = None
+        self._accepted = False
         self._tool_count = 1
         self._tool_token = None
         self._tool_confirming = False
@@ -276,7 +280,7 @@ class Panel(ScreenPanel):
             self._close_count()
             return True
         if self._tool_page.get_visible_child_name() == 'tools':
-            if not self._tool_token:
+            if not self._tool_token or self._handed_over():
                 self._tool_page.set_visible_child_name('list')
             return True
         return False
@@ -300,9 +304,29 @@ class Panel(ScreenPanel):
         if self._mount_detected is True:
             self.dialog(_('Tool change test'), _('Park the mounted tool before starting the test.'))
 
+    def _handed_over(self):
+        s = self.state
+        run = s.get('tool_run_id')
+        return (s.get('active') is True and s.get('kind') == 'toolchange'
+                and s.get('tool_supervision_version') == 1 and s.get('tool_supervised') is True
+                and isinstance(run, str) and len(run) == 32)
+
     def tool_refresh(self, *args):
+        if getattr(self, '_restoring', False):
+            return
         if not hasattr(self, '_tool_settings'):
             return
+        if self.state.get('active') and self.state.get('kind') == 'toolchange':
+            data = self.state.get('data') or {}
+            if all(k in data for k in ('mask','count','heat')):
+                self._restoring = True
+                try:
+                    self._tool_count = data['count']
+                    for i, tool in enumerate(self._tools):
+                        tool.set_active(bool(data['mask'] & (1 << i)))
+                    self._heat.set_active(bool(data['heat']))
+                finally:
+                    self._restoring = False
         mask = self.tool_mask()
         self._cycles.get_child().set_text(_('{count} cycles').format(count=self._tool_count))
         active = self.state.get('active')
@@ -336,7 +360,9 @@ class Panel(ScreenPanel):
                 self._tool_status.set_text(text)
             self._tool_bar.set_fraction(d['done']/d['total'])
             self._tool_bar.set_text('%d / %d' % (d['done'],d['total']))
-            self._tool_page.set_visible_child_name('tools')
+            if getattr(self, '_show_running', True):
+                self._tool_page.set_visible_child_name('tools')
+                self._show_running = False
         elif args or not self._tool_token:
             self._tool_status.set_text(' → '.join('T%d' % (i+1) for i in range(4) if mask & (1 << i)))
             self._tool_bar.set_fraction(0)
@@ -376,10 +402,14 @@ class Panel(ScreenPanel):
             if self._mount_detected is True:
                 self.dialog(_('Tool change test'), _('Park the mounted tool before starting the test.'))
                 return
+            self._owner_socket = socket
+            self._owner_epoch = getattr(socket, 'tool_epoch', 0)
+            self._accepted = False
+            self._show_running = True
             self._tool_token = uuid.uuid4().hex
             self.stop_button.set_sensitive(True)
             self.request('tool_start', extra=dict(token=self._tool_token, serial=serial,
-                         mask=mask, count=count, heat=heat, confirmed=1, auto_home=1))
+                         mask=mask, count=count, heat=heat, confirmed=1, auto_home=1, supervised=1))
         self.dialog(_('Tool change test'), text, begin)
 
     def dialog(self, title, body, callback=None):
@@ -431,7 +461,10 @@ class Panel(ScreenPanel):
         params = {'action': action}
         if extra:
             params.update(extra)
-        if action == 'status' and self._tool_token:
+        if getattr(self, '_owner_socket', None) is not self._screen._ws or (
+                getattr(self, '_owner_epoch', 0) != getattr(self._screen._ws, 'tool_epoch', 0)):
+            self._tool_token = None
+        if action == 'status' and self._tool_token and self._accepted:
             params.update(action='tool_poll', token=self._tool_token)
         if kind:
             params['kind'] = kind
@@ -442,10 +475,11 @@ class Panel(ScreenPanel):
         self._rpc += 1
         seq = self._rpc
         ws = self._screen._ws
+        epoch = getattr(ws, 'tool_epoch', 0)
         def received(reply=None, *args):
             if seq != self._rpc or not self.pending:
                 return False
-            if not reply or ws is not self._screen._ws:
+            if not reply or ws is not self._screen._ws or epoch != getattr(ws, 'tool_epoch', 0):
                 self.pending = False
                 self._tool_token = None
                 self.state = {}
@@ -453,9 +487,18 @@ class Panel(ScreenPanel):
                 self._tool_reset.hide()
                 self._tool_start.set_sensitive(False)
                 return False
-            if action == 'tool_start' and 'error' in reply:
-                self._tool_token = None
+            state = reply.get('result') or {}
+            if action == 'tool_start':
+                self._accepted = ('error' not in reply and state.get('active') is True
+                                  and state.get('kind') == 'toolchange')
+                if not self._accepted:
+                    self._tool_token = None
             self.response(reply, action=action)
+            observer = getattr(self._screen, 'tool_observer', None)
+            if observer and action in ('tool_start','stop'):
+                observer.observe(state, ws)
+            if action == 'tool_start' and self._accepted and self._tool_token:
+                self.request()
             return False
         GLib.timeout_add(2500, received)
         try:
@@ -476,7 +519,7 @@ class Panel(ScreenPanel):
             return
         self.state = response.get('result', {})
         active = self.state.get('active', False)
-        if not active or self.state.get('kind') != 'toolchange':
+        if not active or self.state.get('kind') != 'toolchange' or self._handed_over():
             self._tool_token = None
         self.tool_refresh()
         self.summary.set_text((_('Test running') + f" · {self.state.get('elapsed', 0):.0f}s")
@@ -769,10 +812,12 @@ class Panel(ScreenPanel):
         self.neutral_confirm(popup)
 
     def stop(self, button=None):
+        self._accepted = False
         self.summary.set_text(_('Stopping after the current move or probe sample…'))
         self.request('stop')
 
     def activate(self):
+        self._show_running = True
         self.pending = False
         self.request()
         if self.timer is None:
@@ -807,13 +852,15 @@ class Panel(ScreenPanel):
     def deactivate(self):
         self._close_count()
         self._tool_confirming = False
-        if self._tool_token and not self.state.get('active'):
-            self.request('stop')
+        stop = (self._tool_token or self.state.get('active')) and not self._handed_over()
+        self._accepted = False
         self._tool_token = None
         self._rpc += 1
         self.pending = False
-        if self.state.get('active'):
+        if stop:
             self.request('stop')
+            self._rpc += 1
+            self.pending = False
         if self.timer is not None:
             GLib.source_remove(self.timer)
             self.timer = None

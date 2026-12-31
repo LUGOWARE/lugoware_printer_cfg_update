@@ -8,6 +8,7 @@ class Panel(ScreenPanel):
         if extra != 'calibration':entries.extend([(('알림' if self._config.get_main_config().get('language','en') == 'ko' else _('Notifications')),'d3-notifications','notifications'),(_('Console'),'console','console')])
         for name,icon,panel in entries:
             b=self._gtk.Button(icon,name,scale=.7,position=Gtk.PositionType.LEFT)
+            b.test_navigation=True
             b.connect('clicked',lambda w,p=panel,n=name:self._screen.show_panel(p,title=n))
             box.pack_start(b,True,True,0)
         self.content.add(box)

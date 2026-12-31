@@ -505,27 +505,83 @@ class FastCancel:
             except self.gcode.error:
                 logging.exception('Standard tool pause could not reach the rack Y wait position')
 
+    @staticmethod
+    def _rack_caller(host, method):
+        # The reactor can switch to another caller while a move is waiting.
+        # A shared mutex flag alone does not identify the calling stack.
+        if host is None:
+            return False
+        code = getattr(getattr(host, method, None), '__code__', None)
+        frame = inspect.currentframe()
+        try:
+            while frame:
+                if frame.f_code is code and frame.f_locals.get('self') is host:
+                    return True
+                frame = frame.f_back
+            return False
+        finally:
+            del frame
+
+    def _rack_timer(self, text):
+        # Match the installed timer and its limited bookkeeping, never a
+        # generic SET_GCODE_VARIABLE or arbitrary delayed command.
+        if (text == 'UPDATE_DELAYED_GCODE ID=DUTY_GUARD_CHECK DURATION=10'
+                or re.fullmatch(r'SET_GCODE_VARIABLE MACRO=DUTY_GUARD VARIABLE=(HIGH_COUNT|LAST_TEMP) VALUE=-?[0-9]+(?:\.[0-9]+)?', text)):
+            name = 'duty_guard_check'
+        elif re.fullmatch(r'UPDATE_DELAYED_GCODE ID=TURN_OFF_BED DURATION=(3600|172800)', text):
+            name = 'turn_off_bed'
+        elif re.fullmatch(r'UPDATE_DELAYED_GCODE ID=TURN_OFF_(EXTRUDER|TOOLHEAD) DURATION=60', text):
+            name = 'turn_off_toolhead' if 'TOOLHEAD' in text else 'turn_off_extruder'
+        elif re.fullmatch(r'SET_GCODE_VARIABLE MACRO=(EXT|TOOLHEAD)_IDLE_STATE VARIABLE=(IDLE_COUNT|LAST_TARGET) VALUE=[0-9]+(?:\.[0-9]+)?', text):
+            name = 'turn_off_toolhead' if 'TOOLHEAD' in text else 'turn_off_extruder'
+        elif text == 'SET_FILAMENT_SENSOR SENSOR=TOOLHEAD_SENSOR ENABLE=0':
+            name = 'disable_toolhead_sensor_on_boot'
+        elif text == 'SET_FAN_SPEED FAN=CHAMBER_FAN SPEED=1.0':
+            name = 'chamber_fan_auto_on'
+        else:
+            return False
+        timer = self.printer.lookup_object('delayed_gcode ' + name, None)
+        if (getattr(timer, 'inside_timer', False) is True
+                and self._rack_caller(timer, '_gcode_timer_event')):
+            return True
+        if text in ('UPDATE_DELAYED_GCODE ID=TURN_OFF_EXTRUDER DURATION=60',
+                    'UPDATE_DELAYED_GCODE ID=TURN_OFF_BED DURATION=3600'):
+            idle = self.printer.lookup_object('idle_timeout', None)
+            return getattr(idle, 'state', None) == 'Printing' and self._rack_caller(idle, 'transition_idle_state')
+        return False
+
+    def _rack_external(self, rack, command, line):
+        text = ' '.join(command)
+        if (text in ('M105', 'M114', 'M115', 'M119', 'M27', 'GET_POSITION',
+                     'QUERY_ENDSTOPS', 'QUERY_PROBE', 'QUERY_ADC', 'STATUS', 'HELP',
+                     'QUERY_TOOLHEAD_TEMP', 'M117', 'M117 HEATER DUTY WARNING',
+                     'RESPOND TYPE=ERROR MSG="WARNING: HEATER DUTY >85% WITHOUT TEMP RISE (1 MIN)"')
+                or re.fullmatch(r'QUERY_ADC NAME=[A-Z0-9_]+', text)
+                or re.fullmatch(r'QUERY_FILAMENT_SENSOR SENSOR=[A-Z0-9_]+', text)
+                or re.fullmatch(r'DUMP_TMC STEPPER=[A-Z0-9_]+(?: REGISTER=[A-Z0-9_]+)?', text)
+                or self._rack_timer(text)):
+            return line
+        rack.h.stop(None)
+        if command[0] in ('CANCEL_PRINT', 'FAST_CANCEL'):
+            # No print is active. Never run the print-cancel parking macro.
+            return 'LUGO_DIAGNOSTICS_STOP'
+        if (command[0] in ('TURN_OFF_HEATERS', 'M18', 'M84', 'M112', 'FIRMWARE_RESTART',
+                           'RESTART', 'LUGO_DIAGNOSTICS_STOP', 'HEATER_TEST_OFF')
+                or re.fullmatch(r'M(?:104|109|140|190) ?(?:T[0-3] ?)?S0+(?:\.0+)?(?: ?T[0-3])?', text)
+                or re.fullmatch(r'SET_HEATER_TEMPERATURE (?:HEATER=[A-Z0-9_]+ TARGET=0+(?:\.0+)?|TARGET=0+(?:\.0+)? HEATER=[A-Z0-9_]+)', text)):
+            return line
+        raise self.gcode.error('Stop diagnostics before starting a print')
+
+
     def process_commands(self, commands, need_ack=True):
         def filtered():
             checkpoint = 0
             for line in commands:
                 command = line.split(';', 1)[0].strip().upper().split()
                 rack = getattr(self, 'rack_test', None)
-                if rack is not None and not rack.h._owns_mutex and command:
-                    # Refuse competing motion; always allow stop and heater-off.
-                    if command[0] in ('TURN_OFF_HEATERS','M18','M84','M112','CANCEL_PRINT',
-                                      'FIRMWARE_RESTART','RESTART','LUGO_DIAGNOSTICS_STOP'):
-                        rack.h.stop(None)
-                    elif command[0] in ('M104','M109','M140','M190','SET_HEATER_TEMPERATURE'):
-                        rack.h.stop(None)
-                        if not any(x in ('S0','S0.0','TARGET=0','TARGET=0.0') for x in command):
-                            raise self.gcode.error('Stop diagnostics before starting a print')
-                    elif (command[0] in ('G0','G1','G2','G3','G28','G92','M24','M23','M32',
-                                         'PREPARE_ACTION','PREPARE_RECOVER','CHANGE_TOOL','START_PRINT',
-                                         'SDCARD_PRINT_FILE','SET_GCODE_OFFSET','RESUME','BASE_RESUME')
-                          or command[0].startswith(('DOCK_', 'PARK_', 'PRIME_CALIBRATE_'))):
-                        rack.h.stop(None)
-                        raise self.gcode.error('Stop diagnostics before starting a print')
+                if rack is not None and command and not (
+                        rack.h._owns_mutex and self._rack_caller(rack.h, 'script')):
+                    line = self._rack_external(rack, command, line)
                 recovery = command and command[0] in ('M112', 'RESTART', 'FIRMWARE_RESTART')
                 if getattr(self, 'dock_abort', False) and not recovery:
                     break

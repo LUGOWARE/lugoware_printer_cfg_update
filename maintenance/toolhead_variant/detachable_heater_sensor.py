@@ -2,6 +2,12 @@
 import logging
 from collections import deque
 import math
+
+# Local dispatch budget for the auxiliary PID only. Never add it to the
+# normal 100 ms sensor period or to explicit heater stop commands.
+_AUX_TX_MARGIN = .040
+_AUX_MAX_ON_DELAY = .200
+
 if __package__:
     from .lugo_dock_recovery import rack_exit_steps
     from .lugo_aux_trace import DropTrace
@@ -252,6 +258,9 @@ class DetachableHeaterSensor:
         original_alter_target = heater.alter_target
         original_status = heater.get_status
         original_pwm = heater.set_pwm
+        self.pwm_sample_active = self.pwm_deadline_fault = False
+        self.pwm_fresh_after = None
+        self.pwm_late_count = 0
 
         def guarded_pwm(read_time, value):
             # MCU sample time. Limit duty, never raise PID demand. No delayed
@@ -271,6 +280,58 @@ class DetachableHeaterSensor:
                     self.ramp_complete = elapsed >= 3.5
                     limit = heater.max_power * min(1., max(0., elapsed - .5) / 3.)
                     value = min(value, limit)
+            # Check immediately before submission. Keep the PID and safety
+            # measurements on the ADC clock. Leave the heater period intact.
+            if self.pwm_sample_active and (heater.target_temp > 0. or heater.last_pwm_value):
+                mcu = heater.mcu_pwm.get_mcu()
+                current = mcu.estimated_print_time(self.source.reactor.monotonic())
+                delay = heater.get_pwm_delay()
+                lead = read_time + delay - current
+                if not math.isfinite(lead) or not math.isfinite(value):
+                    self.pwm_deadline_fault = True
+                    return
+                # Only extend an already-powered increase. MCU_pwm uses
+                # the previous command clock as minclock for the next one.
+                # Preserve a TX margin before both an immediate explicit OFF
+                # and an OFF on the next ADC sample. Never move OFF later.
+                if (0. < heater.last_pwm_value < value and lead < _AUX_TX_MARGIN
+                        and self.pwm_fresh_after is None and not self.pwm_deadline_fault):
+                    deadline = min(read_time + _AUX_MAX_ON_DELAY,
+                                   current + delay - _AUX_TX_MARGIN,
+                                   read_time + self.get_report_time_delta()
+                                   + delay - _AUX_TX_MARGIN)
+                    # Reject rounded ties. Keep original ADC time for PID.
+                    if (deadline - current > _AUX_TX_MARGIN + 1.e-6
+                            and deadline - delay <= heater.verify_mainthread_time):
+                        read_time = deadline - delay
+                        lead = deadline - current
+                if not value or read_time > heater.verify_mainthread_time:
+                    # Do not postpone an existing OFF deadline. If already
+                    # missed with power on, shut down outside the heater lock.
+                    if heater.last_pwm_value and lead <= 0.:
+                        self.pwm_deadline_fault = True
+                        return
+                    value = 0.
+                    if (self.pwm_fresh_after is not None and
+                            read_time > self.pwm_fresh_after and lead >= _AUX_TX_MARGIN):
+                        self.pwm_fresh_after = None
+                elif lead < _AUX_TX_MARGIN:
+                    self.pwm_late_count += 1
+                    # Repeated misses or a sample two periods old require a
+                    # shutdown. Heater.temperature_callback still holds a lock.
+                    if self.pwm_fresh_after is not None or lead <= -delay:
+                        self.pwm_deadline_fault = True
+                        return
+                    self.pwm_fresh_after = current
+                    if not heater.last_pwm_value:
+                        return
+                    # Fail closed on an insufficient budget. Last normal update was
+                    # earlier than the missed deadline (ordered ADC samples).
+                    read_time, value = current + _AUX_TX_MARGIN - delay, 0.
+                elif self.pwm_fresh_after is not None:
+                    if read_time <= self.pwm_fresh_after:
+                        return
+                    self.pwm_fresh_after = None
             # Klipper normally suppresses small changes, including a transition
             # to zero below 5%. Never suppress a stop or a ramp step.
             if ((ramping and value != heater.last_pwm_value)
@@ -1881,7 +1942,13 @@ class DetachableHeaterSensor:
         if self.check_heat_response(now, read_time, temperature):
             return
         self.valid_samples = min(9, self.valid_samples + 1)
-        self.callback(read_time, temperature)
+        self.pwm_sample_active = True
+        try:
+            self.callback(read_time, temperature)
+        finally:
+            self.pwm_sample_active = False
+        if self.pwm_deadline_fault:
+            self.fault("Timer too close")
 
     def ready(self):
         self.nozzle_heater = self.printer.lookup_object('extruder').get_heater()

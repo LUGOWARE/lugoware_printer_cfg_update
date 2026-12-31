@@ -13,10 +13,13 @@ ROOT = Path('/run/lugoware-screen-restart')
 QUERY = ('http://127.0.0.1:7125/printer/objects/query?webhooks=state'
          '&print_stats=state,filename&idle_timeout=state&pause_resume=is_paused'
          '&virtual_sdcard=is_active&fast_cancel=requested,cleaning,phase,aux_inspection'
-         '&lugo_recovery=available,recovering,error')
+         '&lugo_recovery=available,recovering,error&lugo_diagnostics=active,kind')
 
 
 def classify(s):
+    diag = s.get('lugo_diagnostics', {})
+    if diag.get('active') and diag.get('kind') == 'toolchange':
+        return None
     fast, recovery = s['fast_cancel'], s['lugo_recovery']
     if (s['webhooks']['state'] != 'ready' or s['pause_resume']['is_paused'] is not False
             or fast['requested'] is not False or fast['cleaning'] is not False

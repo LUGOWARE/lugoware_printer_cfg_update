@@ -129,6 +129,11 @@ class KlippyUDS(threading.Thread):
             GLib.idle_add(self._callback["on_message"], *args, priority=GLib.PRIORITY_HIGH_IDLE)
 
     def send_method(self, method, params=None, callback=None, *args):
+        guard = getattr(self, 'tool_observer', None)
+        if guard and guard.busy:
+            from ks_includes.tool_observer import allowed
+            if not allowed(method, params or {}):
+                return False
         if not self.connected or self.closing:
             return False
         if params is None:
@@ -151,6 +156,7 @@ class KlippyUDS(threading.Thread):
         return True
 
     def on_open(self):
+        self.tool_epoch = getattr(self, "tool_epoch", 0) + 1
         self.connected = True
         self.connecting = False
         if "on_connect" in self._callback:

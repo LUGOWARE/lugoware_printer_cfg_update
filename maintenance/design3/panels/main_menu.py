@@ -31,6 +31,7 @@ class Panel(PreparePanel):
             button=Gtk.Button(vexpand=False)
             button.set_size_request(-1,95)
             button.get_style_context().add_class('d3-heat')
+            button.test_navigation=True
             button.connect('clicked',self.open_heat,device)
             box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=0)
             box.set_margin_start(10);box.set_margin_end(10)
@@ -59,6 +60,7 @@ class Panel(PreparePanel):
         arrow=Gtk.Label(label='›');arrow.get_style_context().add_class('d3-print-arrow')
         row.pack_end(arrow,False,False,0)
         print_button.add(row)
+        print_button.test_navigation=True
         print_button.connect('clicked',lambda w:self._screen.show_panel('gcodes',title=_('Print')))
         print_group.pack_start(print_button,False,True,0)
         layout.pack_start(print_group,False,True,0)
@@ -91,6 +93,7 @@ class Panel(PreparePanel):
             box.pack_start(image,False,False,0)
             box.pack_start(Gtk.Label(label=label,xalign=0),False,False,0)
             button.add(box)
+            button.test_navigation=True
             button.connect('clicked',lambda w,p=panel,e=extra:self._screen.show_panel(p,**({'extra':e} if e else {})))
             menu.attach(button,i%2,i//2,1,1)
         layout.pack_start(menu,False,True,0)

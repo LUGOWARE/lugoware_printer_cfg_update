@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.85",
+    "version": "1.3.86",
     "date": "2026/12/31",
     "notes": {
       "ko": [
-        "툴체인지 점검 반복 횟수를 선택한 툴마다 최대 1000회까지 설정할 수 있습니다."
+        "툴체인지 점검 중 다른 메뉴를 조회할 수 있습니다. 독립 감시가 정상일 때 화면이 60초 내에 다시 연결되면 진행 상황이 복원됩니다. 점검 중에는 자리를 비우지 마세요. 보조 히터의 지연된 출력 증가 요청만 최대 200ms까지 처리합니다."
       ],
       "en": [
-        "The tool change test now supports up to 1000 cycles per selected tool."
+        "View other menus during tool change tests. With supervision healthy, reconnect the screen within 60 seconds to restore progress. Stay with the printer. Only delayed auxiliary heater power increases get up to 200 ms."
       ],
       "ja": [
-        "ツール交換テストの繰り返し回数を選択したツールごとに最大1000回まで設定できます。"
+        "ツール交換テスト中に他のメニューを閲覧できます。独立監視が正常で、画面が60秒以内に再接続すると進捗表示が復元されます。プリンターから離れないでください。補助ヒーターの出力増加要求が遅延した場合のみ最大200msまで対応します。"
       ],
       "zh_CN": [
-        "换头测试中，每个选定工具最多可重复测试1000次。"
+        "换头测试期间可查看其他菜单。独立监控正常且屏幕在60秒内重新连接时，恢复进度显示。请勿离开打印机。仅对延迟的辅助加热器功率增加请求允许最长200毫秒。"
       ],
       "zh_TW": [
-        "換頭測試中，每個選取的工具最多可重複測試1000次。"
+        "換頭測試期間可檢視其他選單。獨立監控正常且螢幕在60秒內重新連線時，恢復進度顯示。請勿離開印表機。僅對延遲的輔助加熱器功率增加要求允許最長200毫秒。"
       ],
       "es": [
-        "La prueba de cambio de herramienta admite hasta 1000 ciclos por herramienta seleccionada."
+        "Puede consultar otros menús durante la prueba de cambio de herramienta. Con la supervisión activa, vuelva a conectar la pantalla en 60 segundos para recuperar el progreso. No se aleje de la impresora. Solo las solicitudes tardías de aumento de potencia del calentador auxiliar admiten hasta 200 ms."
       ],
       "jp": [
-        "ツール交換テストの繰り返し回数を選択したツールごとに最大1000回まで設定できます。"
+        "ツール交換テスト中に他のメニューを閲覧できます。独立監視が正常で、画面が60秒以内に再接続すると進捗表示が復元されます。プリンターから離れないでください。補助ヒーターの出力増加要求が遅延した場合のみ最大200msまで対応します。"
       ],
       "zh": [
-        "换头测试中，每个选定工具最多可重复测试1000次。"
+        "换头测试期间可查看其他菜单。独立监控正常且屏幕在60秒内重新连接时，恢复进度显示。请勿离开打印机。仅对延迟的辅助加热器功率增加请求允许最长200毫秒。"
       ]
     }
   }
