@@ -383,6 +383,47 @@ class ToolTestCase(unittest.TestCase):
                     self.assertEqual(r.n.target_temp,0.)
                 self.assertEqual(len(r.log),1)
 
+    def test_heater_sample_snapshot(self):
+        for case in ('stable','arrival','two','continuous','open','clock','adc_back',
+                     'long_read','presence','checking','fault','deadline','valid'):
+            with self.subTest(case=case):
+                r=Run(True)
+                r.call(mask=1,heat=1,count=1)
+                r.until(lambda:r.n.target_temp)
+                r.a.temp=178.5
+                r.source.last_read_time=5444.7
+                original=r.a.get_status
+                calls=[]
+                def status(t):
+                    calls.append(t)
+                    if len(calls)<=dict(stable=0,two=2,continuous=3).get(case,1):
+                        r.f.now+=.0001
+                        r.source.last=r.f.now
+                        r.source.last_read_time+=.1
+                        r.f.now+=.0011
+                        if case=='open':r.sense(False)
+                        if case=='clock':r.source.last=r.f.now+.0001
+                        if case=='adc_back':r.source.last_read_time-=.2
+                        if case=='long_read':r.f.now+=.36
+                        if case=='presence':r.sensor['filament_detected']=False
+                        if case=='checking':r.sensor['state']='checking'
+                        if case=='fault':r.fast.toolhead_adapter.failed=True
+                        if case=='deadline':r.h.rack.until=r.f.now
+                        if case=='valid':r.fast.toolhead_adapter.valid_samples=0
+                    return original(t)
+                r.a.get_status=status
+                r.tick()
+                if case in ('stable','arrival','two'):
+                    self.assertTrue(r.h.active,r.h.result)
+                    self.assertEqual(len(calls),dict(stable=1,arrival=2,two=3)[case])
+                    self.assertEqual(r.n.targets,[200.])
+                    r.call('stop');r.tick()
+                else:
+                    self.assertFalse(r.h.active)
+                    self.assertEqual(r.n.target_temp,0.)
+                    self.assertEqual(r.a.target_temp,0.)
+                self.assertEqual(len(r.log),1)
+
     def test_delivery_only(self):
         r=self.delayed()
         deadline=r.h.rack.deadline

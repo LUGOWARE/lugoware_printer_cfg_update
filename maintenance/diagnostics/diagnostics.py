@@ -155,7 +155,25 @@ class Panel(ScreenPanel):
         page.pack_start(spinner, False, False, 0)
         self._heat = Gtk.CheckButton()
         self._heat.add(Gtk.Label(label=_('Preheat on tool change')+'  200°C', wrap=True))
-        self._tool_size(self._heat, 18, 60)
+        self._tool_size(self._heat, 21, 72)
+        self._heat.set_hexpand(True)
+        self._heat.set_halign(Gtk.Align.FILL)
+        self._heat.get_style_context().add_class('lugo-rack-preheat')
+        # GTK draws the check mark in a child CSS node.
+        check_css = Gtk.CssProvider()
+        check_css.load_from_data(b'''
+            checkbutton.lugo-rack-preheat check {
+                min-width: 36px; min-height: 36px; margin-right: 10px;
+                border-radius: 5px; border: 2px solid #aaaaaa;
+            }
+            checkbutton.lugo-rack-preheat check:checked {
+                background-image: none; background-color: #1565c0;
+                border-color: #64b5f6; color: white;
+            }
+        ''')
+        screen = self._heat.get_screen()
+        Gtk.StyleContext.add_provider_for_screen(screen, check_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 20)
+        self._heat.connect('destroy', lambda *_: Gtk.StyleContext.remove_provider_for_screen(screen, check_css))
         page.pack_start(self._heat, False, False, 0)
         self._tool_status = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         self._tool_size(self._tool_status, 19, 62)
@@ -230,9 +248,16 @@ class Panel(ScreenPanel):
             text = phase.get(self.state['phase'], _('Test running'))
             if self.state['phase'] != 'homing' and d.get('tool'):
                 text = 'T%d · %s' % (d['tool'], text)
-            if self.state['phase'] == 'heating' and d.get('temps'):
-                text += '\n'+' / '.join('%.1f°C' % t for t in d['temps'])
-            self._tool_status.set_text(text)
+            if self.state['phase'] == 'heating':
+                title = GLib.markup_escape_text(text)
+                markup = '<span size="x-large" weight="bold">%s</span>' % title
+                if d.get('temps'):
+                    temps = ' / '.join('%.1f°C' % t for t in d['temps'])
+                    size = 'xx-large' if len(d['temps']) == 1 else 'x-large'
+                    markup += '\n<span size="%s" weight="bold">%s</span>' % (size, temps)
+                self._tool_status.set_markup(markup)
+            else:
+                self._tool_status.set_text(text)
             self._tool_bar.set_fraction(d['done']/d['total'])
             self._tool_bar.set_text('%d / %d' % (d['done'],d['total']))
             self._tool_page.set_visible_child_name('tools')

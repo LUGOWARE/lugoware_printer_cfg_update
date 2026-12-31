@@ -128,22 +128,47 @@ class ToolTest:
         self.reason=reason
         raise ValueError(RACK_ERROR)
 
-    def link(self, sensor, attached, now):
+    def link(self, attached, started):
         a=self.aux
+        source=a.source
         expected='connected' if attached else 'disconnected'
-        for condition,code in (
-                (a.failed,'adapter_fault'),(a.drop_hold.locked(),'drop_hold'),
-                (a.manual_detach is not None,'manual_detach'),
-                (a.manual_inspection is not None,'manual_inspection'),
-                (a.dock_pending or a.dock_exit or a.dock_stage or a.dock_open_until is not None,'dock_transition'),
-                (a.pending_print_fault,'pending_print_fault'),
-                (sensor['diagnostic_only'] is not False,'sensor_unbound'),
-                (sensor['state']!=expected,'sensor_'+str(sensor['state'])),
-                (sensor['sensor_connected'] is not attached,'connection_mismatch'),
-                (a.heater.get_status(now)['sensor_state']!=expected,'heater_sensor_mismatch'),
-                (a.source.last is None or not now>=a.source.last,'sample_clock')):
-            if condition:self.fail(code)
-        age=now-a.source.last
+        # Bind presence and heater status to the same acquisition. A status
+        # call can yield while a new ADC sample arrives. Retry only reads,
+        # never an observed fault, heater command or movement.
+        previous=started
+        for attempt in range(3):
+            stamp=source.last
+            adc_time=getattr(source,'last_read_time',None)
+            sensor=self.h.status('filament_switch_sensor toolhead_sensor')
+            heater_state=a.heater.get_status(self.now())['sensor_state']
+            if sensor.get('filament_detected') is not attached:self.fail('presence_mismatch')
+            for condition,code in (
+                    (a.failed,'adapter_fault'),(a.drop_hold.locked(),'drop_hold'),
+                    (a.manual_detach is not None,'manual_detach'),
+                    (a.manual_inspection is not None,'manual_inspection'),
+                    (a.dock_pending or a.dock_exit or a.dock_stage or a.dock_open_until is not None,'dock_transition'),
+                    (a.pending_print_fault,'pending_print_fault'),
+                    (sensor['diagnostic_only'] is not False,'sensor_unbound'),
+                    (sensor['state']!=expected,'sensor_'+str(sensor['state'])),
+                    (sensor['sensor_connected'] is not attached,'connection_mismatch'),
+                    (heater_state!=expected,'heater_sensor_mismatch')):
+                if condition:self.fail(code)
+            latest=source.last
+            latest_adc=getattr(source,'last_read_time',None)
+            now=self.now()
+            if (stamp is None or latest is None or not previous<=now
+                    or not stamp<=latest<=now or not math.isfinite(latest)
+                    or (adc_time is not None and (latest_adc is None or not adc_time<=latest_adc))):
+                self.fail('sample_clock')
+            if now-started>.35:self.fail('status_read_timeout')
+            if now>=self.until:self.fail('screen_timeout')
+            if stamp==latest and adc_time==latest_adc:
+                break
+            previous=now
+        else:
+            self.fail('unstable_snapshot')
+        # Use the saved timestamp, never a second live read after sampling time.
+        age=now-latest
         if attached and a.valid_samples<9:
             if (self.state not in ('dock','settling') or self.owned
                     or not 0<a.valid_samples<=a.source.count
@@ -292,14 +317,7 @@ class ToolTest:
                 or any(abs(xyz[i]-gpos[i]) > .1 for i in (0,1))):
             self.fail('position_limit')
         if self.aux:
-            # Status calls can deliver a newer sample. Compare the current
-            # snapshot to a clock taken after the read, without a grace period.
-            sensor = read('filament_switch_sensor toolhead_sensor')
-            checked = self.now()
-            if not now <= checked or checked-now > .35:self.fail('sample_clock')
-            if checked>=self.until:self.fail('screen_timeout')
-            if sensor.get('filament_detected') is not attached:self.fail('presence_mismatch')
-            self.link(sensor, attached, checked)
+            self.link(attached, now)
         if self.cut_pending and stage == 'home':
             if any(not math.isfinite(out.target_temp) or out.target_temp < 0
                    or not 0 <= out.last_pwm_value <= 1 for out in self.outputs):
