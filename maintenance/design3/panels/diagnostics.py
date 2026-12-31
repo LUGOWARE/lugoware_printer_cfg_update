@@ -144,29 +144,27 @@ class Panel(ScreenPanel):
         heading = Gtk.Label(label=_('Tool change test'), wrap=True)
         self._tool_size(heading, 21, 38)
         page.pack_start(heading, False, False, 0)
-        box = Gtk.Box(spacing=2, homogeneous=True)
+        box = Gtk.Grid(column_homogeneous=True, column_spacing=2, row_spacing=9, hexpand=True)
         self._tools = []
         for i in range(4):
             button = Gtk.ToggleButton(label='T%d' % (i+1))
             button.connect('toggled', self.tool_refresh)
             self._tool_size(button, 22, 66)
             self._tools.append(button)
-            box.pack_start(button, True, True, 0)
-        page.pack_start(box, False, False, 0)
+            box.attach(button, i, 0, 1, 1)
         self._cycles = Gtk.Button(label='')
         self._cycles.connect('clicked', self._edit_count)
         self._tool_size(self._cycles, 21)
-        spinner = Gtk.Box(spacing=2)
+        self._cycles.get_child().set_max_width_chars(8)
+        box.attach(self._cycles, 1, 1, 2, 1)
         for delta, icon in ((-1, 'arrow-down'), (1, 'arrow-up')):
             arrow = Gtk.Button()
             arrow.set_image(self._gtk.Image(icon, 26, 26))
             arrow.set_always_show_image(True)
-            arrow.set_size_request(74, 66)
+            arrow.set_size_request(-1, 66)
             arrow.connect('clicked', self.tool_adjust, delta)
-            spinner.pack_start(arrow, False, False, 0)
-            if delta < 0:
-                spinner.pack_start(self._cycles, True, True, 0)
-        page.pack_start(spinner, False, False, 0)
+            box.attach(arrow, 0 if delta < 0 else 3, 1, 1, 1)
+        page.pack_start(box, False, False, 0)
         self._heat = Gtk.CheckButton()
         self._heat.add(Gtk.Label(label=_('Preheat on tool change')+'  200°C', wrap=True))
         self._tool_size(self._heat, 19, 60)
@@ -209,6 +207,7 @@ class Panel(ScreenPanel):
         self._tool_reset.connect('clicked', self.reset_test)
         self._tool_size(self._tool_reset, 19, 58)
         actions = Gtk.Box(spacing=4, homogeneous=True)
+        actions.set_margin_top(5)  # Approximately 4 pt at 96 dpi.
         actions.pack_start(self._tool_reset, True, True, 0)
         self._tool_start = Gtk.Button(label=_('Start test'))
         self._tool_start.connect('clicked', self.tool_confirm)
@@ -219,7 +218,7 @@ class Panel(ScreenPanel):
         scroller.add(page)
         self._tool_page.add_named(scroller, 'tools')
         self._tool_page.set_visible_child_name('list')
-        self._tool_settings = [box, spinner, self._heat]
+        self._tool_settings = [box, self._heat]
         self.tool_refresh()
         return self._tool_page
 
