@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.76",
+    "version": "1.3.77",
     "date": "2026/12/31",
     "notes": {
       "ko": [
-        "보정 → 점검에 툴체인지 점검을 추가했습니다. 선택한 툴을 순서대로 도킹하고 0.5초 대기 후 파킹합니다. 200°C 예열을 선택하면 온도 도달 후 대기합니다. 도킹마다 E0.2가 실행됩니다. 뜨거운 툴에 손대지 마세요."
+        "툴체인지 점검을 툴 감지 바로 아래로 옮기고 글자와 버튼을 키웠습니다. 툴을 모두 거치하고 베드와 이동 경로를 비우세요. 시작을 확인하면 XYZ 홈 이동 후 Z 안전 높이를 확보하고 점검합니다."
       ],
       "en": [
-        "Tool change test under Calibration → Diagnostics cycles selected tools in order. After docking or optional preheating to 200°C, it waits 0.5 s before parking. Each dock includes E0.2. Do not touch hot tools."
+        "Tool change test now appears below tool detection with larger text and buttons. Park all tools and clear the bed and travel path. After confirmation, XYZ homes automatically and Z rises to a safe height before testing."
       ],
       "ja": [
-        "キャリブレーション → 診断にツール交換テストを追加。選択順ではなく番号順に装着し、装着後または任意の200°C予熱後に0.5秒待って格納します。装着ごとにE0.2を実行します。高温のツールに触れないでください。"
+        "ツール検出の下にツール交換テストを移し、文字とボタンを大きくしました。全ツールを格納し、ベッドと移動経路を空けてください。開始を確認するとXYZが自動で原点復帰し、Zを安全な高さまで上げてからテストします。"
       ],
       "zh_CN": [
-        "校准 → 检测新增换头测试。按编号依次安装所选工具，安装后或可选预热至200°C后等待0.5秒再归位。每次安装执行E0.2。请勿触碰高温工具。"
+        "换头测试已移至工具检测下方，并放大文字和按钮。请将所有工具归位，清空热床和移动路径。确认开始后，XYZ 自动回零，Z 轴升至安全高度后开始测试。"
       ],
       "zh_TW": [
-        "校正 → 檢測新增換頭測試。依編號安裝所選工具，安裝後或選擇預熱至200°C後等待0.5秒再歸位。每次安裝執行E0.2。請勿觸碰高溫工具。"
+        "換頭測試已移至工具偵測下方，並放大文字與按鈕。請將所有工具歸位，清空熱床和移動路徑。確認開始後，XYZ 自動歸零，Z 軸升至安全高度後開始測試。"
       ],
       "es": [
-        "Prueba de cambio de herramienta en Calibración → Diagnóstico. Se acoplan en orden y se espera 0,5 s tras el acoplamiento o el precalentamiento opcional a 200°C antes de aparcar. Cada acoplamiento incluye E0.2. No toque las herramientas calientes."
+        "La prueba de cambio de herramienta aparece debajo de la detección, con texto y botones más grandes. Aparque todas las herramientas y despeje la cama y el recorrido. Al confirmar, los ejes XYZ vuelven al origen y Z sube a una altura segura antes de la prueba."
       ],
       "jp": [
-        "キャリブレーション → 診断にツール交換テストを追加。選択順ではなく番号順に装着し、装着後または任意の200°C予熱後に0.5秒待って格納します。装着ごとにE0.2を実行します。高温のツールに触れないでください。"
+        "ツール検出の下にツール交換テストを移し、文字とボタンを大きくしました。全ツールを格納し、ベッドと移動経路を空けてください。開始を確認するとXYZが自動で原点復帰し、Zを安全な高さまで上げてからテストします。"
       ],
       "zh": [
-        "校准 → 检测新增换头测试。按编号依次安装所选工具，安装后或可选预热至200°C后等待0.5秒再归位。每次安装执行E0.2。请勿触碰高温工具。"
+        "换头测试已移至工具检测下方，并放大文字和按钮。请将所有工具归位，清空热床和移动路径。确认开始后，XYZ 自动回零，Z 轴升至安全高度后开始测试。"
       ]
     }
   }

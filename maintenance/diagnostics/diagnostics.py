@@ -87,6 +87,7 @@ class Panel(ScreenPanel):
         self.stop_button = Gtk.Button(label=_('Stop test'))
         self.stop_button.connect('clicked', self.stop)
         self.stop_button.set_sensitive(False)
+        self._tool_size(self.stop_button, 19, 58)
         outer.pack_end(self.stop_button, False, False, 0)
         css = Gtk.CssProvider()
         css.load_from_data(b'\n            .lugo-diagnostics .diagnostic-card { background-color: #252525;\n                border: 0; border-radius: .25em; padding: 10px; }\n            .lugo-diagnostics button { background-image: none; background-color: #252525;\n                border: 1px solid #252525; border-radius: .25em; padding: 8px;\n                box-shadow: none; }\n            .lugo-diagnostics button:active { background-color: #424242; }\n            .lugo-diagnostics .diagnostic-percent { color: #e2e2e2; font-weight: bold;\n                text-shadow: 0 1px 2px #000000; }\n            .lugo-diagnostics .sensor-indicator { font-size: 1.35em; }\n            .lugo-diagnostics .sensor-off { color: #000000; }\n            .lugo-diagnostics .sensor-on { color: #2196f3; }\n            .lugo-diagnostics .sensor-unknown { color: #888888; }\n            .lugo-diagnostics button:disabled { color: #888888; }\n            .lugo-diagnostics progressbar trough { min-height: 30px;\n                background-color: #1c1c1c; border-radius: .25em; }\n            .lugo-diagnostics progressbar progress { min-height: 30px;\n                background-color: #2f5631; border-radius: .25em; }\n        \n.fan_controls button,\n.fine-card button,\n.lugo-temperature-control button,\n.lugo-diagnostics .diagnostic-card button,\n.lugo-theme .frame-item button,\n.lugo-theme .tz-current button,\n.lugo-settings .frame-item button { background-color: #1f1f1f; }\n.fan_controls button:active,\n.fan_controls button:checked,\n.fan_controls button.selected,\n.fan_controls button.lugo-selected,\n.fan_controls button.button_active,\n.fan_controls button.lugo-tapped,\n.fine-card button:active,\n.fine-card button:checked,\n.fine-card button.selected,\n.fine-card button.lugo-selected,\n.fine-card button.button_active,\n.fine-card button.lugo-tapped,\n.lugo-temperature-control button:active,\n.lugo-temperature-control button:checked,\n.lugo-temperature-control button.selected,\n.lugo-temperature-control button.lugo-selected,\n.lugo-temperature-control button.button_active,\n.lugo-temperature-control button.lugo-tapped,\n.lugo-diagnostics .diagnostic-card button:active,\n.lugo-diagnostics .diagnostic-card button:checked,\n.lugo-diagnostics .diagnostic-card button.selected,\n.lugo-diagnostics .diagnostic-card button.lugo-selected,\n.lugo-diagnostics .diagnostic-card button.button_active,\n.lugo-diagnostics .diagnostic-card button.lugo-tapped,\n.lugo-theme .frame-item button:active,\n.lugo-theme .frame-item button:checked,\n.lugo-theme .frame-item button.selected,\n.lugo-theme .frame-item button.lugo-selected,\n.lugo-theme .frame-item button.button_active,\n.lugo-theme .frame-item button.lugo-tapped,\n.lugo-theme .tz-current button:active,\n.lugo-theme .tz-current button:checked,\n.lugo-theme .tz-current button.selected,\n.lugo-theme .tz-current button.lugo-selected,\n.lugo-theme .tz-current button.button_active,\n.lugo-theme .tz-current button.lugo-tapped,\n.lugo-settings .frame-item button:active,\n.lugo-settings .frame-item button:checked,\n.lugo-settings .frame-item button.selected,\n.lugo-settings .frame-item button.lugo-selected,\n.lugo-settings .frame-item button.button_active,\n.lugo-settings .frame-item button.lugo-tapped,\n.lugo-extrusion button.lugo-inner-control:active,\n.lugo-extrusion button.lugo-inner-control:checked,\n.lugo-extrusion button.lugo-inner-control.selected,\n.lugo-extrusion button.lugo-inner-control.lugo-selected,\n.lugo-extrusion button.lugo-inner-control.button_active,\n.lugo-extrusion button.lugo-inner-control.lugo-tapped { background-color: #424242; }\n')
@@ -98,6 +99,21 @@ class Panel(ScreenPanel):
         style(outer)
         self.content.add(outer)
 
+    @staticmethod
+    def _tool_size(widget, pixels, height=0):
+        provider = Gtk.CssProvider()
+        provider.load_from_data(('* { font-size: %dpx; }' % pixels).encode())
+        target = widget.get_child() if isinstance(widget, Gtk.Button) else widget
+        target.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 20)
+        if isinstance(target, Gtk.Label):
+            from gi.repository import Pango
+            target.set_line_wrap(True)
+            target.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            target.set_justify(Gtk.Justification.CENTER)
+            target.set_max_width_chars(30)
+        if height:
+            widget.set_size_request(-1, height)
+
     def tool_panel(self, rows, scroll):
         self._tool_count = 1
         self._tool_token = None
@@ -108,22 +124,30 @@ class Panel(ScreenPanel):
         self._tool_open = Gtk.Button(label=_('Tool change test')+'   ›')
         self._tool_open.connect('clicked', lambda *_: self._tool_page.set_visible_child_name('tools'))
         rows.pack_start(self._tool_open, False, False, 0)
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        rows.reorder_child(self._tool_open, 1)
+        self._tool_size(self._tool_open, 19, 60)
+        self._mount_detected = None
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.get_style_context().add_class('diagnostic-card')
-        page.pack_start(Gtk.Label(label=_('Tool change test'), wrap=True), False, False, 0)
+        heading = Gtk.Label(label=_('Tool change test'), wrap=True)
+        self._tool_size(heading, 21, 38)
+        page.pack_start(heading, False, False, 0)
         box = Gtk.Box(spacing=6, homogeneous=True)
         self._tools = []
         for i in range(4):
             button = Gtk.ToggleButton(label='T%d' % (i+1))
             button.connect('toggled', self.tool_refresh)
+            self._tool_size(button, 22, 66)
             self._tools.append(button)
             box.pack_start(button, True, True, 0)
         page.pack_start(box, False, False, 0)
         self._cycles = Gtk.Label(wrap=True)
+        self._tool_size(self._cycles, 21)
         spinner = Gtk.Box(spacing=8)
         for delta, text in ((-1, '↓'), (1, '↑')):
             arrow = Gtk.Button(label=text)
-            arrow.set_size_request(64, 54)
+            self._tool_size(arrow, 27)
+            arrow.set_size_request(80, 66)
             arrow.connect('clicked', self.tool_adjust, delta)
             spinner.pack_start(arrow, False, False, 0)
             if delta < 0:
@@ -131,13 +155,17 @@ class Panel(ScreenPanel):
         page.pack_start(spinner, False, False, 0)
         self._heat = Gtk.CheckButton()
         self._heat.add(Gtk.Label(label=_('Preheat on tool change')+'  200°C', wrap=True))
+        self._tool_size(self._heat, 18, 60)
         page.pack_start(self._heat, False, False, 0)
         self._tool_status = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self._tool_size(self._tool_status, 19, 62)
         page.pack_start(self._tool_status, False, False, 0)
         self._tool_bar = Gtk.ProgressBar(show_text=True)
+        self._tool_size(self._tool_bar, 18)
         page.pack_start(self._tool_bar, False, False, 0)
         self._tool_start = Gtk.Button(label=_('Start test'))
         self._tool_start.connect('clicked', self.tool_confirm)
+        self._tool_size(self._tool_start, 20, 66)
         page.pack_start(self._tool_start, False, False, 0)
         scroller = self._gtk.ScrolledWindow()
         scroller.add(page)
@@ -175,9 +203,9 @@ class Panel(ScreenPanel):
         self._tool_open.set_sensitive(bool(self.state.get('tool_test_version') == 1))
         if active and self.state.get('kind') == 'toolchange':
             d = self.state['data']
-            phase = {'dock': _('Docking'), 'heating': _('Heating'), 'park': _('Parking')}
+            phase = {'homing': _('Homing XYZ'), 'dock': _('Docking'), 'heating': _('Heating'), 'park': _('Parking')}
             text = phase.get(self.state['phase'], _('Test running'))
-            if d.get('tool'):
+            if self.state['phase'] != 'homing' and d.get('tool'):
                 text = 'T%d · %s' % (d['tool'], text)
             if self.state['phase'] == 'heating' and d.get('temps'):
                 text += '\n'+' / '.join('%.1f°C' % t for t in d['temps'])
@@ -203,6 +231,9 @@ class Panel(ScreenPanel):
     def tool_confirm(self, button):
         if self._tool_confirming or self._tool_token or self.state.get('active') is not False or not self.tool_mask():
             return
+        if self._mount_detected is True:
+            self.dialog(_('Tool change test'), _('Park the mounted tool before starting the test.'))
+            return
         self._tool_confirming = True
         self.tool_refresh()
         socket = self._screen._ws
@@ -210,7 +241,7 @@ class Panel(ScreenPanel):
         mask, count, heat = self.tool_mask(), self._tool_count, int(self._heat.get_active())
         text = ' → '.join('T%d' % (i+1) for i in range(4) if mask & (1 << i))
         text += ' · ' + _('{count} cycles').format(count=count)
-        text += '\n\n'+_('Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.')
+        text += '\n\n'+_('XYZ will home automatically and Z will rise to a safe height.\n\nTurn off all heaters first.\nClear the bed and travel path.\nConfirm the mount is empty and each selected tool is in its own dock.\n\nStay nearby. Stop takes effect after the current move.')
         if heat:
             text += '\n\n'+_('Wait for 200°C before parking. Hot surfaces. Do not touch the tools.')
         def begin():
@@ -218,10 +249,13 @@ class Panel(ScreenPanel):
             if (self.timer is None or self._screen._ws is not socket or not self._tool_confirming
                     or self._tool_token or self.state.get('serial') != serial or self.state.get('active')):
                 return
+            if self._mount_detected is True:
+                self.dialog(_('Tool change test'), _('Park the mounted tool before starting the test.'))
+                return
             self._tool_token = uuid.uuid4().hex
             self.stop_button.set_sensitive(True)
             self.request('tool_start', extra=dict(token=self._tool_token, serial=serial,
-                         mask=mask, count=count, heat=heat, confirmed=1))
+                         mask=mask, count=count, heat=heat, confirmed=1, auto_home=1))
         self.dialog(_('Tool change test'), text, begin)
 
     def dialog(self, title, body, callback=None):
@@ -229,6 +263,8 @@ class Panel(ScreenPanel):
         box.pack_start(Gtk.Label(label=title, wrap=True), False, False, 0)
         label = Gtk.Label(label=body, wrap=True, xalign=.5, yalign=.5,
                           justify=Gtk.Justification.CENTER, hexpand=True, vexpand=True)
+        if title == _('Tool change test'):
+            self._tool_size(label, 17)
         scroll = self._gtk.ScrolledWindow()
         scroll.add(label)
         box.pack_start(scroll, True, True, 0)
@@ -632,6 +668,7 @@ class Panel(ScreenPanel):
         self.update_sensor(value)
 
     def update_sensor(self, value):
+        self._mount_detected = value
         self.details['sensor'].set_text(_('Detected') if value is True else _('Not detected')
                                        if value is False else _('Toolhead sensor unavailable'))
         context = self.sensor_indicator.get_style_context()

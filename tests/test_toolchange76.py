@@ -65,6 +65,15 @@ class Run:
     def action(self,line):
         assert self.f.lock.locked
         assert self.n.target_temp == self.a.target_temp == 0.
+        if line == 'G28':
+            self.f.scripts.append(line)
+            self.s['toolhead']['homed_axes']='xyz'
+            self.f.pos[2]=5.
+            return
+        if line.startswith('G90\nG1 Z'):
+            self.f.scripts.append(line)
+            self.f.pos[2]=float(line.split(' Z')[1].split()[0])
+            return
         cmd, action, tool = line.split()
         assert cmd == 'PREPARE_ACTION'
         slot = int(tool[-1])
@@ -75,7 +84,7 @@ class Run:
         self.log.append((self.f.now,slot,dock))
 
     def call(self,action='tool_start',**kw):
-        p = dict(action=action,mask=5,heat=0,count=2,token='a'*32,confirmed=1,serial=0)
+        p = dict(action=action,mask=5,heat=0,count=2,token='a'*32,confirmed=1,serial=0,auto_home=1)
         p.update(kw)
         self.h.control(N(get_int=p.get,get_str=p.get,send=lambda r:None,error=ValueError))
 
@@ -133,6 +142,54 @@ class ToolTestCase(unittest.TestCase):
                         self.assertGreaterEqual(b[0]-a[0],.49999)
                     self.assertEqual(r.n.targets,[200.,0.]*len(ids)*heat)
                     self.assertEqual(r.a.targets,[200.,0.]*len(ids)*heat*aux)
+
+    def test_auto_home(self):
+        for aux in (0,1):
+            for axes in ('', 'xy','xyz'):
+                r=Run(aux)
+                r.s['toolhead']['homed_axes']=axes
+                r.f.pos[2]=0.
+                r.call(count=1, mask=1)
+                self.assertEqual(r.h.phase,'homing')
+                r.until(lambda:not r.h.active)
+                self.assertEqual(r.h.phase,'passed')
+                self.assertEqual(r.f.scripts,['G28','G90\nG1 Z21.00000 F600'])
+                self.assertEqual(len(r.log),2)
+
+    def test_no_home(self):
+        for aux in (0,1):
+            for reason in ('mounted','unknown','record','old_ui','before','stop','heater'):
+                r=Run(aux)
+                if reason=='mounted':r.sense(True)
+                if reason=='unknown':r.sensor['filament_detected']=None
+                if reason=='record':r.tool['active_tool']=2
+                if reason=='heater':r.n.target_temp=200.
+                if reason=='mounted':
+                    with self.assertRaisesRegex(ValueError,'Park the mounted tool'):r.call()
+                elif reason in ('before','stop'):
+                    r.call()
+                    if reason=='before':r.sense(True)
+                    else:r.call('stop')
+                    r.until(lambda:not r.h.active)
+                else:
+                    with self.assertRaises(ValueError):r.call(auto_home=int(reason!='old_ui'))
+                self.assertFalse(r.f.scripts or r.log)
+
+    def test_no_followup(self):
+        for aux in (0,1):
+            for reason in ('missing_axis','attached','stop','limit','failed_lift','stale'):
+                r=Run(aux)
+                r.call(heat=1)
+                r.until(lambda:bool(r.f.scripts))
+                if reason=='missing_axis':r.s['toolhead']['homed_axes']='xy'
+                if reason=='attached':r.sense(True)
+                if reason=='stop':r.call('stop')
+                if reason=='limit':r.s['toolhead']['axis_maximum'][2]=19.
+                if reason=='failed_lift':r.f.gcode.run_script_from_command=lambda line:None
+                if reason=='stale':r.f.now+=5.
+                r.until(lambda:not r.h.active)
+                self.assertEqual(r.f.scripts,['G28'])
+                self.assertFalse(r.log or r.n.targets or r.a.targets)
 
     def test_confirmation(self):
         for k,v in [('mask',0),('mask',16),('count',0),('count',100),('heat',2),

@@ -12,6 +12,10 @@ from pathlib import Path
 RACK_ERROR = 'Check the mount, docks, sensors and printer state before retrying.'
 
 
+class MountedTool(ValueError):
+    pass
+
+
 class ToolTest:
     """One verified PREPARE_ACTION at a time. Never queue the next tool."""
     def __init__(self, host, mask, count, heat, token):
@@ -37,8 +41,8 @@ class ToolTest:
         self.samples = deque()
         self.now = host.reactor.monotonic
         self.until = self.now()+4.
-        self.state = 'dock'
-        self.pose = self.check(-1, 0)
+        self.state = 'home'
+        self.pose = self.check(-1, 0, stage='home')
         self.next_time = self.now()+.3
 
     def acquire(self):
@@ -74,7 +78,7 @@ class ToolTest:
             if self.lease:
                 self.lease.close()
 
-    def check(self, slot, target, cooling=False):
+    def check(self, slot, target, cooling=False, stage=None):
         h = self.h
         now = self.now()
         read = h.status
@@ -85,7 +89,10 @@ class ToolTest:
         attached = slot >= 0
         recovery = read('lugo_recovery')
         guard = read('flex_xy_guard')
+        if slot == -1 and sensor.get('filament_detected') is True:
+            raise MountedTool('Park the mounted tool before starting the test.')
         if (h.printer.is_shutdown() or now >= self.until
+                or getattr(self.fast,'homing_active',False) or getattr(self.fast,'mesh_active',False)
                 or read('print_stats')['state'] not in ('standby','complete','cancelled')
                 or read('pause_resume')['is_paused'] is not False
                 or read('virtual_sdcard')['is_active'] is not False
@@ -99,16 +106,18 @@ class ToolTest:
                 or prep['busy'] or prep['error'] or prep['prime_tool'] != -1
                 or tool['changing'] or tool['active_tool'] != slot
                 or sensor['filament_detected'] is not attached
-                or set(head['homed_axes']) != set('xyz') or not empty or not e <= clock
+                or (stage != 'home' and set(head['homed_axes']) != set('xyz')) or not empty or not e <= clock
                 or head['extruder'] != 'extruder'
                 or any(not abs(move['homing_origin'][i]) < .001 for i in (0,1))):
             raise ValueError(RACK_ERROR)
         xyz, pos, gpos = (tuple(row[:3]) for row in
                           (head['position'],move['position'],move['gcode_position']))
         if (not all(math.isfinite(v) for v in xyz+pos+gpos)
-                or min(xyz[2],pos[2],gpos[2]) < 20.
+                or (stage is None and min(xyz[2],pos[2],gpos[2]) < 20.)
+                or (stage and (not head['axis_minimum'][2] <= 0 < 21. <= head['axis_maximum'][2]
+                               or not math.isfinite(move['homing_origin'][2])))
                 or any(not head['axis_minimum'][i] <= xyz[i] <= head['axis_maximum'][i]
-                       for i in range(3))
+                       for i in range(3) if stage != 'home' or 'xyz'[i] in head['homed_axes'])
                 or any(abs(xyz[i]-gpos[i]) > .1 for i in (0,1))):
             raise ValueError(RACK_ERROR)
         if self.aux:
@@ -147,6 +156,38 @@ class ToolTest:
         if not self.confirmed:
             if now >= self.until:
                 raise ValueError(RACK_ERROR)
+            return
+        if self.state == 'home':
+            if self.check(-1,0,stage='home') != self.pose:
+                raise ValueError(RACK_ERROR)
+            if now < self.next_time:
+                return
+            h.phase = 'homing'
+            h.script('G28')
+            h.toolhead.wait_moves()
+            if h.stop_requested or not h.active:
+                return
+            self.pose = self.check(-1,0,stage='lift')
+            self.state = 'lift'
+            return
+        if self.state == 'lift':
+            if self.check(-1,0,stage='lift') != self.pose:
+                raise ValueError(RACK_ERROR)
+            # Lift only. The extra millimetre allows for small mesh corrections.
+            z = min(row[2] for row in self.pose[:3])
+            if z < 20.:
+                lift = 21. - z
+                if max(row[2] for row in self.pose[:3])+lift > h.status('toolhead')['axis_maximum'][2]:
+                    raise ValueError(RACK_ERROR)
+                h.script('G90\nG1 Z%.5f F600' % (self.pose[2][2]+lift))
+                h.toolhead.wait_moves()
+                if h.stop_requested or not h.active:
+                    return
+            final = self.check(-1,0)
+            if any(a[:2] != b[:2] for a,b in zip(self.pose[:3],final[:3])) or final[3] != self.pose[3]:
+                raise ValueError(RACK_ERROR)
+            self.pose = final
+            self.state = 'dock'
             return
         if self.state == 'dock':
             if self.check(-1,0) != self.pose:
@@ -343,17 +384,20 @@ class Diagnostics:
             try:
                 if (self.active or self.printing() or self.gcode.get_mutex().test()
                         or request.get_int('serial') != self.serial
-                        or request.get_int('confirmed') != 1
+                        or request.get_int('confirmed') != 1 or request.get_int('auto_home',0) != 1
                         or self.status('idle_timeout')['state'] not in ('Ready','Idle')):
                     raise ValueError(RACK_ERROR)
                 run = ToolTest(self, request.get_int('mask'), request.get_int('count'),
                                request.get_int('heat'), request.get_str('token'))
                 run.acquire()
+            except MountedTool as exc:
+                raise request.error(str(exc))
             except Exception:
                 logging.exception('Tool change test preflight')
                 raise request.error(RACK_ERROR)
             self.rack = run
             self.start('toolchange')
+            self.phase = 'homing'
             self.data = run.data
             request.send(self.get_status(self.reactor.monotonic()))
             return
@@ -459,6 +503,9 @@ class Diagnostics:
                         getattr(self, 'test_' + self.kind)(eventtime)
                 finally:
                     self._owns_mutex = False
+        except MountedTool as exc:
+            if self.active:
+                self.finish('failed', str(exc))
         except Exception as exc:
             logging.exception('LUGO diagnostic failed')
             if self.active:
