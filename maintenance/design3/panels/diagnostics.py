@@ -91,7 +91,7 @@ class Panel(ScreenPanel):
             rows.pack_start(card, False, False, 0)
         scroll = self._gtk.ScrolledWindow()
         scroll.add(rows)
-        outer.pack_start(scroll, True, True, 0)
+        outer.pack_start(self.tool_panel(rows, scroll), True, True, 0)
         self.stop_button = Gtk.Button(label=_('Stop test'))
         self.stop_button.connect('clicked', self.stop)
         self.stop_button.set_sensitive(False)
@@ -105,6 +105,132 @@ class Panel(ScreenPanel):
                     style(child)
         style(outer)
         self.content.add(outer)
+
+    def tool_panel(self, rows, scroll):
+        self._tool_count = 1
+        self._tool_token = None
+        self._tool_confirming = False
+        self._rpc = 0
+        self._tool_page = Gtk.Stack()
+        self._tool_page.add_named(scroll, 'list')
+        self._tool_open = Gtk.Button(label=_('Tool change test')+'   ›')
+        self._tool_open.connect('clicked', lambda *_: self._tool_page.set_visible_child_name('tools'))
+        rows.pack_start(self._tool_open, False, False, 0)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        page.get_style_context().add_class('diagnostic-card')
+        page.pack_start(Gtk.Label(label=_('Tool change test'), wrap=True), False, False, 0)
+        box = Gtk.Box(spacing=6, homogeneous=True)
+        self._tools = []
+        for i in range(4):
+            button = Gtk.ToggleButton(label='T%d' % (i+1))
+            button.connect('toggled', self.tool_refresh)
+            self._tools.append(button)
+            box.pack_start(button, True, True, 0)
+        page.pack_start(box, False, False, 0)
+        self._cycles = Gtk.Label(wrap=True)
+        spinner = Gtk.Box(spacing=8)
+        for delta, text in ((-1, '↓'), (1, '↑')):
+            arrow = Gtk.Button(label=text)
+            arrow.set_size_request(64, 54)
+            arrow.connect('clicked', self.tool_adjust, delta)
+            spinner.pack_start(arrow, False, False, 0)
+            if delta < 0:
+                spinner.pack_start(self._cycles, True, True, 0)
+        page.pack_start(spinner, False, False, 0)
+        self._heat = Gtk.CheckButton()
+        self._heat.add(Gtk.Label(label=_('Preheat on tool change')+'  200°C', wrap=True))
+        page.pack_start(self._heat, False, False, 0)
+        self._tool_status = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        page.pack_start(self._tool_status, False, False, 0)
+        self._tool_bar = Gtk.ProgressBar(show_text=True)
+        page.pack_start(self._tool_bar, False, False, 0)
+        self._tool_start = Gtk.Button(label=_('Start test'))
+        self._tool_start.connect('clicked', self.tool_confirm)
+        page.pack_start(self._tool_start, False, False, 0)
+        scroller = self._gtk.ScrolledWindow()
+        scroller.add(page)
+        self._tool_page.add_named(scroller, 'tools')
+        self._tool_page.set_visible_child_name('list')
+        self._tool_settings = [box, spinner, self._heat]
+        self.tool_refresh()
+        return self._tool_page
+
+    def back(self):
+        if self._tool_page.get_visible_child_name() == 'tools':
+            if not self._tool_token:
+                self._tool_page.set_visible_child_name('list')
+            return True
+        return False
+
+    def tool_adjust(self, button, delta):
+        self._tool_count = min(99, max(1, self._tool_count + delta))
+        self.tool_refresh(button)
+
+    def tool_mask(self):
+        return sum(1 << i for i, b in enumerate(self._tools) if b.get_active())
+
+    def tool_refresh(self, *args):
+        if not hasattr(self, '_tool_settings'):
+            return
+        mask = self.tool_mask()
+        self._cycles.set_text(_('{count} cycles').format(count=self._tool_count))
+        active = self.state.get('active')
+        enabled = (active is False and self.state.get('tool_test_version') == 1
+                   and not self._tool_token and not self._tool_confirming)
+        for widget in self._tool_settings:
+            widget.set_sensitive(bool(enabled))
+        self._tool_start.set_sensitive(bool(enabled and mask))
+        self._tool_open.set_sensitive(bool(self.state.get('tool_test_version') == 1))
+        if active and self.state.get('kind') == 'toolchange':
+            d = self.state['data']
+            phase = {'dock': _('Docking'), 'heating': _('Heating'), 'park': _('Parking')}
+            text = phase.get(self.state['phase'], _('Test running'))
+            if d.get('tool'):
+                text = 'T%d · %s' % (d['tool'], text)
+            if self.state['phase'] == 'heating' and d.get('temps'):
+                text += '\n'+' / '.join('%.1f°C' % t for t in d['temps'])
+            self._tool_status.set_text(text)
+            self._tool_bar.set_fraction(d['done']/d['total'])
+            self._tool_bar.set_text('%d / %d' % (d['done'],d['total']))
+            self._tool_page.set_visible_child_name('tools')
+        elif args or not self._tool_token:
+            self._tool_status.set_text(' → '.join('T%d' % (i+1) for i in range(4) if mask & (1 << i)))
+            self._tool_bar.set_fraction(0)
+            self._tool_bar.set_text('0 / %d' % (bin(mask).count('1')*self._tool_count))
+            result = self.state.get('result') or {}
+            if (result.get('kind') == 'toolchange' and not args and
+                    result['data']['mask'] == mask and result['data']['count'] == self._tool_count):
+                self.tool_result(result)
+
+    def tool_result(self, result):
+        data = result['data']
+        self._tool_bar.set_fraction(data['done']/data['total'])
+        self._tool_bar.set_text('%d / %d' % (data['done'],data['total']))
+        self._tool_status.set_text(_(result['message']))
+
+    def tool_confirm(self, button):
+        if self._tool_confirming or self._tool_token or self.state.get('active') is not False or not self.tool_mask():
+            return
+        self._tool_confirming = True
+        self.tool_refresh()
+        socket = self._screen._ws
+        serial = self.state['serial']
+        mask, count, heat = self.tool_mask(), self._tool_count, int(self._heat.get_active())
+        text = ' → '.join('T%d' % (i+1) for i in range(4) if mask & (1 << i))
+        text += ' · ' + _('{count} cycles').format(count=count)
+        text += '\n\n'+_('Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.')
+        if heat:
+            text += '\n\n'+_('Wait for 200°C before parking. Hot surfaces. Do not touch the tools.')
+        def begin():
+            import uuid
+            if (self.timer is None or self._screen._ws is not socket or not self._tool_confirming
+                    or self._tool_token or self.state.get('serial') != serial or self.state.get('active')):
+                return
+            self._tool_token = uuid.uuid4().hex
+            self.stop_button.set_sensitive(True)
+            self.request('tool_start', extra=dict(token=self._tool_token, serial=serial,
+                         mask=mask, count=count, heat=heat, confirmed=1))
+        self.dialog(_('Tool change test'), text, begin)
 
     def dialog(self, title, body, callback=None):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -121,6 +247,9 @@ class Panel(ScreenPanel):
             self._gtk.remove_dialog(dialog)
             if callback and response == Gtk.ResponseType.OK:
                 callback()
+            if self._tool_confirming and title == _('Tool change test'):
+                self._tool_confirming = False
+                self.tool_refresh()
         popup = self._gtk.Dialog(title, buttons, box, answer)
         if callback:
             self.neutral_confirm(popup, Gtk.ResponseType.OK)
@@ -144,21 +273,43 @@ class Panel(ScreenPanel):
     def confirm(self, button, kind):
         self.dialog(self.names[kind], self.instructions[kind], lambda: self.request('start', kind))
 
-    def request(self, action='status', kind=None):
+    def request(self, action='status', kind=None, extra=None):
         if self.pending and action == 'status':
             return True
         params = {'action': action}
+        if extra:
+            params.update(extra)
+        if action == 'status' and self._tool_token:
+            params.update(action='tool_poll', token=self._tool_token)
         if kind:
             params['kind'] = kind
         if action == 'start':
             for button in self.buttons.values():
                 button.set_sensitive(False)
         self.pending = True
-        sent = self._screen._ws.send_method('printer.lugo_diagnostics.control', params,
-                                           self.response, action)
-        if sent is False:
-            self.pending = False
-            self.summary.set_text(_('Check printer connection.'))
+        self._rpc += 1
+        seq = self._rpc
+        ws = self._screen._ws
+        def received(reply=None, *args):
+            if seq != self._rpc or not self.pending:
+                return False
+            if not reply or ws is not self._screen._ws:
+                self.pending = False
+                self._tool_token = None
+                self.state = {}
+                self.summary.set_text(_('Check printer connection.'))
+                self._tool_start.set_sensitive(False)
+                return False
+            if action == 'tool_start' and 'error' in reply:
+                self._tool_token = None
+            self.response(reply, action=action)
+            return False
+        GLib.timeout_add(2500, received)
+        try:
+            if not ws or ws.send_method('printer.lugo_diagnostics.control', params, received) is False:
+                received()
+        except Exception:
+            received()
         return True
 
     def response(self, response, method=None, params=None, action='status'):
@@ -172,6 +323,9 @@ class Panel(ScreenPanel):
             return
         self.state = response.get('result', {})
         active = self.state.get('active', False)
+        if not active or self.state.get('kind') != 'toolchange':
+            self._tool_token = None
+        self.tool_refresh()
         self.summary.set_text((_('Test running') + f" · {self.state.get('elapsed', 0):.0f}s")
                               if active else _('Select a test. Each test requires confirmation.'))
         for kind, button in self.buttons.items():
@@ -245,7 +399,10 @@ class Panel(ScreenPanel):
             self.last_serial = serial or 0
         elif serial and serial != self.last_serial:
             self.last_serial = serial
-            self.show_result(None, result['kind'])
+            if result['kind'] == 'toolchange':
+                self.tool_result(result)
+            else:
+                self.show_result(None, result['kind'])
 
     @staticmethod
     def test_progress(kind, data, elapsed, phase):
@@ -494,6 +651,12 @@ class Panel(ScreenPanel):
         context.add_class('sensor-on' if value is True else 'sensor-off' if value is False else 'sensor-unknown')
 
     def deactivate(self):
+        self._tool_confirming = False
+        if self._tool_token and not self.state.get('active'):
+            self.request('stop')
+        self._tool_token = None
+        self._rpc += 1
+        self.pending = False
         if self.state.get('active'):
             self.request('stop')
         if self.timer is not None:

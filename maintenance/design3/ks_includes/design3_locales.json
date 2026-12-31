@@ -120,7 +120,17 @@
     "다음 구간 예약 지연": "Next segment scheduling delayed",
     "후속 이동 취소": "Further moves cancelled",
     "툴 센서 변경": "Tool sensor changed",
-    "이상 기록 잠금": "Fault lock"
+    "이상 기록 잠금": "Fault lock",
+    "Tool change test": "Tool change test",
+    "{count} cycles": "{count} cycles",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Check the mount, docks, sensors and printer state before retrying.",
+    "Docking": "Docking",
+    "Parking": "Parking",
+    "Test complete": "Test complete",
+    "Preheat on tool change": "Preheat on tool change",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.",
+    "Heating": "Heating"
   },
   "ko": {
     "Adjust": "조정",
@@ -360,7 +370,17 @@
     "다음 구간 예약 지연": "다음 구간 예약 지연",
     "후속 이동 취소": "후속 이동 취소",
     "툴 센서 변경": "툴 센서 변경",
-    "이상 기록 잠금": "이상 기록 잠금"
+    "이상 기록 잠금": "이상 기록 잠금",
+    "Tool change test": "툴체인지 점검",
+    "{count} cycles": "{count}회 점검",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ축을 원점으로 이동한 뒤 Z축을 최소 20 mm까지 올리고 모든 히터를 끄세요. 베드와 이동 경로를 비우세요. 마운트가 비어 있고 선택한 각 툴이 제 거치대에 있는지 확인하세요. 점검 중에는 자리를 비우지 마세요. 중지를 누르면 현재 이동이 끝난 뒤 멈춥니다.",
+    "Check the mount, docks, sensors and printer state before retrying.": "다시 시도하기 전에 마운트, 거치대, 센서와 프린터 상태를 확인하세요.",
+    "Docking": "툴 장착 중",
+    "Parking": "툴 거치 중",
+    "Test complete": "점검 완료",
+    "Preheat on tool change": "툴체인지 시 예열",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "200°C에 도달할 때까지 기다린 후 거치하세요. 표면이 뜨겁습니다. 툴을 만지지 마세요.",
+    "Heating": "가열 중"
   },
   "jp": {
     "Adjust": "調整",
@@ -591,7 +611,17 @@
     "다음 구간 예약 지연": "次区間の予約遅延",
     "후속 이동 취소": "以降の移動を中止",
     "툴 센서 변경": "ツールセンサー変化",
-    "이상 기록 잠금": "異常ロック"
+    "이상 기록 잠금": "異常ロック",
+    "Tool change test": "ツール交換テスト",
+    "{count} cycles": "{count}回テスト",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ軸を原点に戻し、Z軸を20 mm以上まで上げ、すべてのヒーターを切ってください。ベッドと移動経路から物を取り除いてください。マウントが空で、選択した各ツールが所定のドックにあることを確認してください。そばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
+    "Check the mount, docks, sensors and printer state before retrying.": "再試行する前に、マウント、各ドック、センサー、プリンターの状態を確認してください。",
+    "Docking": "ツール装着中",
+    "Parking": "ツール返却中",
+    "Test complete": "テスト完了",
+    "Preheat on tool change": "ツール交換時に予熱",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "200°Cに達してからドックに戻してください。表面が高温です。ツールに触れないでください。",
+    "Heating": "加熱中"
   },
   "zh_CN": {
     "Adjust": "调整",
@@ -822,7 +852,17 @@
     "다음 구간 예약 지연": "下一区段调度延迟",
     "후속 이동 취소": "后续移动已取消",
     "툴 센서 변경": "工具传感器状态变化",
-    "이상 기록 잠금": "故障锁定"
+    "이상 기록 잠금": "故障锁定",
+    "Tool change test": "换工具测试",
+    "{count} cycles": "测试 {count} 次",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "将 XYZ 轴归零，把 Z 轴升至至少 20 mm，并关闭所有加热器。清空热床和移动路径。确认安装座为空，且所选工具均在各自的停靠座中。请留在设备旁。按下停止后，设备将在当前移动结束后停止。",
+    "Check the mount, docks, sensors and printer state before retrying.": "重试前请检查安装座、停靠座、传感器和打印机状态。",
+    "Docking": "正在装载工具",
+    "Parking": "正在归还工具",
+    "Test complete": "测试完成",
+    "Preheat on tool change": "换工具时预热",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "请等温度达到 200°C 后再将工具归位。表面高温，请勿触摸工具。",
+    "Heating": "正在加热"
   },
   "zh_TW": {
     "Adjust": "調整",
@@ -901,7 +941,17 @@
     "Toolhead temperature drop": "工具頭溫度驟降",
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "檢查接點與噴嘴。請確認所有工具均已放回各自的停靠座、安裝座已清空且移動路徑無障礙物。確認後機器將開始移動並重新加熱。",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "無法從停靠狀態復原。請檢查工具並取消暫停的列印。",
-    "Checking the tool sensor. Wait and press Resume again.": "正在檢查工具感測器。請稍候再按繼續。"
+    "Checking the tool sensor. Wait and press Resume again.": "正在檢查工具感測器。請稍候再按繼續。",
+    "Tool change test": "換工具測試",
+    "{count} cycles": "測試 {count} 次",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "將 XYZ 軸歸零，將 Z 軸升至至少 20 mm，並關閉所有加熱器。清空熱床和移動路徑。確認安裝座為空，且所選工具均在各自的停靠座中。請留在設備旁。按下停止後，設備會在目前的移動結束後停止。",
+    "Check the mount, docks, sensors and printer state before retrying.": "重試前請檢查安裝座、停靠座、感測器和印表機狀態。",
+    "Docking": "正在裝載工具",
+    "Parking": "正在歸還工具",
+    "Test complete": "測試完成",
+    "Preheat on tool change": "換工具時預熱",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "請等溫度達到 200°C 後再將工具歸位。表面高溫，請勿觸摸工具。",
+    "Heating": "加熱中"
   },
   "de": {
     "Adjust": "Anpassen",
@@ -970,7 +1020,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Prüfe Kontakte und Düse. Stelle sicher, dass jedes Werkzeug in seiner Station sitzt, die Aufnahme leer und der Fahrweg frei ist. Nach Bestätigung starten Bewegung und erneutes Aufheizen.",
     "Park all tools before pressing Resume": "Parke alle Werkzeuge vor dem Fortsetzen",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Wiederaufnahme aus der Station nicht möglich. Prüfe das Werkzeug und brich den pausierten Druck ab.",
-    "Checking the tool sensor. Wait and press Resume again.": "Werkzeugsensor wird geprüft. Warte und drücke erneut auf Fortsetzen."
+    "Checking the tool sensor. Wait and press Resume again.": "Werkzeugsensor wird geprüft. Warte und drücke erneut auf Fortsetzen.",
+    "Tool change test": "Werkzeugwechseltest",
+    "{count} cycles": "{count} Zyklen",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Fahre XYZ auf Referenz, hebe Z auf mindestens 20 mm an und schalte alle Heizungen aus. Räume Bett und Fahrweg frei. Prüfe, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt. Bleib in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prüfe vor dem nächsten Versuch Aufnahme, Stationen, Sensoren und Druckerstatus.",
+    "Docking": "Werkzeug wird aufgenommen",
+    "Parking": "Werkzeug wird abgelegt",
+    "Test complete": "Test abgeschlossen",
+    "Preheat on tool change": "Beim Werkzeugwechsel vorheizen",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Warte vor dem Ablegen auf 200°C. Heiße Oberflächen. Berühre die Werkzeuge nicht.",
+    "Heating": "Aufheizen"
   },
   "fr": {
     "Adjust": "Régler",
@@ -1039,7 +1099,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Vérifiez les contacts et la buse. Assurez-vous que chaque outil est dans sa station, que le support est vide et que le trajet est dégagé. La confirmation lance le mouvement et la remise en chauffe.",
     "Park all tools before pressing Resume": "Rangez tous les outils avant d’appuyer sur Reprendre",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Reprise depuis la station impossible. Vérifiez l’outil et annulez l’impression en pause.",
-    "Checking the tool sensor. Wait and press Resume again.": "Vérification du capteur d’outil. Patientez puis appuyez à nouveau sur Reprendre."
+    "Checking the tool sensor. Wait and press Resume again.": "Vérification du capteur d’outil. Patientez puis appuyez à nouveau sur Reprendre.",
+    "Tool change test": "Test de changement d’outil",
+    "{count} cycles": "Cycles : {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Faites la prise d’origine XYZ, montez Z à au moins 20 mm et coupez tous les chauffages. Dégagez le plateau et le trajet. Vérifiez que le support est vide et que chaque outil choisi est dans sa station. Restez à proximité. L’arrêt prend effet après le mouvement en cours.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Avant de réessayer, vérifiez le support, les stations, les capteurs et l’état de l’imprimante.",
+    "Docking": "Prise de l’outil",
+    "Parking": "Retour à la station",
+    "Test complete": "Test terminé",
+    "Preheat on tool change": "Préchauffer au changement d’outil",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Attendez 200°C avant de ranger l’outil. Surfaces chaudes. Ne touchez pas les outils.",
+    "Heating": "Chauffe en cours"
   },
   "es": {
     "Adjust": "Ajustar",
@@ -1270,7 +1340,17 @@
     "다음 구간 예약 지연": "Retraso al programar el siguiente tramo",
     "후속 이동 취소": "Movimientos posteriores cancelados",
     "툴 센서 변경": "Cambio del sensor de herramienta",
-    "이상 기록 잠금": "Bloqueo por fallo"
+    "이상 기록 잠금": "Bloqueo por fallo",
+    "Tool change test": "Prueba de cambio de herramienta",
+    "{count} cycles": "{count} ciclos",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Lleve XYZ al origen, suba Z hasta al menos 20 mm y apague todos los calentadores. Despeje la cama y el recorrido. Confirme que el soporte esté vacío y cada herramienta elegida esté en su estación. Permanezca cerca. La parada se hará efectiva al terminar el movimiento actual.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Antes de reintentar, compruebe el soporte, las estaciones, los sensores y el estado de la impresora.",
+    "Docking": "Acoplando herramienta",
+    "Parking": "Devolviendo herramienta",
+    "Test complete": "Prueba finalizada",
+    "Preheat on tool change": "Precalentar al cambiar de herramienta",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Espere a que se alcancen 200°C antes de devolver la herramienta a su estación. Superficies calientes. No toque las herramientas.",
+    "Heating": "Calentando"
   },
   "it": {
     "Adjust": "Regola",
@@ -1339,7 +1419,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Controlla i contatti e l’ugello. Verifica che ogni utensile sia nella propria stazione, il supporto sia vuoto e il percorso libero. La conferma avvia il movimento e il riscaldamento.",
     "Park all tools before pressing Resume": "Riponi tutti gli utensili prima di premere Riprendi",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Ripresa dalla stazione non disponibile. Controlla l’utensile e annulla la stampa in pausa.",
-    "Checking the tool sensor. Wait and press Resume again.": "Verifica del sensore utensile in corso. Attendi e premi di nuovo Riprendi."
+    "Checking the tool sensor. Wait and press Resume again.": "Verifica del sensore utensile in corso. Attendi e premi di nuovo Riprendi.",
+    "Tool change test": "Test cambio utensile",
+    "{count} cycles": "{count} cicli",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Porta XYZ all’origine, alza Z ad almeno 20 mm e spegni tutti i riscaldatori. Libera il piano e il percorso. Verifica che il supporto sia vuoto e ogni utensile scelto sia nella propria stazione. Resta vicino alla stampante. L’arresto avviene al termine del movimento in corso.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prima di riprovare, controlla il supporto, le stazioni, i sensori e lo stato della stampante.",
+    "Docking": "Aggancio utensile",
+    "Parking": "Ritorno in stazione",
+    "Test complete": "Test completato",
+    "Preheat on tool change": "Preriscalda al cambio utensile",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Attendi che la temperatura raggiunga 200°C prima di riporre l’utensile. Superfici calde. Non toccare gli utensili.",
+    "Heating": "Riscaldamento"
   },
   "pt": {
     "Adjust": "Ajustar",
@@ -1408,7 +1498,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Verifique os contactos e o bico. Confirme que cada ferramenta está na respetiva estação, o suporte está vazio e o percurso está livre. A confirmação inicia o movimento e o reaquecimento.",
     "Park all tools before pressing Resume": "Guarde todas as ferramentas antes de premir Retomar",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Não é possível retomar a partir da estação. Verifique a ferramenta e cancele a impressão em pausa.",
-    "Checking the tool sensor. Wait and press Resume again.": "A verificar o sensor da ferramenta. Aguarde e prima Retomar novamente."
+    "Checking the tool sensor. Wait and press Resume again.": "A verificar o sensor da ferramenta. Aguarde e prima Retomar novamente.",
+    "Tool change test": "Teste de troca de ferramenta",
+    "{count} cycles": "{count} ciclos",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Leve XYZ à origem, eleve Z até pelo menos 20 mm e desligue todos os aquecedores. Desimpeça a mesa e o percurso. Confirme que o suporte está vazio e cada ferramenta selecionada está na respetiva estação. Fique por perto. A paragem só ocorre após o movimento em curso.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Antes de tentar novamente, verifique o suporte, as estações, os sensores e o estado da impressora.",
+    "Docking": "A acoplar a ferramenta",
+    "Parking": "A devolver a ferramenta",
+    "Test complete": "Teste concluído",
+    "Preheat on tool change": "Pré-aquecer ao trocar de ferramenta",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Aguarde até atingir 200°C antes de guardar a ferramenta. Superfícies quentes. Não toque nas ferramentas.",
+    "Heating": "A aquecer"
   },
   "pt_BR": {
     "Adjust": "Ajustar",
@@ -1477,7 +1577,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Verifique os contatos e o bico. Confirme que cada ferramenta está na sua estação, o suporte está vazio e o caminho está livre. A confirmação inicia o movimento e o reaquecimento.",
     "Park all tools before pressing Resume": "Guarde todas as ferramentas antes de tocar em Retomar",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Não é possível retomar a partir da estação. Verifique a ferramenta e cancele a impressão pausada.",
-    "Checking the tool sensor. Wait and press Resume again.": "Verificando o sensor da ferramenta. Aguarde e toque em Retomar novamente."
+    "Checking the tool sensor. Wait and press Resume again.": "Verificando o sensor da ferramenta. Aguarde e toque em Retomar novamente.",
+    "Tool change test": "Teste de troca de ferramenta",
+    "{count} cycles": "{count} ciclos",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Leve XYZ à origem, eleve Z até pelo menos 20 mm e desligue todos os aquecedores. Libere a mesa e o caminho. Confirme que o suporte está vazio e cada ferramenta selecionada está na própria estação. Fique por perto. A parada só ocorre após o movimento atual.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Antes de tentar novamente, verifique o suporte, as estações, os sensores e o estado da impressora.",
+    "Docking": "Acoplando ferramenta",
+    "Parking": "Devolvendo ferramenta",
+    "Test complete": "Teste concluído",
+    "Preheat on tool change": "Pré-aquecer ao trocar de ferramenta",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Aguarde até atingir 200°C antes de guardar a ferramenta. Superfícies quentes. Não toque nas ferramentas.",
+    "Heating": "Aquecendo"
   },
   "nl": {
     "Adjust": "Aanpassen",
@@ -1546,7 +1656,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Controleer de contacten en de nozzle. Zorg dat elk gereedschap in het eigen station zit, de houder leeg is en de bewegingsbaan vrij is. Na bevestiging begint de beweging en wordt er opnieuw verwarmd.",
     "Park all tools before pressing Resume": "Parkeer alle gereedschappen voordat je op Hervatten drukt",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Hervatten vanuit het station is niet mogelijk. Controleer het gereedschap en annuleer de gepauzeerde afdruk.",
-    "Checking the tool sensor. Wait and press Resume again.": "De gereedschapssensor wordt gecontroleerd. Wacht en druk opnieuw op Hervatten."
+    "Checking the tool sensor. Wait and press Resume again.": "De gereedschapssensor wordt gecontroleerd. Wacht en druk opnieuw op Hervatten.",
+    "Tool change test": "Gereedschapswisseltest",
+    "{count} cycles": "{count} cycli",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Voer de referentiebeweging voor XYZ uit, verhoog Z tot minstens 20 mm en zet alle verwarmingen uit. Maak het bed en de baan vrij. Controleer of de houder leeg is en elk gekozen gereedschap in het eigen station zit. Blijf in de buurt. Stoppen gebeurt pas na de huidige beweging.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Controleer de houder, stations, sensoren en printerstatus voordat je het opnieuw probeert.",
+    "Docking": "Gereedschap oppakken",
+    "Parking": "Gereedschap terugzetten",
+    "Test complete": "Test voltooid",
+    "Preheat on tool change": "Voorverwarmen bij gereedschapswissel",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Wacht tot 200°C is bereikt voordat je het gereedschap terugzet. Hete oppervlakken. Raak de gereedschappen niet aan.",
+    "Heating": "Opwarmen"
   },
   "da": {
     "Adjust": "Juster",
@@ -1615,7 +1735,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kontrollér kontakter og dyse. Sørg for, at hvert værktøj er i sin egen station, holderen er tom, og bevægelsesbanen er fri. Bekræftelse starter bevægelse og genopvarmning.",
     "Park all tools before pressing Resume": "Parkér alle værktøjer, før du trykker på Genoptag",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Kan ikke genoptage fra stationen. Kontrollér værktøjet, og annuller udskrivningen på pause.",
-    "Checking the tool sensor. Wait and press Resume again.": "Værktøjssensoren kontrolleres. Vent, og tryk på Genoptag igen."
+    "Checking the tool sensor. Wait and press Resume again.": "Værktøjssensoren kontrolleres. Vent, og tryk på Genoptag igen.",
+    "Tool change test": "Test af værktøjsskift",
+    "{count} cycles": "{count} cyklusser",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Kør XYZ til nulpunktet, hæv Z til mindst 20 mm, og sluk alle varmelegemer. Ryd pladen og bevægelsesbanen. Kontrollér, at holderen er tom, og at hvert valgt værktøj er i sin egen station. Bliv i nærheden. Stop træder først i kraft efter den aktuelle bevægelse.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Kontrollér holderen, stationerne, sensorerne og printerens status, før du prøver igen.",
+    "Docking": "Henter værktøj",
+    "Parking": "Parkerer værktøj",
+    "Test complete": "Test afsluttet",
+    "Preheat on tool change": "Forvarm ved værktøjsskift",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Vent til temperaturen når 200°C, før du parkerer værktøjet. Varme overflader. Rør ikke ved værktøjerne.",
+    "Heating": "Opvarmer"
   },
   "sv": {
     "Adjust": "Justera",
@@ -1684,7 +1814,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kontrollera kontakterna och munstycket. Se till att varje verktyg sitter i sin egen station, att hållaren är tom och att rörelsebanan är fri. Bekräftelse startar rörelse och återuppvärmning.",
     "Park all tools before pressing Resume": "Parkera alla verktyg innan du trycker på Återuppta",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Det går inte att återuppta från stationen. Kontrollera verktyget och avbryt den pausade utskriften.",
-    "Checking the tool sensor. Wait and press Resume again.": "Verktygssensorn kontrolleras. Vänta och tryck på Återuppta igen."
+    "Checking the tool sensor. Wait and press Resume again.": "Verktygssensorn kontrolleras. Vänta och tryck på Återuppta igen.",
+    "Tool change test": "Test av verktygsbyte",
+    "{count} cycles": "{count} cykler",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Kör XYZ till referensläget, höj Z till minst 20 mm och stäng av alla värmare. Frigör bädden och rörelsebanan. Kontrollera att hållaren är tom och att varje valt verktyg sitter i sin egen station. Stanna i närheten. Stopp får effekt först efter den pågående rörelsen.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Kontrollera hållaren, stationerna, sensorerna och skrivarens status innan du försöker igen.",
+    "Docking": "Hämtar verktyg",
+    "Parking": "Parkerar verktyg",
+    "Test complete": "Test klart",
+    "Preheat on tool change": "Förvärm vid verktygsbyte",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Vänta tills temperaturen når 200°C innan du parkerar verktyget. Heta ytor. Rör inte verktygen.",
+    "Heating": "Värmer"
   },
   "ru": {
     "Adjust": "Настроить",
@@ -1753,7 +1893,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Проверьте контакты и сопло. Убедитесь, что каждый инструмент на своей станции, крепление пусто и путь свободен. После подтверждения начнутся движение и повторный нагрев.",
     "Park all tools before pressing Resume": "Верните все инструменты на станции перед нажатием «Продолжить»",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Возобновление со станции недоступно. Проверьте инструмент и отмените приостановленную печать.",
-    "Checking the tool sensor. Wait and press Resume again.": "Проверка датчика инструмента. Подождите и снова нажмите «Продолжить»."
+    "Checking the tool sensor. Wait and press Resume again.": "Проверка датчика инструмента. Подождите и снова нажмите «Продолжить».",
+    "Tool change test": "Проверка смены инструмента",
+    "{count} cycles": "Циклов: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Выполните поиск нуля XYZ, поднимите Z минимум до 20 мм и отключите все нагреватели. Освободите стол и путь движения. Убедитесь, что крепление пусто и каждый выбранный инструмент на своей станции. Оставайтесь рядом. Остановка произойдёт после текущего перемещения.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Перед повтором проверьте крепление, станции, датчики и состояние принтера.",
+    "Docking": "Установка инструмента",
+    "Parking": "Возврат на станцию",
+    "Test complete": "Проверка завершена",
+    "Preheat on tool change": "Преднагрев при смене инструмента",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Перед возвратом инструмента на станцию дождитесь 200°C. Поверхности горячие. Не прикасайтесь к инструментам.",
+    "Heating": "Нагрев"
   },
   "uk": {
     "Adjust": "Налаштувати",
@@ -1822,7 +1972,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Перевірте контакти й сопло. Переконайтеся, що кожен інструмент на своїй станції, кріплення порожнє, а шлях вільний. Після підтвердження почнуться рух і повторне нагрівання.",
     "Park all tools before pressing Resume": "Поверніть усі інструменти на станції, перш ніж натиснути «Продовжити»",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Відновлення зі станції недоступне. Перевірте інструмент і скасуйте призупинений друк.",
-    "Checking the tool sensor. Wait and press Resume again.": "Перевірка датчика інструмента. Зачекайте й знову натисніть «Продовжити»."
+    "Checking the tool sensor. Wait and press Resume again.": "Перевірка датчика інструмента. Зачекайте й знову натисніть «Продовжити».",
+    "Tool change test": "Перевірка зміни інструмента",
+    "{count} cycles": "Циклів: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Виконайте пошук нуля XYZ, підніміть Z щонайменше до 20 мм і вимкніть усі нагрівачі. Звільніть стіл і шлях руху. Переконайтеся, що кріплення порожнє, а кожен вибраний інструмент на своїй станції. Залишайтеся поруч. Зупинка відбудеться після поточного руху.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Перед повторною спробою перевірте кріплення, станції, датчики та стан принтера.",
+    "Docking": "Установлення інструмента",
+    "Parking": "Повернення на станцію",
+    "Test complete": "Перевірку завершено",
+    "Preheat on tool change": "Підігрів під час зміни інструмента",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Перед поверненням інструмента на станцію дочекайтеся 200°C. Поверхні гарячі. Не торкайтеся інструментів.",
+    "Heating": "Нагрівання"
   },
   "pl": {
     "Adjust": "Regulacja",
@@ -1891,7 +2051,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Sprawdź styki i dyszę. Upewnij się, że każde narzędzie jest w swojej stacji, uchwyt jest pusty, a tor ruchu wolny. Potwierdzenie uruchomi ruch i ponowne nagrzewanie.",
     "Park all tools before pressing Resume": "Odłóż wszystkie narzędzia przed naciśnięciem „Wznów”",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Nie można wznowić ze stacji. Sprawdź narzędzie i anuluj wstrzymany wydruk.",
-    "Checking the tool sensor. Wait and press Resume again.": "Trwa sprawdzanie czujnika narzędzia. Poczekaj i ponownie naciśnij „Wznów”."
+    "Checking the tool sensor. Wait and press Resume again.": "Trwa sprawdzanie czujnika narzędzia. Poczekaj i ponownie naciśnij „Wznów”.",
+    "Tool change test": "Test zmiany narzędzia",
+    "{count} cycles": "Liczba cykli: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Bazuj osie XYZ, podnieś Z do co najmniej 20 mm i wyłącz wszystkie grzałki. Opróżnij stół i usuń przeszkody z toru ruchu. Sprawdź, czy uchwyt jest pusty, a każde wybrane narzędzie jest w swojej stacji. Pozostań w pobliżu. Zatrzymanie nastąpi po bieżącym ruchu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Przed kolejną próbą sprawdź uchwyt, stacje, czujniki i stan drukarki.",
+    "Docking": "Pobieranie narzędzia",
+    "Parking": "Odkładanie narzędzia",
+    "Test complete": "Test zakończony",
+    "Preheat on tool change": "Podgrzewanie przy zmianie narzędzia",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Przed odłożeniem narzędzia poczekaj na osiągnięcie 200°C. Gorące powierzchnie. Nie dotykaj narzędzi.",
+    "Heating": "Nagrzewanie"
   },
   "cs": {
     "Adjust": "Upravit",
@@ -1960,7 +2130,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Zkontrolujte kontakty a trysku. Ověřte, že je každý nástroj ve své stanici, držák je prázdný a dráha volná. Potvrzením se spustí pohyb a opětovný ohřev.",
     "Park all tools before pressing Resume": "Před stisknutím tlačítka Pokračovat odložte všechny nástroje",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Ze stanice nelze pokračovat. Zkontrolujte nástroj a zrušte pozastavený tisk.",
-    "Checking the tool sensor. Wait and press Resume again.": "Probíhá kontrola snímače nástroje. Počkejte a znovu stiskněte Pokračovat."
+    "Checking the tool sensor. Wait and press Resume again.": "Probíhá kontrola snímače nástroje. Počkejte a znovu stiskněte Pokračovat.",
+    "Tool change test": "Test výměny nástroje",
+    "{count} cycles": "Počet cyklů: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Nastavte XYZ do výchozí polohy, zvedněte Z alespoň na 20 mm a vypněte všechna topná tělesa. Uvolněte podložku a dráhu pohybu. Ověřte, že držák je prázdný a každý vybraný nástroj je ve své stanici. Zůstaňte poblíž. Zastavení nastane po dokončení aktuálního pohybu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Před dalším pokusem zkontrolujte držák, stanice, snímače a stav tiskárny.",
+    "Docking": "Upínání nástroje",
+    "Parking": "Odkládání nástroje",
+    "Test complete": "Test dokončen",
+    "Preheat on tool change": "Předehřev při výměně nástroje",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Před odložením nástroje vyčkejte na dosažení 200°C. Horké povrchy. Nedotýkejte se nástrojů.",
+    "Heating": "Ohřev"
   },
   "sk": {
     "Adjust": "Upraviť",
@@ -2029,7 +2209,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Skontrolujte kontakty a dýzu. Overte, či je každý nástroj vo svojej stanici, držiak prázdny a dráha voľná. Potvrdením sa spustí pohyb a opätovný ohrev.",
     "Park all tools before pressing Resume": "Pred stlačením tlačidla Pokračovať odložte všetky nástroje",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Zo stanice nemožno pokračovať. Skontrolujte nástroj a zrušte pozastavenú tlač.",
-    "Checking the tool sensor. Wait and press Resume again.": "Prebieha kontrola snímača nástroja. Počkajte a znova stlačte Pokračovať."
+    "Checking the tool sensor. Wait and press Resume again.": "Prebieha kontrola snímača nástroja. Počkajte a znova stlačte Pokračovať.",
+    "Tool change test": "Test výmeny nástroja",
+    "{count} cycles": "Počet cyklov: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Presuňte XYZ do východiskovej polohy, zdvihnite Z aspoň na 20 mm a vypnite všetky ohrievače. Uvoľnite podložku a dráhu pohybu. Overte, že držiak je prázdny a každý vybraný nástroj je vo svojej stanici. Zostaňte nablízku. Zastavenie nastane po dokončení aktuálneho pohybu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Pred ďalším pokusom skontrolujte držiak, stanice, snímače a stav tlačiarne.",
+    "Docking": "Upínanie nástroja",
+    "Parking": "Odkladanie nástroja",
+    "Test complete": "Test dokončený",
+    "Preheat on tool change": "Predohrev pri výmene nástroja",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Pred odložením nástroja počkajte na dosiahnutie 200°C. Horúce povrchy. Nedotýkajte sa nástrojov.",
+    "Heating": "Ohrev"
   },
   "sl": {
     "Adjust": "Prilagodi",
@@ -2098,7 +2288,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Preverite kontakte in šobo. Prepričajte se, da je vsako orodje v svoji postaji, nosilec prazen in pot gibanja prosta. Potrditev sproži premik in ponovno segrevanje.",
     "Park all tools before pressing Resume": "Pred pritiskom na Nadaljuj odložite vsa orodja",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Nadaljevanje iz postaje ni mogoče. Preverite orodje in prekličite začasno ustavljeno tiskanje.",
-    "Checking the tool sensor. Wait and press Resume again.": "Preverjanje tipala orodja. Počakajte in znova pritisnite Nadaljuj."
+    "Checking the tool sensor. Wait and press Resume again.": "Preverjanje tipala orodja. Počakajte in znova pritisnite Nadaljuj.",
+    "Tool change test": "Preizkus menjave orodja",
+    "{count} cycles": "Število ciklov: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Premaknite XYZ v izhodišče, dvignite Z na vsaj 20 mm in izklopite vse grelnike. Sprostite ploščo in pot gibanja. Preverite, da je nosilec prazen in vsako izbrano orodje v svoji postaji. Ostanite v bližini. Ustavitev začne veljati po trenutnem premiku.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Pred ponovnim poskusom preverite nosilec, postaje, tipala in stanje tiskalnika.",
+    "Docking": "Vpenjanje orodja",
+    "Parking": "Vračanje orodja",
+    "Test complete": "Preizkus končan",
+    "Preheat on tool change": "Predgretje ob menjavi orodja",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Pred odlaganjem orodja počakajte, da temperatura doseže 200°C. Vroče površine. Ne dotikajte se orodij.",
+    "Heating": "Segrevanje"
   },
   "hr": {
     "Adjust": "Prilagodi",
@@ -2167,7 +2367,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Provjerite kontakte i mlaznicu. Provjerite je li svaki alat u svojoj stanici, držač prazan i put kretanja slobodan. Potvrdom se pokreću pomicanje i ponovno zagrijavanje.",
     "Park all tools before pressing Resume": "Odložite sve alate prije pritiska na Nastavi",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Nastavak iz stanice nije moguć. Provjerite alat i otkažite pauzirani ispis.",
-    "Checking the tool sensor. Wait and press Resume again.": "Provjera senzora alata je u tijeku. Pričekajte i ponovno pritisnite Nastavi."
+    "Checking the tool sensor. Wait and press Resume again.": "Provjera senzora alata je u tijeku. Pričekajte i ponovno pritisnite Nastavi.",
+    "Tool change test": "Test izmjene alata",
+    "{count} cycles": "Broj ciklusa: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Vratite XYZ u ishodište, podignite Z na najmanje 20 mm i isključite sve grijače. Oslobodite podlogu i put kretanja. Provjerite je li držač prazan i svaki odabrani alat u svojoj stanici. Ostanite u blizini. Zaustavljanje slijedi nakon trenutačnog pomaka.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prije ponovnog pokušaja provjerite držač, stanice, senzore i stanje pisača.",
+    "Docking": "Preuzimanje alata",
+    "Parking": "Vraćanje alata",
+    "Test complete": "Test završen",
+    "Preheat on tool change": "Predgrijavanje pri izmjeni alata",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Prije odlaganja alata pričekajte da temperatura dosegne 200°C. Vruće površine. Ne dodirujte alate.",
+    "Heating": "Zagrijavanje"
   },
   "rs": {
     "Adjust": "Подеси",
@@ -2236,7 +2446,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Проверите контакте и млазницу. Уверите се да је сваки алат у својој станици, да је носач празан и путања слободна. Потврдом се покрећу кретање и поновно загревање.",
     "Park all tools before pressing Resume": "Вратите све алате у станице пре него што притиснете „Настави“",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Наставак из станице није могућ. Проверите алат и откажите паузирано штампање.",
-    "Checking the tool sensor. Wait and press Resume again.": "Провера сензора алата је у току. Сачекајте и поново притисните „Настави“."
+    "Checking the tool sensor. Wait and press Resume again.": "Провера сензора алата је у току. Сачекајте и поново притисните „Настави“.",
+    "Tool change test": "Тест замене алата",
+    "{count} cycles": "Број циклуса: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Вратите XYZ у почетни положај, подигните Z на најмање 20 mm и искључите све грејаче. Ослободите подлогу и путању. Проверите да ли је носач празан и сваки изабрани алат у својој станици. Останите у близини. Заустављање следи по завршетку тренутног покрета.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Пре новог покушаја проверите носач, станице, сензоре и стање штампача.",
+    "Docking": "Преузимање алата",
+    "Parking": "Враћање алата",
+    "Test complete": "Тест завршен",
+    "Preheat on tool change": "Предгревање при замени алата",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Пре враћања алата у станицу сачекајте да температура достигне 200°C. Вреле површине. Не додирујте алате.",
+    "Heating": "Загревање"
   },
   "bg": {
     "Adjust": "Настройка",
@@ -2305,7 +2525,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Проверете контактите и дюзата. Уверете се, че всеки инструмент е в своята станция, държачът е празен и пътят е свободен. След потвърждение започват движение и повторно нагряване.",
     "Park all tools before pressing Resume": "Върнете всички инструменти по местата им, преди да натиснете „Продължи“",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Не може да се продължи от станцията. Проверете инструмента и отменете спрения на пауза печат.",
-    "Checking the tool sensor. Wait and press Resume again.": "Проверка на сензора за инструмента. Изчакайте и натиснете отново „Продължи“."
+    "Checking the tool sensor. Wait and press Resume again.": "Проверка на сензора за инструмента. Изчакайте и натиснете отново „Продължи“.",
+    "Tool change test": "Тест за смяна на инструмент",
+    "{count} cycles": "Брой цикли: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Върнете XYZ в начална позиция, повдигнете Z до поне 20 mm и изключете всички нагреватели. Освободете плочата и пътя на движение. Уверете се, че държачът е празен и всеки избран инструмент е в своята станция. Останете наблизо. Спирането става след текущото движение.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Преди нов опит проверете държача, станциите, сензорите и състоянието на принтера.",
+    "Docking": "Вземане на инструмент",
+    "Parking": "Връщане на инструмент",
+    "Test complete": "Тестът завърши",
+    "Preheat on tool change": "Подгряване при смяна на инструмент",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Изчакайте температурата да достигне 200°C, преди да върнете инструмента в станцията. Горещи повърхности. Не докосвайте инструментите.",
+    "Heating": "Загряване"
   },
   "hu": {
     "Adjust": "Beállítás",
@@ -2374,7 +2604,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Ellenőrizze az érintkezőket és a fúvókát. Győződjön meg arról, hogy minden szerszám a saját állomásán van, a tartó üres, a mozgás útja szabad. A jóváhagyással elindul a mozgás és az újramelegítés.",
     "Park all tools before pressing Resume": "A Folytatás előtt tegyen minden szerszámot a helyére",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Az állomásról nem lehet folytatni. Ellenőrizze a szerszámot, és szakítsa meg a szüneteltetett nyomtatást.",
-    "Checking the tool sensor. Wait and press Resume again.": "A szerszámérzékelő ellenőrzése folyamatban van. Várjon, majd nyomja meg újra a Folytatás gombot."
+    "Checking the tool sensor. Wait and press Resume again.": "A szerszámérzékelő ellenőrzése folyamatban van. Várjon, majd nyomja meg újra a Folytatás gombot.",
+    "Tool change test": "Szerszámcsere tesztje",
+    "{count} cycles": "Ciklusok: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Végezzen XYZ referenciakeresést, emelje a Z tengelyt legalább 20 mm-re, és kapcsoljon ki minden fűtést. Tegye szabaddá az asztalt és a mozgás útját. Ellenőrizze, hogy a tartó üres, és minden kiválasztott szerszám a saját állomásán van. Maradjon a közelben. A leállítás az aktuális mozgás végén lép életbe.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Újabb próbálkozás előtt ellenőrizze a tartót, az állomásokat, az érzékelőket és a nyomtató állapotát.",
+    "Docking": "Szerszám felvétele",
+    "Parking": "Szerszám visszahelyezése",
+    "Test complete": "Teszt befejezve",
+    "Preheat on tool change": "Előmelegítés szerszámcserekor",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "A szerszám visszahelyezése előtt várja meg a 200°C elérését. Forró felületek. Ne érjen a szerszámokhoz.",
+    "Heating": "Felfűtés"
   },
   "et": {
     "Adjust": "Kohanda",
@@ -2443,7 +2683,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kontrollige kontakte ja düüsi. Veenduge, et iga tööriist on oma pesas, hoidik on tühi ja liikumistee vaba. Kinnitamisel algavad liikumine ja uuesti kuumutamine.",
     "Park all tools before pressing Resume": "Asetage kõik tööriistad oma pesadesse enne nupu „Jätka“ vajutamist",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Pesast jätkamine pole võimalik. Kontrollige tööriista ja tühistage peatatud printimine.",
-    "Checking the tool sensor. Wait and press Resume again.": "Tööriista andurit kontrollitakse. Oodake ja vajutage uuesti „Jätka“."
+    "Checking the tool sensor. Wait and press Resume again.": "Tööriista andurit kontrollitakse. Oodake ja vajutage uuesti „Jätka“.",
+    "Tool change test": "Tööriistavahetuse test",
+    "{count} cycles": "Tsükleid: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Viige XYZ algasendisse, tõstke Z vähemalt 20 mm kõrgusele ja lülitage kõik kuumutid välja. Vabastage alus ja liikumistee. Veenduge, et hoidik on tühi ja iga valitud tööriist oma pesas. Jääge lähedusse. Seiskamine jõustub pärast praeguse liikumise lõppu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Enne uut katset kontrollige hoidikut, pesasid, andureid ja printeri olekut.",
+    "Docking": "Tööriista võtmine",
+    "Parking": "Tööriista tagastamine",
+    "Test complete": "Test lõpetatud",
+    "Preheat on tool change": "Eelkuumutus tööriista vahetamisel",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Enne tööriista tagasipanekut oodake, kuni temperatuur jõuab 200°C-ni. Kuumad pinnad. Ärge puudutage tööriistu.",
+    "Heating": "Kuumutamine"
   },
   "lt": {
     "Adjust": "Reguliuoti",
@@ -2512,7 +2762,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Patikrinkite kontaktus ir purkštuką. Įsitikinkite, kad kiekvienas įrankis yra savo stotelėje, laikiklis tuščias, o judėjimo kelias laisvas. Patvirtinus prasidės judėjimas ir pakartotinis kaitinimas.",
     "Park all tools before pressing Resume": "Prieš spausdami „Tęsti“, grąžinkite visus įrankius į stoteles",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Tęsti iš stotelės negalima. Patikrinkite įrankį ir atšaukite pristabdytą spausdinimą.",
-    "Checking the tool sensor. Wait and press Resume again.": "Tikrinamas įrankio jutiklis. Palaukite ir dar kartą spauskite „Tęsti“."
+    "Checking the tool sensor. Wait and press Resume again.": "Tikrinamas įrankio jutiklis. Palaukite ir dar kartą spauskite „Tęsti“.",
+    "Tool change test": "Įrankio keitimo bandymas",
+    "{count} cycles": "Ciklų skaičius: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Grąžinkite XYZ į pradinę padėtį, pakelkite Z bent iki 20 mm ir išjunkite visus šildytuvus. Atlaisvinkite pagrindą ir judėjimo kelią. Patikrinkite, ar laikiklis tuščias ir kiekvienas pasirinktas įrankis yra savo stotelėje. Likite šalia. Sustojama baigus dabartinį judesį.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prieš bandydami dar kartą patikrinkite laikiklį, stoteles, jutiklius ir spausdintuvo būseną.",
+    "Docking": "Įrankio paėmimas",
+    "Parking": "Įrankio grąžinimas",
+    "Test complete": "Bandymas baigtas",
+    "Preheat on tool change": "Pakaitinimas keičiant įrankį",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Prieš grąžindami įrankį į stotelę palaukite, kol temperatūra pasieks 200°C. Karšti paviršiai. Nelieskite įrankių.",
+    "Heating": "Kaitinama"
   },
   "tr": {
     "Adjust": "Ayarla",
@@ -2581,7 +2841,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Temas noktalarını ve nozulu kontrol edin. Her takımın kendi istasyonunda, tutucunun boş ve hareket yolunun açık olduğundan emin olun. Onayladığınızda hareket ve yeniden ısıtma başlar.",
     "Park all tools before pressing Resume": "Devam et düğmesine basmadan önce tüm takımları park edin",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "İstasyondan devam edilemiyor. Takımı kontrol edin ve duraklatılan baskıyı iptal edin.",
-    "Checking the tool sensor. Wait and press Resume again.": "Takım sensörü kontrol ediliyor. Bekleyip tekrar Devam et düğmesine basın."
+    "Checking the tool sensor. Wait and press Resume again.": "Takım sensörü kontrol ediliyor. Bekleyip tekrar Devam et düğmesine basın.",
+    "Tool change test": "Takım değiştirme testi",
+    "{count} cycles": "{count} çevrim",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ eksenlerini referans konumuna getirin, Z’yi en az 20 mm konumuna yükseltin ve tüm ısıtıcıları kapatın. Tabla ve hareket yolunu boşaltın. Tutucunun boş ve seçilen her takımın kendi istasyonunda olduğunu doğrulayın. Yakında kalın. Durdurma mevcut hareket bitince gerçekleşir.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Tekrar denemeden önce tutucuyu, istasyonları, sensörleri ve yazıcı durumunu kontrol edin.",
+    "Docking": "Takım takılıyor",
+    "Parking": "Takım park ediliyor",
+    "Test complete": "Test tamamlandı",
+    "Preheat on tool change": "Takım değişiminde ön ısıtma",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Takımı park etmeden önce sıcaklığın 200°C’ye ulaşmasını bekleyin. Yüzeyler sıcaktır. Takımlara dokunmayın.",
+    "Heating": "Isıtılıyor"
   },
   "vi": {
     "Adjust": "Điều chỉnh",
@@ -2650,7 +2920,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Kiểm tra các tiếp điểm và đầu phun. Đảm bảo từng dụng cụ nằm đúng trạm riêng, giá gắn đang trống và đường di chuyển không có vật cản. Khi xác nhận, máy sẽ di chuyển và gia nhiệt lại.",
     "Park all tools before pressing Resume": "Đưa mọi dụng cụ về trạm trước khi nhấn Tiếp tục",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Không thể tiếp tục từ trạm. Kiểm tra dụng cụ và hủy bản in đang tạm dừng.",
-    "Checking the tool sensor. Wait and press Resume again.": "Đang kiểm tra cảm biến dụng cụ. Hãy đợi rồi nhấn Tiếp tục lần nữa."
+    "Checking the tool sensor. Wait and press Resume again.": "Đang kiểm tra cảm biến dụng cụ. Hãy đợi rồi nhấn Tiếp tục lần nữa.",
+    "Tool change test": "Kiểm tra đổi dụng cụ",
+    "{count} cycles": "{count} chu kỳ",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Đưa XYZ về gốc, nâng Z lên mức tối thiểu 20 mm và tắt tất cả bộ gia nhiệt. Dọn trống bàn in và đường di chuyển. Xác nhận giá gắn trống và từng dụng cụ đã chọn ở đúng trạm riêng. Hãy ở gần máy. Lệnh dừng có hiệu lực sau khi kết thúc chuyển động hiện tại.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Kiểm tra giá gắn, các trạm, cảm biến và trạng thái máy in trước khi thử lại.",
+    "Docking": "Đang gắn dụng cụ",
+    "Parking": "Đang trả dụng cụ",
+    "Test complete": "Đã kiểm tra xong",
+    "Preheat on tool change": "Gia nhiệt trước khi đổi dụng cụ",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Chờ nhiệt độ đạt 200°C rồi mới đưa dụng cụ về trạm. Bề mặt nóng. Không chạm vào các dụng cụ.",
+    "Heating": "Đang gia nhiệt"
   },
   "ar": {
     "Adjust": "ضبط",
@@ -2719,7 +2999,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "افحص نقاط التلامس والفوهة. تأكد من وجود كل أداة في محطتها وأن الحامل فارغ ومسار الحركة خالٍ من العوائق. تبدأ الحركة وإعادة التسخين عند التأكيد.",
     "Park all tools before pressing Resume": "أعد جميع الأدوات إلى محطاتها قبل الضغط على «استئناف»",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "يتعذر الاستئناف من المحطة. افحص الأداة وألغِ الطباعة المتوقفة مؤقتًا.",
-    "Checking the tool sensor. Wait and press Resume again.": "جارٍ فحص مستشعر الأداة. انتظر ثم اضغط على «استئناف» مجددًا."
+    "Checking the tool sensor. Wait and press Resume again.": "جارٍ فحص مستشعر الأداة. انتظر ثم اضغط على «استئناف» مجددًا.",
+    "Tool change test": "اختبار تبديل الأدوات",
+    "{count} cycles": "عدد الدورات: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "أعد محاور XYZ إلى نقطة الأصل وارفع Z إلى 20 مم على الأقل وأطفئ جميع السخانات. أخلِ السرير ومسار الحركة. تأكد من أن الحامل فارغ وأن كل أداة مختارة في محطتها. ابقَ بالقرب من الطابعة. يسري أمر الإيقاف بعد انتهاء الحركة الحالية.",
+    "Check the mount, docks, sensors and printer state before retrying.": "تحقق من الحامل والمحطات والمستشعرات وحالة الطابعة قبل إعادة المحاولة.",
+    "Docking": "جارٍ تركيب الأداة",
+    "Parking": "جارٍ إرجاع الأداة",
+    "Test complete": "اكتمل الاختبار",
+    "Preheat on tool change": "التسخين المسبق عند تبديل الأدوات",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "انتظر حتى تصل الحرارة إلى 200°C قبل إعادة الأداة إلى محطتها. الأسطح ساخنة. لا تلمس الأدوات.",
+    "Heating": "جارٍ التسخين"
   },
   "fa": {
     "Adjust": "تنظیم",
@@ -2788,7 +3078,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "اتصال‌ها و نازل را بررسی کنید. مطمئن شوید هر ابزار در جایگاه خودش است، نگهدارنده خالی است و مسیر حرکت مانعی ندارد. با تأیید، حرکت و گرم‌کردن مجدد آغاز می‌شود.",
     "Park all tools before pressing Resume": "پیش از فشردن «ادامه»، همهٔ ابزارها را به جایگاهشان برگردانید",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "ادامه از جایگاه ممکن نیست. ابزار را بررسی و چاپ متوقف‌شده را لغو کنید.",
-    "Checking the tool sensor. Wait and press Resume again.": "حسگر ابزار در حال بررسی است. صبر کنید و دوباره «ادامه» را بزنید."
+    "Checking the tool sensor. Wait and press Resume again.": "حسگر ابزار در حال بررسی است. صبر کنید و دوباره «ادامه» را بزنید.",
+    "Tool change test": "آزمون تعویض ابزار",
+    "{count} cycles": "تعداد چرخه‌ها: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "محورهای XYZ را به مبدأ برگردانید، Z را تا ارتفاع حداقل 20 میلی‌متر بالا ببرید و همهٔ گرم‌کن‌ها را خاموش کنید. صفحه و مسیر حرکت را خالی کنید. مطمئن شوید نگهدارنده خالی است و هر ابزار انتخابی در جایگاه خودش است. نزدیک دستگاه بمانید. فرمان توقف پس از پایان حرکت فعلی اجرا می‌شود.",
+    "Check the mount, docks, sensors and printer state before retrying.": "پیش از تلاش دوباره، نگهدارنده، جایگاه‌ها، حسگرها و وضعیت چاپگر را بررسی کنید.",
+    "Docking": "در حال نصب ابزار",
+    "Parking": "در حال بازگرداندن ابزار",
+    "Test complete": "آزمون تمام شد",
+    "Preheat on tool change": "پیش‌گرمایش هنگام تعویض ابزار",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "پیش از بازگرداندن ابزار به جایگاه، صبر کنید تا دما به 200°C برسد. سطوح داغ هستند. به ابزارها دست نزنید.",
+    "Heating": "در حال گرم‌کردن"
   },
   "he": {
     "Adjust": "כוונון",
@@ -2857,7 +3157,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "בדקו את המגעים ואת הפייה. ודאו שכל כלי נמצא בתחנה שלו, שהתושבת ריקה ושמסלול התנועה פנוי. עם האישור יתחילו התנועה והחימום מחדש.",
     "Park all tools before pressing Resume": "החזירו את כל הכלים לתחנות לפני הלחיצה על ״המשך״",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "לא ניתן להמשיך מהתחנה. בדקו את הכלי ובטלו את ההדפסה המושהית.",
-    "Checking the tool sensor. Wait and press Resume again.": "חיישן הכלי נבדק. המתינו ולחצו שוב על ״המשך״."
+    "Checking the tool sensor. Wait and press Resume again.": "חיישן הכלי נבדק. המתינו ולחצו שוב על ״המשך״.",
+    "Tool change test": "בדיקת החלפת כלי",
+    "{count} cycles": "מספר מחזורים: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "החזירו את צירי XYZ לנקודת הבית, הרימו את Z לגובה של 20 מ״מ לפחות וכבו את כל גופי החימום. פנו את המשטח ואת נתיב התנועה. ודאו שהתושבת ריקה ושכל כלי שנבחר נמצא בתחנה שלו. הישארו בקרבת המדפסת. העצירה תתבצע בתום התנועה הנוכחית.",
+    "Check the mount, docks, sensors and printer state before retrying.": "לפני ניסיון נוסף בדקו את התושבת, התחנות, החיישנים ומצב המדפסת.",
+    "Docking": "חיבור הכלי",
+    "Parking": "החזרת הכלי",
+    "Test complete": "הבדיקה הסתיימה",
+    "Preheat on tool change": "חימום מקדים בהחלפת כלי",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "המתינו עד שהטמפרטורה תגיע ל־200°C לפני החזרת הכלי לתחנה. המשטחים חמים. אין לגעת בכלים.",
+    "Heating": "מתחמם"
   },
   "de_formal": {
     "Adjust": "Anpassen",
@@ -2926,7 +3236,17 @@
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "Prüfen Sie Kontakte und Düse. Stellen Sie sicher, dass jedes Werkzeug in seiner Station sitzt, die Aufnahme leer und der Fahrweg frei ist. Nach Bestätigung starten Bewegung und erneutes Aufheizen.",
     "Park all tools before pressing Resume": "Parken Sie alle Werkzeuge vor dem Fortsetzen",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "Wiederaufnahme aus der Station nicht möglich. Prüfen Sie das Werkzeug und brechen Sie den pausierten Druck ab.",
-    "Checking the tool sensor. Wait and press Resume again.": "Werkzeugsensor wird geprüft. Warten Sie und drücken Sie erneut auf Fortsetzen."
+    "Checking the tool sensor. Wait and press Resume again.": "Werkzeugsensor wird geprüft. Warten Sie und drücken Sie erneut auf Fortsetzen.",
+    "Tool change test": "Werkzeugwechseltest",
+    "{count} cycles": "{count} Zyklen",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Führen Sie die XYZ-Referenzfahrt aus, heben Sie Z auf mindestens 20 mm an und schalten Sie alle Heizungen aus. Räumen Sie Bett und Fahrweg frei. Prüfen Sie, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt. Bleiben Sie in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prüfen Sie vor dem nächsten Versuch Aufnahme, Stationen, Sensoren und Druckerstatus.",
+    "Docking": "Werkzeug wird aufgenommen",
+    "Parking": "Werkzeug wird abgelegt",
+    "Test complete": "Test abgeschlossen",
+    "Preheat on tool change": "Beim Werkzeugwechsel vorheizen",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Warten Sie vor dem Ablegen auf 200°C. Heiße Oberflächen. Berühren Sie die Werkzeuge nicht.",
+    "Heating": "Aufheizen"
   },
   "ja": {
     "Tests the configured nozzle heaters. Remove the toolhead and start below 50°C.": "設定済みのノズルヒーターを点検します。ツールを戻し、50°C未満で開始してください。",
@@ -2959,6 +3279,16 @@
     "Toolhead temperature drop": "ツールヘッドの温度急低下",
     "Check contacts and nozzle. Confirm every tool is in its own dock, the mount is empty and the path is clear. Confirmation starts motion and reheating.": "接点とノズルを点検し、全工具が所定のドックにあり、マウントが空で経路に障害物がないことを確認してください。確認すると移動と再加熱が始まります。",
     "Dock recovery is unavailable. Inspect the tool and cancel the held print.": "復旧できません。ツールを確認し、印刷を中止してください。",
-    "Checking the tool sensor. Wait and press Resume again.": "工具センサーを確認中です。少し待ってから再開を押してください。"
+    "Checking the tool sensor. Wait and press Resume again.": "工具センサーを確認中です。少し待ってから再開を押してください。",
+    "Tool change test": "ツール交換テスト",
+    "{count} cycles": "{count}回テスト",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ軸を原点に戻し、Z軸を20 mm以上まで上げ、すべてのヒーターを切ってください。ベッドと移動経路から物を取り除いてください。マウントが空で、選択した各ツールが所定のドックにあることを確認してください。そばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
+    "Check the mount, docks, sensors and printer state before retrying.": "再試行する前に、マウント、各ドック、センサー、プリンターの状態を確認してください。",
+    "Docking": "ツール装着中",
+    "Parking": "ツール返却中",
+    "Test complete": "テスト完了",
+    "Preheat on tool change": "ツール交換時に予熱",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "200°Cに達してからドックに戻してください。表面が高温です。ツールに触れないでください。",
+    "Heating": "加熱中"
   }
 }

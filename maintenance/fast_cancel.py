@@ -510,6 +510,22 @@ class FastCancel:
             checkpoint = 0
             for line in commands:
                 command = line.split(';', 1)[0].strip().upper().split()
+                rack = getattr(self, 'rack_test', None)
+                if rack is not None and not rack.h._owns_mutex and command:
+                    # Refuse competing motion; always allow stop and heater-off.
+                    if command[0] in ('TURN_OFF_HEATERS','M18','M84','M112','CANCEL_PRINT',
+                                      'FIRMWARE_RESTART','RESTART','LUGO_DIAGNOSTICS_STOP'):
+                        rack.h.stop(None)
+                    elif command[0] in ('M104','M109','M140','M190','SET_HEATER_TEMPERATURE'):
+                        rack.h.stop(None)
+                        if not any(x in ('S0','S0.0','TARGET=0','TARGET=0.0') for x in command):
+                            raise self.gcode.error('Stop diagnostics before starting a print')
+                    elif (command[0] in ('G0','G1','G2','G3','G28','G92','M24','M23','M32',
+                                         'PREPARE_ACTION','PREPARE_RECOVER','CHANGE_TOOL','START_PRINT',
+                                         'SDCARD_PRINT_FILE','SET_GCODE_OFFSET','RESUME','BASE_RESUME')
+                          or command[0].startswith(('DOCK_', 'PARK_', 'PRIME_CALIBRATE_'))):
+                        rack.h.stop(None)
+                        raise self.gcode.error('Stop diagnostics before starting a print')
                 recovery = command and command[0] in ('M112', 'RESTART', 'FIRMWARE_RESTART')
                 if getattr(self, 'dock_abort', False) and not recovery:
                     break

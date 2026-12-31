@@ -149,7 +149,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "점검 전후 조회 시점의 상태이며 연속 감시 결과가 아닙니다.",
     "Displayed current is configured current, not measured current.": "표시 전류는 설정값이며 실제 측정 전류가 아닙니다.",
     "Check for noise during movement and whether it occurs at a particular position.": "이동 중 소음이 발생하는지, 특정 위치에서 발생하는지 확인해 주세요.",
-    "Motor test - circular": "모터 점검 원형"
+    "Motor test - circular": "모터 점검 원형",
+    "Tool change test": "툴체인지 점검",
+    "{count} cycles": "{count}회 점검",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ축을 원점으로 이동한 뒤 Z축을 최소 20 mm까지 올리고 모든 히터를 끄세요. 베드와 이동 경로를 비우세요. 마운트가 비어 있고 선택한 각 툴이 제 거치대에 있는지 확인하세요. 점검 중에는 자리를 비우지 마세요. 중지를 누르면 현재 이동이 끝난 뒤 멈춥니다.",
+    "Check the mount, docks, sensors and printer state before retrying.": "다시 시도하기 전에 마운트, 거치대, 센서와 프린터 상태를 확인하세요.",
+    "Docking": "툴 장착 중",
+    "Parking": "툴 거치 중",
+    "Test complete": "점검 완료",
+    "Preheat on tool change": "툴체인지 시 예열",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "200°C에 도달할 때까지 기다린 후 거치하세요. 표면이 뜨겁습니다. 툴을 만지지 마세요.",
+    "Heating": "가열 중"
   },
   "en": {
     "Nozzle temperature must be below 80C before heater test": "Nozzle temperature must be below 80C before heater test",
@@ -301,7 +311,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "These are snapshots before and after the test, not continuous monitoring.",
     "Displayed current is configured current, not measured current.": "Displayed current is configured current, not measured current.",
     "Check for noise during movement and whether it occurs at a particular position.": "Check for noise during movement and whether it occurs at a particular position.",
-    "Motor test - circular": "Motor test - circular"
+    "Motor test - circular": "Motor test - circular",
+    "Tool change test": "Tool change test",
+    "{count} cycles": "{count} cycles",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Check the mount, docks, sensors and printer state before retrying.",
+    "Docking": "Docking",
+    "Parking": "Parking",
+    "Test complete": "Test complete",
+    "Preheat on tool change": "Preheat on tool change",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.",
+    "Heating": "Heating"
   },
   "ar": {
     "A print started; diagnostics interrupted": "بدأت الطباعة؛ تمت مقاطعة التشخيص",
@@ -443,7 +463,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "هذه لقطات قبل وبعد الاختبار وليست مراقبة مستمرة.",
     "Displayed current is configured current, not measured current.": "التيار المعروض هو تيار محدد، وليس تيارًا مُقاسًا.",
     "Check for noise during movement and whether it occurs at a particular position.": "التحقق من وجود ضوضاء أثناء الحركة وما إذا كانت تحدث في موضع معين.",
-    "Motor test - circular": "اختبار المحرك - دائري"
+    "Motor test - circular": "اختبار المحرك - دائري",
+    "Tool change test": "اختبار تبديل الأدوات",
+    "{count} cycles": "عدد الدورات: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "أعد محاور XYZ إلى نقطة الأصل وارفع Z إلى 20 مم على الأقل وأطفئ جميع السخانات. أخلِ السرير ومسار الحركة. تأكد من أن الحامل فارغ وأن كل أداة مختارة في محطتها. ابقَ بالقرب من الطابعة. يسري أمر الإيقاف بعد انتهاء الحركة الحالية.",
+    "Check the mount, docks, sensors and printer state before retrying.": "تحقق من الحامل والمحطات والمستشعرات وحالة الطابعة قبل إعادة المحاولة.",
+    "Docking": "جارٍ تركيب الأداة",
+    "Parking": "جارٍ إرجاع الأداة",
+    "Test complete": "اكتمل الاختبار",
+    "Preheat on tool change": "التسخين المسبق عند تبديل الأدوات",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "انتظر حتى تصل الحرارة إلى 200°C قبل إعادة الأداة إلى محطتها. الأسطح ساخنة. لا تلمس الأدوات.",
+    "Heating": "جارٍ التسخين"
   },
   "bg": {
     "A print started; diagnostics interrupted": "Започна печат; диагностиката е прекъсната",
@@ -585,7 +615,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Това са моментни снимки преди и след теста, а не непрекъснат мониторинг.",
     "Displayed current is configured current, not measured current.": "Показаният ток е конфигуриран ток, а не измерен ток.",
     "Check for noise during movement and whether it occurs at a particular position.": "Проверете за шум по време на движение и дали се появява на определена позиция.",
-    "Motor test - circular": "Двигателен тест - кръгов"
+    "Motor test - circular": "Двигателен тест - кръгов",
+    "Tool change test": "Тест за смяна на инструмент",
+    "{count} cycles": "Брой цикли: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Върнете XYZ в начална позиция, повдигнете Z до поне 20 mm и изключете всички нагреватели. Освободете плочата и пътя на движение. Уверете се, че държачът е празен и всеки избран инструмент е в своята станция. Останете наблизо. Спирането става след текущото движение.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Преди нов опит проверете държача, станциите, сензорите и състоянието на принтера.",
+    "Docking": "Вземане на инструмент",
+    "Parking": "Връщане на инструмент",
+    "Test complete": "Тестът завърши",
+    "Preheat on tool change": "Подгряване при смяна на инструмент",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Изчакайте температурата да достигне 200°C, преди да върнете инструмента в станцията. Горещи повърхности. Не докосвайте инструментите.",
+    "Heating": "Загряване"
   },
   "cs": {
     "A print started; diagnostics interrupted": "Spustil se tisk; diagnostika přerušena",
@@ -727,7 +767,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Jedná se o snímky před a po testu, nikoli o průběžné sledování.",
     "Displayed current is configured current, not measured current.": "Zobrazovaný proud je konfigurovaný proud, ne měřený proud.",
     "Check for noise during movement and whether it occurs at a particular position.": "Zkontrolujte hluk během pohybu a zda se vyskytuje v určité poloze.",
-    "Motor test - circular": "Motorový test - kruhový"
+    "Motor test - circular": "Motorový test - kruhový",
+    "Tool change test": "Test výměny nástroje",
+    "{count} cycles": "Počet cyklů: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Nastavte XYZ do výchozí polohy, zvedněte Z alespoň na 20 mm a vypněte všechna topná tělesa. Uvolněte podložku a dráhu pohybu. Ověřte, že držák je prázdný a každý vybraný nástroj je ve své stanici. Zůstaňte poblíž. Zastavení nastane po dokončení aktuálního pohybu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Před dalším pokusem zkontrolujte držák, stanice, snímače a stav tiskárny.",
+    "Docking": "Upínání nástroje",
+    "Parking": "Odkládání nástroje",
+    "Test complete": "Test dokončen",
+    "Preheat on tool change": "Předehřev při výměně nástroje",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Před odložením nástroje vyčkejte na dosažení 200°C. Horké povrchy. Nedotýkejte se nástrojů.",
+    "Heating": "Ohřev"
   },
   "da": {
     "A print started; diagnostics interrupted": "Et print startede; diagnostik afbrudt",
@@ -869,7 +919,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Disse er snapshots før og efter testen, ikke kontinuerlig overvågning.",
     "Displayed current is configured current, not measured current.": "Den viste strøm er konfigureret strøm, ikke målt strøm.",
     "Check for noise during movement and whether it occurs at a particular position.": "Tjek for støj under bevægelse, og om det forekommer i en bestemt position.",
-    "Motor test - circular": "Motortest - cirkulær"
+    "Motor test - circular": "Motortest - cirkulær",
+    "Tool change test": "Test af værktøjsskift",
+    "{count} cycles": "{count} cyklusser",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Kør XYZ til nulpunktet, hæv Z til mindst 20 mm, og sluk alle varmelegemer. Ryd pladen og bevægelsesbanen. Kontrollér, at holderen er tom, og at hvert valgt værktøj er i sin egen station. Bliv i nærheden. Stop træder først i kraft efter den aktuelle bevægelse.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Kontrollér holderen, stationerne, sensorerne og printerens status, før du prøver igen.",
+    "Docking": "Henter værktøj",
+    "Parking": "Parkerer værktøj",
+    "Test complete": "Test afsluttet",
+    "Preheat on tool change": "Forvarm ved værktøjsskift",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Vent til temperaturen når 200°C, før du parkerer værktøjet. Varme overflader. Rør ikke ved værktøjerne.",
+    "Heating": "Opvarmer"
   },
   "de": {
     "A print started; diagnostics interrupted": "Ein Druck wurde gestartet; Diagnose unterbrochen",
@@ -1011,7 +1071,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Hierbei handelt es sich um Momentaufnahmen vor und nach dem Test, nicht um eine kontinuierliche Überwachung.",
     "Displayed current is configured current, not measured current.": "Der angezeigte Strom ist der konfigurierte Strom, nicht der gemessene Strom.",
     "Check for noise during movement and whether it occurs at a particular position.": "Prüfen Sie, ob während der Bewegung Geräusche auftreten und ob diese an einer bestimmten Position auftreten.",
-    "Motor test - circular": "Motortest - Rundschreiben"
+    "Motor test - circular": "Motortest - Rundschreiben",
+    "Tool change test": "Werkzeugwechseltest",
+    "{count} cycles": "{count} Zyklen",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Fahre XYZ auf Referenz, hebe Z auf mindestens 20 mm an und schalte alle Heizungen aus. Räume Bett und Fahrweg frei. Prüfe, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt. Bleib in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prüfe vor dem nächsten Versuch Aufnahme, Stationen, Sensoren und Druckerstatus.",
+    "Docking": "Werkzeug wird aufgenommen",
+    "Parking": "Werkzeug wird abgelegt",
+    "Test complete": "Test abgeschlossen",
+    "Preheat on tool change": "Beim Werkzeugwechsel vorheizen",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Warte vor dem Ablegen auf 200°C. Heiße Oberflächen. Berühre die Werkzeuge nicht.",
+    "Heating": "Aufheizen"
   },
   "de_formal": {
     "A print started; diagnostics interrupted": "Ein Druck wurde gestartet; Diagnose unterbrochen",
@@ -1153,7 +1223,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Hierbei handelt es sich um Momentaufnahmen vor und nach dem Test, nicht um eine kontinuierliche Überwachung.",
     "Displayed current is configured current, not measured current.": "Der angezeigte Strom ist der konfigurierte Strom, nicht der gemessene Strom.",
     "Check for noise during movement and whether it occurs at a particular position.": "Prüfen Sie, ob während der Bewegung Geräusche auftreten und ob diese an einer bestimmten Position auftreten.",
-    "Motor test - circular": "Motortest - Rundschreiben"
+    "Motor test - circular": "Motortest - Rundschreiben",
+    "Tool change test": "Werkzeugwechseltest",
+    "{count} cycles": "{count} Zyklen",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Führen Sie die XYZ-Referenzfahrt aus, heben Sie Z auf mindestens 20 mm an und schalten Sie alle Heizungen aus. Räumen Sie Bett und Fahrweg frei. Prüfen Sie, ob die Aufnahme leer ist und jedes gewählte Werkzeug in seiner Station sitzt. Bleiben Sie in der Nähe. Stopp wirkt erst nach der laufenden Bewegung.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prüfen Sie vor dem nächsten Versuch Aufnahme, Stationen, Sensoren und Druckerstatus.",
+    "Docking": "Werkzeug wird aufgenommen",
+    "Parking": "Werkzeug wird abgelegt",
+    "Test complete": "Test abgeschlossen",
+    "Preheat on tool change": "Beim Werkzeugwechsel vorheizen",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Warten Sie vor dem Ablegen auf 200°C. Heiße Oberflächen. Berühren Sie die Werkzeuge nicht.",
+    "Heating": "Aufheizen"
   },
   "es": {
     "A print started; diagnostics interrupted": "Se inició una impresión; diagnóstico interrumpido",
@@ -1295,7 +1375,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Se trata de instantáneas antes y después de la prueba, no de un seguimiento continuo.",
     "Displayed current is configured current, not measured current.": "La corriente mostrada es la corriente configurada, no la corriente medida.",
     "Check for noise during movement and whether it occurs at a particular position.": "Verifique si hay ruido durante el movimiento y si ocurre en una posición particular.",
-    "Motor test - circular": "Prueba de motor - circular"
+    "Motor test - circular": "Prueba de motor - circular",
+    "Tool change test": "Prueba de cambio de herramienta",
+    "{count} cycles": "{count} ciclos",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Lleve XYZ al origen, suba Z hasta al menos 20 mm y apague todos los calentadores. Despeje la cama y el recorrido. Confirme que el soporte esté vacío y cada herramienta elegida esté en su estación. Permanezca cerca. La parada se hará efectiva al terminar el movimiento actual.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Antes de reintentar, compruebe el soporte, las estaciones, los sensores y el estado de la impresora.",
+    "Docking": "Acoplando herramienta",
+    "Parking": "Devolviendo herramienta",
+    "Test complete": "Prueba finalizada",
+    "Preheat on tool change": "Precalentar al cambiar de herramienta",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Espere a que se alcancen 200°C antes de devolver la herramienta a su estación. Superficies calientes. No toque las herramientas.",
+    "Heating": "Calentando"
   },
   "et": {
     "A print started; diagnostics interrupted": "Printimine algas; diagnostika katkestati",
@@ -1437,7 +1527,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Need on hetktõmmised enne ja pärast testi, mitte pidev jälgimine.",
     "Displayed current is configured current, not measured current.": "Kuvatav vool on konfigureeritud vool, mitte mõõdetud vool.",
     "Check for noise during movement and whether it occurs at a particular position.": "Kontrollige liikumise ajal müra ja seda, kas see esineb konkreetses kohas.",
-    "Motor test - circular": "Mootori test - ringikujuline"
+    "Motor test - circular": "Mootori test - ringikujuline",
+    "Tool change test": "Tööriistavahetuse test",
+    "{count} cycles": "Tsükleid: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Viige XYZ algasendisse, tõstke Z vähemalt 20 mm kõrgusele ja lülitage kõik kuumutid välja. Vabastage alus ja liikumistee. Veenduge, et hoidik on tühi ja iga valitud tööriist oma pesas. Jääge lähedusse. Seiskamine jõustub pärast praeguse liikumise lõppu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Enne uut katset kontrollige hoidikut, pesasid, andureid ja printeri olekut.",
+    "Docking": "Tööriista võtmine",
+    "Parking": "Tööriista tagastamine",
+    "Test complete": "Test lõpetatud",
+    "Preheat on tool change": "Eelkuumutus tööriista vahetamisel",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Enne tööriista tagasipanekut oodake, kuni temperatuur jõuab 200°C-ni. Kuumad pinnad. Ärge puudutage tööriistu.",
+    "Heating": "Kuumutamine"
   },
   "fa": {
     "A print started; diagnostics interrupted": "چاپ شروع شد. تشخیص قطع شد",
@@ -1579,7 +1679,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "این ها عکس های فوری قبل و بعد از تست هستند، نه نظارت مستمر.",
     "Displayed current is configured current, not measured current.": "جریان نمایش داده شده، جریان پیکربندی شده است، نه جریان اندازه گیری شده.",
     "Check for noise during movement and whether it occurs at a particular position.": "سر و صدا در حین حرکت و اینکه آیا در یک موقعیت خاص رخ می دهد را بررسی کنید.",
-    "Motor test - circular": "تست موتور - دایره ای"
+    "Motor test - circular": "تست موتور - دایره ای",
+    "Tool change test": "آزمون تعویض ابزار",
+    "{count} cycles": "تعداد چرخه‌ها: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "محورهای XYZ را به مبدأ برگردانید، Z را تا ارتفاع حداقل 20 میلی‌متر بالا ببرید و همهٔ گرم‌کن‌ها را خاموش کنید. صفحه و مسیر حرکت را خالی کنید. مطمئن شوید نگهدارنده خالی است و هر ابزار انتخابی در جایگاه خودش است. نزدیک دستگاه بمانید. فرمان توقف پس از پایان حرکت فعلی اجرا می‌شود.",
+    "Check the mount, docks, sensors and printer state before retrying.": "پیش از تلاش دوباره، نگهدارنده، جایگاه‌ها، حسگرها و وضعیت چاپگر را بررسی کنید.",
+    "Docking": "در حال نصب ابزار",
+    "Parking": "در حال بازگرداندن ابزار",
+    "Test complete": "آزمون تمام شد",
+    "Preheat on tool change": "پیش‌گرمایش هنگام تعویض ابزار",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "پیش از بازگرداندن ابزار به جایگاه، صبر کنید تا دما به 200°C برسد. سطوح داغ هستند. به ابزارها دست نزنید.",
+    "Heating": "در حال گرم‌کردن"
   },
   "fr": {
     "A print started; diagnostics interrupted": "Une impression a démarré ; diagnostic interrompu",
@@ -1721,7 +1831,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Il s’agit d’instantanés avant et après le test, et non d’une surveillance continue.",
     "Displayed current is configured current, not measured current.": "Le courant affiché est le courant configuré et non le courant mesuré.",
     "Check for noise during movement and whether it occurs at a particular position.": "Vérifiez le bruit pendant le mouvement et s'il se produit à une position particulière.",
-    "Motor test - circular": "Test moteur - circulaire"
+    "Motor test - circular": "Test moteur - circulaire",
+    "Tool change test": "Test de changement d’outil",
+    "{count} cycles": "Cycles : {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Faites la prise d’origine XYZ, montez Z à au moins 20 mm et coupez tous les chauffages. Dégagez le plateau et le trajet. Vérifiez que le support est vide et que chaque outil choisi est dans sa station. Restez à proximité. L’arrêt prend effet après le mouvement en cours.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Avant de réessayer, vérifiez le support, les stations, les capteurs et l’état de l’imprimante.",
+    "Docking": "Prise de l’outil",
+    "Parking": "Retour à la station",
+    "Test complete": "Test terminé",
+    "Preheat on tool change": "Préchauffer au changement d’outil",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Attendez 200°C avant de ranger l’outil. Surfaces chaudes. Ne touchez pas les outils.",
+    "Heating": "Chauffe en cours"
   },
   "he": {
     "A print started; diagnostics interrupted": "התחילה הדפסה; האבחון הופסק",
@@ -1863,7 +1983,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "אלו הן צילומי מצב לפני ואחרי הבדיקה, לא ניטור רציף.",
     "Displayed current is configured current, not measured current.": "הזרם המוצג הוא זרם מוגדר, לא זרם נמדד.",
     "Check for noise during movement and whether it occurs at a particular position.": "בדוק אם יש רעש במהלך התנועה והאם הוא מתרחש במיקום מסוים.",
-    "Motor test - circular": "מבחן מוטורי - מעגלי"
+    "Motor test - circular": "מבחן מוטורי - מעגלי",
+    "Tool change test": "בדיקת החלפת כלי",
+    "{count} cycles": "מספר מחזורים: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "החזירו את צירי XYZ לנקודת הבית, הרימו את Z לגובה של 20 מ״מ לפחות וכבו את כל גופי החימום. פנו את המשטח ואת נתיב התנועה. ודאו שהתושבת ריקה ושכל כלי שנבחר נמצא בתחנה שלו. הישארו בקרבת המדפסת. העצירה תתבצע בתום התנועה הנוכחית.",
+    "Check the mount, docks, sensors and printer state before retrying.": "לפני ניסיון נוסף בדקו את התושבת, התחנות, החיישנים ומצב המדפסת.",
+    "Docking": "חיבור הכלי",
+    "Parking": "החזרת הכלי",
+    "Test complete": "הבדיקה הסתיימה",
+    "Preheat on tool change": "חימום מקדים בהחלפת כלי",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "המתינו עד שהטמפרטורה תגיע ל־200°C לפני החזרת הכלי לתחנה. המשטחים חמים. אין לגעת בכלים.",
+    "Heating": "מתחמם"
   },
   "hr": {
     "A print started; diagnostics interrupted": "Započeo je ispis; dijagnostika prekinuta",
@@ -2005,7 +2135,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Ovo su snimke prije i poslije testa, a ne kontinuirano praćenje.",
     "Displayed current is configured current, not measured current.": "Prikazana struja je konfigurirana struja, a ne izmjerena struja.",
     "Check for noise during movement and whether it occurs at a particular position.": "Provjerite postoji li buka tijekom kretanja i pojavljuje li se na određenom položaju.",
-    "Motor test - circular": "Motorički ispit – kružni"
+    "Motor test - circular": "Motorički ispit – kružni",
+    "Tool change test": "Test izmjene alata",
+    "{count} cycles": "Broj ciklusa: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Vratite XYZ u ishodište, podignite Z na najmanje 20 mm i isključite sve grijače. Oslobodite podlogu i put kretanja. Provjerite je li držač prazan i svaki odabrani alat u svojoj stanici. Ostanite u blizini. Zaustavljanje slijedi nakon trenutačnog pomaka.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prije ponovnog pokušaja provjerite držač, stanice, senzore i stanje pisača.",
+    "Docking": "Preuzimanje alata",
+    "Parking": "Vraćanje alata",
+    "Test complete": "Test završen",
+    "Preheat on tool change": "Predgrijavanje pri izmjeni alata",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Prije odlaganja alata pričekajte da temperatura dosegne 200°C. Vruće površine. Ne dodirujte alate.",
+    "Heating": "Zagrijavanje"
   },
   "hu": {
     "A print started; diagnostics interrupted": "Megkezdődött a nyomtatás; a diagnosztika megszakadt",
@@ -2147,7 +2287,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Ezek a teszt előtti és utáni pillanatképek, nem folyamatos monitorozás.",
     "Displayed current is configured current, not measured current.": "A megjelenített áram konfigurált áram, nem mért áram.",
     "Check for noise during movement and whether it occurs at a particular position.": "Ellenőrizze, hogy nincs-e zaj mozgás közben, és hogy egy adott helyzetben előfordul-e.",
-    "Motor test - circular": "Motorteszt - körkörös"
+    "Motor test - circular": "Motorteszt - körkörös",
+    "Tool change test": "Szerszámcsere tesztje",
+    "{count} cycles": "Ciklusok: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Végezzen XYZ referenciakeresést, emelje a Z tengelyt legalább 20 mm-re, és kapcsoljon ki minden fűtést. Tegye szabaddá az asztalt és a mozgás útját. Ellenőrizze, hogy a tartó üres, és minden kiválasztott szerszám a saját állomásán van. Maradjon a közelben. A leállítás az aktuális mozgás végén lép életbe.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Újabb próbálkozás előtt ellenőrizze a tartót, az állomásokat, az érzékelőket és a nyomtató állapotát.",
+    "Docking": "Szerszám felvétele",
+    "Parking": "Szerszám visszahelyezése",
+    "Test complete": "Teszt befejezve",
+    "Preheat on tool change": "Előmelegítés szerszámcserekor",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "A szerszám visszahelyezése előtt várja meg a 200°C elérését. Forró felületek. Ne érjen a szerszámokhoz.",
+    "Heating": "Felfűtés"
   },
   "it": {
     "A print started; diagnostics interrupted": "È iniziata una stampa; diagnostica interrotta",
@@ -2289,7 +2439,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Si tratta di istantanee prima e dopo il test, non di monitoraggio continuo.",
     "Displayed current is configured current, not measured current.": "La corrente visualizzata è quella configurata, non quella misurata.",
     "Check for noise during movement and whether it occurs at a particular position.": "Verificare la presenza di rumore durante il movimento e se si verifica in una posizione particolare.",
-    "Motor test - circular": "Prova motore - circolare"
+    "Motor test - circular": "Prova motore - circolare",
+    "Tool change test": "Test cambio utensile",
+    "{count} cycles": "{count} cicli",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Porta XYZ all’origine, alza Z ad almeno 20 mm e spegni tutti i riscaldatori. Libera il piano e il percorso. Verifica che il supporto sia vuoto e ogni utensile scelto sia nella propria stazione. Resta vicino alla stampante. L’arresto avviene al termine del movimento in corso.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prima di riprovare, controlla il supporto, le stazioni, i sensori e lo stato della stampante.",
+    "Docking": "Aggancio utensile",
+    "Parking": "Ritorno in stazione",
+    "Test complete": "Test completato",
+    "Preheat on tool change": "Preriscalda al cambio utensile",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Attendi che la temperatura raggiunga 200°C prima di riporre l’utensile. Superfici calde. Non toccare gli utensili.",
+    "Heating": "Riscaldamento"
   },
   "jp": {
     "A print started; diagnostics interrupted": "印刷が開始されました。診断が中断されました",
@@ -2431,7 +2591,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "これらはテスト前後のスナップショットであり、継続的なモニタリングではありません。",
     "Displayed current is configured current, not measured current.": "表示される電流は設定された電流であり、測定された電流ではありません。",
     "Check for noise during movement and whether it occurs at a particular position.": "動作時の異音や特定の位置で異音が発生していないか確認してください。",
-    "Motor test - circular": "モーターテスト - 円形"
+    "Motor test - circular": "モーターテスト - 円形",
+    "Tool change test": "ツール交換テスト",
+    "{count} cycles": "{count}回テスト",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ軸を原点に戻し、Z軸を20 mm以上まで上げ、すべてのヒーターを切ってください。ベッドと移動経路から物を取り除いてください。マウントが空で、選択した各ツールが所定のドックにあることを確認してください。そばを離れないでください。停止を押すと、現在の移動が終わってから停止します。",
+    "Check the mount, docks, sensors and printer state before retrying.": "再試行する前に、マウント、各ドック、センサー、プリンターの状態を確認してください。",
+    "Docking": "ツール装着中",
+    "Parking": "ツール返却中",
+    "Test complete": "テスト完了",
+    "Preheat on tool change": "ツール交換時に予熱",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "200°Cに達してからドックに戻してください。表面が高温です。ツールに触れないでください。",
+    "Heating": "加熱中"
   },
   "lt": {
     "A print started; diagnostics interrupted": "Pradėtas spausdinimas; diagnostika nutrūko",
@@ -2573,7 +2743,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Tai momentinės nuotraukos prieš ir po bandymo, o ne nuolatinis stebėjimas.",
     "Displayed current is configured current, not measured current.": "Rodoma srovė yra sukonfigūruota srovė, o ne išmatuota srovė.",
     "Check for noise during movement and whether it occurs at a particular position.": "Patikrinkite, ar judėjimo metu nėra triukšmo ir ar jis atsiranda tam tikroje padėtyje.",
-    "Motor test - circular": "Variklio testas - apskritas"
+    "Motor test - circular": "Variklio testas - apskritas",
+    "Tool change test": "Įrankio keitimo bandymas",
+    "{count} cycles": "Ciklų skaičius: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Grąžinkite XYZ į pradinę padėtį, pakelkite Z bent iki 20 mm ir išjunkite visus šildytuvus. Atlaisvinkite pagrindą ir judėjimo kelią. Patikrinkite, ar laikiklis tuščias ir kiekvienas pasirinktas įrankis yra savo stotelėje. Likite šalia. Sustojama baigus dabartinį judesį.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Prieš bandydami dar kartą patikrinkite laikiklį, stoteles, jutiklius ir spausdintuvo būseną.",
+    "Docking": "Įrankio paėmimas",
+    "Parking": "Įrankio grąžinimas",
+    "Test complete": "Bandymas baigtas",
+    "Preheat on tool change": "Pakaitinimas keičiant įrankį",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Prieš grąžindami įrankį į stotelę palaukite, kol temperatūra pasieks 200°C. Karšti paviršiai. Nelieskite įrankių.",
+    "Heating": "Kaitinama"
   },
   "nl": {
     "A print started; diagnostics interrupted": "Er is een afdruk gestart; diagnose onderbroken",
@@ -2715,7 +2895,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Dit zijn momentopnamen voor en na de test, geen continue monitoring.",
     "Displayed current is configured current, not measured current.": "De weergegeven stroom is de geconfigureerde stroom, niet de gemeten stroom.",
     "Check for noise during movement and whether it occurs at a particular position.": "Controleer op geluid tijdens beweging en of dit op een bepaalde positie voorkomt.",
-    "Motor test - circular": "Motortest - rond"
+    "Motor test - circular": "Motortest - rond",
+    "Tool change test": "Gereedschapswisseltest",
+    "{count} cycles": "{count} cycli",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Voer de referentiebeweging voor XYZ uit, verhoog Z tot minstens 20 mm en zet alle verwarmingen uit. Maak het bed en de baan vrij. Controleer of de houder leeg is en elk gekozen gereedschap in het eigen station zit. Blijf in de buurt. Stoppen gebeurt pas na de huidige beweging.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Controleer de houder, stations, sensoren en printerstatus voordat je het opnieuw probeert.",
+    "Docking": "Gereedschap oppakken",
+    "Parking": "Gereedschap terugzetten",
+    "Test complete": "Test voltooid",
+    "Preheat on tool change": "Voorverwarmen bij gereedschapswissel",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Wacht tot 200°C is bereikt voordat je het gereedschap terugzet. Hete oppervlakken. Raak de gereedschappen niet aan.",
+    "Heating": "Opwarmen"
   },
   "pl": {
     "A print started; diagnostics interrupted": "Rozpoczęto drukowanie; diagnostyka przerwana",
@@ -2857,7 +3047,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Są to migawki przed i po teście, a nie ciągłe monitorowanie.",
     "Displayed current is configured current, not measured current.": "Wyświetlany prąd jest prądem skonfigurowanym, a nie zmierzonym.",
     "Check for noise during movement and whether it occurs at a particular position.": "Sprawdź, czy podczas ruchu nie występują dźwięki oraz czy występują one w określonym miejscu.",
-    "Motor test - circular": "Test silnika - okrągły"
+    "Motor test - circular": "Test silnika - okrągły",
+    "Tool change test": "Test zmiany narzędzia",
+    "{count} cycles": "Liczba cykli: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Bazuj osie XYZ, podnieś Z do co najmniej 20 mm i wyłącz wszystkie grzałki. Opróżnij stół i usuń przeszkody z toru ruchu. Sprawdź, czy uchwyt jest pusty, a każde wybrane narzędzie jest w swojej stacji. Pozostań w pobliżu. Zatrzymanie nastąpi po bieżącym ruchu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Przed kolejną próbą sprawdź uchwyt, stacje, czujniki i stan drukarki.",
+    "Docking": "Pobieranie narzędzia",
+    "Parking": "Odkładanie narzędzia",
+    "Test complete": "Test zakończony",
+    "Preheat on tool change": "Podgrzewanie przy zmianie narzędzia",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Przed odłożeniem narzędzia poczekaj na osiągnięcie 200°C. Gorące powierzchnie. Nie dotykaj narzędzi.",
+    "Heating": "Nagrzewanie"
   },
   "pt": {
     "A print started; diagnostics interrupted": "Uma impressão foi iniciada; diagnóstico interrompido",
@@ -2999,7 +3199,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "São instantâneos antes e depois do teste, e não monitoramento contínuo.",
     "Displayed current is configured current, not measured current.": "A corrente exibida é a corrente configurada, não a corrente medida.",
     "Check for noise during movement and whether it occurs at a particular position.": "Verifique se há ruído durante o movimento e se ele ocorre em uma posição específica.",
-    "Motor test - circular": "Teste motor - circular"
+    "Motor test - circular": "Teste motor - circular",
+    "Tool change test": "Teste de troca de ferramenta",
+    "{count} cycles": "{count} ciclos",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Leve XYZ à origem, eleve Z até pelo menos 20 mm e desligue todos os aquecedores. Desimpeça a mesa e o percurso. Confirme que o suporte está vazio e cada ferramenta selecionada está na respetiva estação. Fique por perto. A paragem só ocorre após o movimento em curso.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Antes de tentar novamente, verifique o suporte, as estações, os sensores e o estado da impressora.",
+    "Docking": "A acoplar a ferramenta",
+    "Parking": "A devolver a ferramenta",
+    "Test complete": "Teste concluído",
+    "Preheat on tool change": "Pré-aquecer ao trocar de ferramenta",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Aguarde até atingir 200°C antes de guardar a ferramenta. Superfícies quentes. Não toque nas ferramentas.",
+    "Heating": "A aquecer"
   },
   "pt_BR": {
     "A print started; diagnostics interrupted": "Uma impressão foi iniciada; diagnóstico interrompido",
@@ -3141,7 +3351,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "São instantâneos antes e depois do teste, e não monitoramento contínuo.",
     "Displayed current is configured current, not measured current.": "A corrente exibida é a corrente configurada, não a corrente medida.",
     "Check for noise during movement and whether it occurs at a particular position.": "Verifique se há ruído durante o movimento e se ele ocorre em uma posição específica.",
-    "Motor test - circular": "Teste motor - circular"
+    "Motor test - circular": "Teste motor - circular",
+    "Tool change test": "Teste de troca de ferramenta",
+    "{count} cycles": "{count} ciclos",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Leve XYZ à origem, eleve Z até pelo menos 20 mm e desligue todos os aquecedores. Libere a mesa e o caminho. Confirme que o suporte está vazio e cada ferramenta selecionada está na própria estação. Fique por perto. A parada só ocorre após o movimento atual.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Antes de tentar novamente, verifique o suporte, as estações, os sensores e o estado da impressora.",
+    "Docking": "Acoplando ferramenta",
+    "Parking": "Devolvendo ferramenta",
+    "Test complete": "Teste concluído",
+    "Preheat on tool change": "Pré-aquecer ao trocar de ferramenta",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Aguarde até atingir 200°C antes de guardar a ferramenta. Superfícies quentes. Não toque nas ferramentas.",
+    "Heating": "Aquecendo"
   },
   "rs": {
     "A print started; diagnostics interrupted": "Штампање је почело; дијагностика прекинута",
@@ -3283,7 +3503,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Ово су снимци пре и после теста, а не континуирано праћење.",
     "Displayed current is configured current, not measured current.": "Приказана струја је конфигурисана струја, а не измерена струја.",
     "Check for noise during movement and whether it occurs at a particular position.": "Проверите да ли постоји бука током кретања и да ли се јавља на одређеној позицији.",
-    "Motor test - circular": "Моторни тест - кружни"
+    "Motor test - circular": "Моторни тест - кружни",
+    "Tool change test": "Тест замене алата",
+    "{count} cycles": "Број циклуса: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Вратите XYZ у почетни положај, подигните Z на најмање 20 mm и искључите све грејаче. Ослободите подлогу и путању. Проверите да ли је носач празан и сваки изабрани алат у својој станици. Останите у близини. Заустављање следи по завршетку тренутног покрета.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Пре новог покушаја проверите носач, станице, сензоре и стање штампача.",
+    "Docking": "Преузимање алата",
+    "Parking": "Враћање алата",
+    "Test complete": "Тест завршен",
+    "Preheat on tool change": "Предгревање при замени алата",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Пре враћања алата у станицу сачекајте да температура достигне 200°C. Вреле површине. Не додирујте алате.",
+    "Heating": "Загревање"
   },
   "ru": {
     "A print started; diagnostics interrupted": "Началась печать; диагностика прервана",
@@ -3425,7 +3655,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Это снимки до и после теста, а не постоянный мониторинг.",
     "Displayed current is configured current, not measured current.": "Отображаемый ток — это сконфигурированный ток, а не измеренный ток.",
     "Check for noise during movement and whether it occurs at a particular position.": "Проверьте наличие шума во время движения и возникает ли он в определенном положении.",
-    "Motor test - circular": "Тест двигателя - круговой"
+    "Motor test - circular": "Тест двигателя - круговой",
+    "Tool change test": "Проверка смены инструмента",
+    "{count} cycles": "Циклов: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Выполните поиск нуля XYZ, поднимите Z минимум до 20 мм и отключите все нагреватели. Освободите стол и путь движения. Убедитесь, что крепление пусто и каждый выбранный инструмент на своей станции. Оставайтесь рядом. Остановка произойдёт после текущего перемещения.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Перед повтором проверьте крепление, станции, датчики и состояние принтера.",
+    "Docking": "Установка инструмента",
+    "Parking": "Возврат на станцию",
+    "Test complete": "Проверка завершена",
+    "Preheat on tool change": "Преднагрев при смене инструмента",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Перед возвратом инструмента на станцию дождитесь 200°C. Поверхности горячие. Не прикасайтесь к инструментам.",
+    "Heating": "Нагрев"
   },
   "sk": {
     "A print started; diagnostics interrupted": "Začala sa tlač; diagnostika prerušená",
@@ -3567,7 +3807,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Ide o snímky pred a po teste, nie o nepretržité monitorovanie.",
     "Displayed current is configured current, not measured current.": "Zobrazovaný prúd je nakonfigurovaný prúd, nie nameraný prúd.",
     "Check for noise during movement and whether it occurs at a particular position.": "Skontrolujte hluk počas pohybu a či sa vyskytuje v určitej polohe.",
-    "Motor test - circular": "Motorický test - kruhový"
+    "Motor test - circular": "Motorický test - kruhový",
+    "Tool change test": "Test výmeny nástroja",
+    "{count} cycles": "Počet cyklov: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Presuňte XYZ do východiskovej polohy, zdvihnite Z aspoň na 20 mm a vypnite všetky ohrievače. Uvoľnite podložku a dráhu pohybu. Overte, že držiak je prázdny a každý vybraný nástroj je vo svojej stanici. Zostaňte nablízku. Zastavenie nastane po dokončení aktuálneho pohybu.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Pred ďalším pokusom skontrolujte držiak, stanice, snímače a stav tlačiarne.",
+    "Docking": "Upínanie nástroja",
+    "Parking": "Odkladanie nástroja",
+    "Test complete": "Test dokončený",
+    "Preheat on tool change": "Predohrev pri výmene nástroja",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Pred odložením nástroja počkajte na dosiahnutie 200°C. Horúce povrchy. Nedotýkajte sa nástrojov.",
+    "Heating": "Ohrev"
   },
   "sl": {
     "A print started; diagnostics interrupted": "Tisk se je začel; diagnostika prekinjena",
@@ -3709,7 +3959,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "To so posnetki pred in po testu, ne neprekinjeno spremljanje.",
     "Displayed current is configured current, not measured current.": "Prikazani tok je konfiguriran tok, ne izmerjeni tok.",
     "Check for noise during movement and whether it occurs at a particular position.": "Preverite hrup med premikanjem in ali se pojavlja na določenem položaju.",
-    "Motor test - circular": "Motorični izpit – krožni"
+    "Motor test - circular": "Motorični izpit – krožni",
+    "Tool change test": "Preizkus menjave orodja",
+    "{count} cycles": "Število ciklov: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Premaknite XYZ v izhodišče, dvignite Z na vsaj 20 mm in izklopite vse grelnike. Sprostite ploščo in pot gibanja. Preverite, da je nosilec prazen in vsako izbrano orodje v svoji postaji. Ostanite v bližini. Ustavitev začne veljati po trenutnem premiku.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Pred ponovnim poskusom preverite nosilec, postaje, tipala in stanje tiskalnika.",
+    "Docking": "Vpenjanje orodja",
+    "Parking": "Vračanje orodja",
+    "Test complete": "Preizkus končan",
+    "Preheat on tool change": "Predgretje ob menjavi orodja",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Pred odlaganjem orodja počakajte, da temperatura doseže 200°C. Vroče površine. Ne dotikajte se orodij.",
+    "Heating": "Segrevanje"
   },
   "sv": {
     "A print started; diagnostics interrupted": "En utskrift startade; diagnostiken avbröts",
@@ -3851,7 +4111,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Dessa är ögonblicksbilder före och efter testet, inte kontinuerlig övervakning.",
     "Displayed current is configured current, not measured current.": "Visad ström är konfigurerad ström, inte uppmätt ström.",
     "Check for noise during movement and whether it occurs at a particular position.": "Kontrollera om det finns buller under rörelse och om det förekommer vid en viss position.",
-    "Motor test - circular": "Motortest - cirkulär"
+    "Motor test - circular": "Motortest - cirkulär",
+    "Tool change test": "Test av verktygsbyte",
+    "{count} cycles": "{count} cykler",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Kör XYZ till referensläget, höj Z till minst 20 mm och stäng av alla värmare. Frigör bädden och rörelsebanan. Kontrollera att hållaren är tom och att varje valt verktyg sitter i sin egen station. Stanna i närheten. Stopp får effekt först efter den pågående rörelsen.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Kontrollera hållaren, stationerna, sensorerna och skrivarens status innan du försöker igen.",
+    "Docking": "Hämtar verktyg",
+    "Parking": "Parkerar verktyg",
+    "Test complete": "Test klart",
+    "Preheat on tool change": "Förvärm vid verktygsbyte",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Vänta tills temperaturen når 200°C innan du parkerar verktyget. Heta ytor. Rör inte verktygen.",
+    "Heating": "Värmer"
   },
   "tr": {
     "A print started; diagnostics interrupted": "Bir baskı başladı; teşhis kesintiye uğradı",
@@ -3993,7 +4263,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Bunlar sürekli izleme değil, testten önceki ve sonraki anlık görüntülerdir.",
     "Displayed current is configured current, not measured current.": "Görüntülenen akım, ölçülen akım değil, yapılandırılmış akımdır.",
     "Check for noise during movement and whether it occurs at a particular position.": "Hareket sırasında gürültüyü ve belirli bir konumda meydana gelip gelmediğini kontrol edin.",
-    "Motor test - circular": "Motor testi - dairesel"
+    "Motor test - circular": "Motor testi - dairesel",
+    "Tool change test": "Takım değiştirme testi",
+    "{count} cycles": "{count} çevrim",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "XYZ eksenlerini referans konumuna getirin, Z’yi en az 20 mm konumuna yükseltin ve tüm ısıtıcıları kapatın. Tabla ve hareket yolunu boşaltın. Tutucunun boş ve seçilen her takımın kendi istasyonunda olduğunu doğrulayın. Yakında kalın. Durdurma mevcut hareket bitince gerçekleşir.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Tekrar denemeden önce tutucuyu, istasyonları, sensörleri ve yazıcı durumunu kontrol edin.",
+    "Docking": "Takım takılıyor",
+    "Parking": "Takım park ediliyor",
+    "Test complete": "Test tamamlandı",
+    "Preheat on tool change": "Takım değişiminde ön ısıtma",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Takımı park etmeden önce sıcaklığın 200°C’ye ulaşmasını bekleyin. Yüzeyler sıcaktır. Takımlara dokunmayın.",
+    "Heating": "Isıtılıyor"
   },
   "uk": {
     "A print started; diagnostics interrupted": "Розпочато друк; діагностика перервана",
@@ -4135,7 +4415,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Це знімки до і після тесту, а не постійний моніторинг.",
     "Displayed current is configured current, not measured current.": "Відображений струм – це налаштований струм, а не виміряний струм.",
     "Check for noise during movement and whether it occurs at a particular position.": "Перевірте наявність шуму під час руху та чи виникає він у певному положенні.",
-    "Motor test - circular": "Руховий залік - круговий"
+    "Motor test - circular": "Руховий залік - круговий",
+    "Tool change test": "Перевірка зміни інструмента",
+    "{count} cycles": "Циклів: {count}",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Виконайте пошук нуля XYZ, підніміть Z щонайменше до 20 мм і вимкніть усі нагрівачі. Звільніть стіл і шлях руху. Переконайтеся, що кріплення порожнє, а кожен вибраний інструмент на своїй станції. Залишайтеся поруч. Зупинка відбудеться після поточного руху.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Перед повторною спробою перевірте кріплення, станції, датчики та стан принтера.",
+    "Docking": "Установлення інструмента",
+    "Parking": "Повернення на станцію",
+    "Test complete": "Перевірку завершено",
+    "Preheat on tool change": "Підігрів під час зміни інструмента",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Перед поверненням інструмента на станцію дочекайтеся 200°C. Поверхні гарячі. Не торкайтеся інструментів.",
+    "Heating": "Нагрівання"
   },
   "vi": {
     "A print started; diagnostics interrupted": "Bắt đầu in; chẩn đoán bị gián đoạn",
@@ -4277,7 +4567,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "Đây là những ảnh chụp nhanh trước và sau khi thử nghiệm, không phải theo dõi liên tục.",
     "Displayed current is configured current, not measured current.": "Dòng điện hiển thị là dòng điện được cấu hình, không phải dòng điện đo được.",
     "Check for noise during movement and whether it occurs at a particular position.": "Kiểm tra tiếng ồn trong quá trình di chuyển và liệu nó có xảy ra ở một vị trí cụ thể hay không.",
-    "Motor test - circular": "Kiểm tra động cơ - vòng tròn"
+    "Motor test - circular": "Kiểm tra động cơ - vòng tròn",
+    "Tool change test": "Kiểm tra đổi dụng cụ",
+    "{count} cycles": "{count} chu kỳ",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "Đưa XYZ về gốc, nâng Z lên mức tối thiểu 20 mm và tắt tất cả bộ gia nhiệt. Dọn trống bàn in và đường di chuyển. Xác nhận giá gắn trống và từng dụng cụ đã chọn ở đúng trạm riêng. Hãy ở gần máy. Lệnh dừng có hiệu lực sau khi kết thúc chuyển động hiện tại.",
+    "Check the mount, docks, sensors and printer state before retrying.": "Kiểm tra giá gắn, các trạm, cảm biến và trạng thái máy in trước khi thử lại.",
+    "Docking": "Đang gắn dụng cụ",
+    "Parking": "Đang trả dụng cụ",
+    "Test complete": "Đã kiểm tra xong",
+    "Preheat on tool change": "Gia nhiệt trước khi đổi dụng cụ",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "Chờ nhiệt độ đạt 200°C rồi mới đưa dụng cụ về trạm. Bề mặt nóng. Không chạm vào các dụng cụ.",
+    "Heating": "Đang gia nhiệt"
   },
   "zh_CN": {
     "A print started; diagnostics interrupted": "打印开始；诊断中断",
@@ -4419,7 +4719,17 @@
     "These are snapshots before and after the test, not continuous monitoring.": "这些是测试前后的快照，而不是连续监控。",
     "Displayed current is configured current, not measured current.": "显示电流为配置电流，而非测量电流。",
     "Check for noise during movement and whether it occurs at a particular position.": "检查运动过程中是否有噪音以及是否出现在特定位置。",
-    "Motor test - circular": "电机测试-圆形"
+    "Motor test - circular": "电机测试-圆形",
+    "Tool change test": "换工具测试",
+    "{count} cycles": "测试 {count} 次",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "将 XYZ 轴归零，把 Z 轴升至至少 20 mm，并关闭所有加热器。清空热床和移动路径。确认安装座为空，且所选工具均在各自的停靠座中。请留在设备旁。按下停止后，设备将在当前移动结束后停止。",
+    "Check the mount, docks, sensors and printer state before retrying.": "重试前请检查安装座、停靠座、传感器和打印机状态。",
+    "Docking": "正在装载工具",
+    "Parking": "正在归还工具",
+    "Test complete": "测试完成",
+    "Preheat on tool change": "换工具时预热",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "请等温度达到 200°C 后再将工具归位。表面高温，请勿触摸工具。",
+    "Heating": "正在加热"
   },
   "zh_TW": {
     "A print started; diagnostics interrupted": "列印開始；診斷中斷",
@@ -4561,6 +4871,16 @@
     "These are snapshots before and after the test, not continuous monitoring.": "這些是測試前後的快照，而不是連續監控。",
     "Displayed current is configured current, not measured current.": "顯示電流為配置電流，而非測量電流。",
     "Check for noise during movement and whether it occurs at a particular position.": "檢查運動過程中是否有噪音以及是否出現在特定位置。",
-    "Motor test - circular": "馬達測試-圓形"
+    "Motor test - circular": "馬達測試-圓形",
+    "Tool change test": "換工具測試",
+    "{count} cycles": "測試 {count} 次",
+    "Home XYZ, raise Z to at least 20 mm and turn off all heaters. Clear the bed and travel path. Confirm the mount is empty and each selected tool is in its own dock. Stay nearby. Stop takes effect after the current move.": "將 XYZ 軸歸零，將 Z 軸升至至少 20 mm，並關閉所有加熱器。清空熱床和移動路徑。確認安裝座為空，且所選工具均在各自的停靠座中。請留在設備旁。按下停止後，設備會在目前的移動結束後停止。",
+    "Check the mount, docks, sensors and printer state before retrying.": "重試前請檢查安裝座、停靠座、感測器和印表機狀態。",
+    "Docking": "正在裝載工具",
+    "Parking": "正在歸還工具",
+    "Test complete": "測試完成",
+    "Preheat on tool change": "換工具時預熱",
+    "Wait for 200°C before parking. Hot surfaces. Do not touch the tools.": "請等溫度達到 200°C 後再將工具歸位。表面高溫，請勿觸摸工具。",
+    "Heating": "加熱中"
   }
 }

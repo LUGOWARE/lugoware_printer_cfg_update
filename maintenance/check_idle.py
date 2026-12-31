@@ -60,7 +60,9 @@ def main(previous=None):
             return
         if info['state'] != 'ready':
             raise RuntimeError('Klipper is not ready; retry after startup')
-        status = request('/printer/objects/query?print_stats&heaters')['status']
+        status = request('/printer/objects/query?print_stats&heaters&lugo_diagnostics=active')['status']
+        if status.get('lugo_diagnostics', {}).get('active'):
+            raise RuntimeError('Stop diagnostics before starting a print')
         if status['print_stats']['state'] not in ('standby', 'complete', 'cancelled', 'error'):
             raise RuntimeError('Printing or paused: finish/cancel the print first')
         for heater in status['heaters']['available_heaters']:

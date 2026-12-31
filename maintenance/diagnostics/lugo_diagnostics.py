@@ -9,6 +9,212 @@ import time
 from pathlib import Path
 
 
+RACK_ERROR = 'Check the mount, docks, sensors and printer state before retrying.'
+
+
+class ToolTest:
+    """One verified PREPARE_ACTION at a time. Never queue the next tool."""
+    def __init__(self, host, mask, count, heat, token):
+        if (type(mask) is not int or not 1 <= mask <= 15 or type(count) is not int
+                or not 1 <= count <= 99 or type(heat) is not int or heat not in (0, 1)
+                or not isinstance(token, str) or not token.isalnum() or len(token) != 32):
+            raise ValueError(RACK_ERROR)
+        self.h = host
+        self.token = token
+        self.slots = [i for i in range(4) if mask & (1 << i)]
+        self.data = dict(mask=mask, count=count, heat=heat, done=0, total=count*len(self.slots))
+        self.nozzle = host.printer.lookup_object('extruder').get_heater()
+        self.fast = host.printer.lookup_object('fast_cancel')
+        self.aux = getattr(self.fast, 'toolhead_adapter', None)
+        settings = host.status('configfile')['settings']
+        if bool(heater_profile(settings)['toolhead_pin']) != bool(self.aux):
+            raise ValueError(RACK_ERROR)
+        self.heaters = [self.nozzle] + ([self.aux.heater] if self.aux else [])
+        self.confirmed = False
+        self.owned = False
+        self.lease = None
+        from collections import deque
+        self.samples = deque()
+        self.now = host.reactor.monotonic
+        self.until = self.now()+4.
+        self.state = 'dock'
+        self.pose = self.check(-1, 0)
+        self.next_time = self.now()+.3
+
+    def acquire(self):
+        import fcntl
+        path = Path.home()/'flex_xy151/run.lock'
+        if any((path.parent/name).exists() for name in ('restore_required.json','fault.json','xy_motor_calibration_shared.pending')):
+            raise ValueError(RACK_ERROR)
+        self.lease = path.open('a')
+        try:
+            fcntl.flock(self.lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.fast.rack_test = self
+        except Exception:
+            self.lease.close()
+            raise
+
+    def off(self):
+        if self.owned:
+            try:
+                self.nozzle.set_temp(0.)
+            finally:
+                if self.aux:
+                    self.aux.stop_aux_output(self.now())
+            self.owned = False
+
+    def close(self):
+        try:
+            self.off()
+        except Exception:
+            logging.exception('Tool test heater cutoff failed')
+            self.h.printer.invoke_shutdown('Toolhead heater safety stop: verification failed')
+        finally:
+            self.fast.rack_test = None
+            if self.lease:
+                self.lease.close()
+
+    def check(self, slot, target, cooling=False):
+        h = self.h
+        now = self.now()
+        read = h.status
+        prep, tool = read('gcode_macro PREPARE_STATE'), read('gcode_macro TOOL_STATE')
+        head, move = read('toolhead'), read('gcode_move')
+        e, clock, empty = h.toolhead.check_busy(now)
+        sensor = read('filament_switch_sensor toolhead_sensor')
+        attached = slot >= 0
+        recovery = read('lugo_recovery')
+        guard = read('flex_xy_guard')
+        if (h.printer.is_shutdown() or now >= self.until
+                or read('print_stats')['state'] not in ('standby','complete','cancelled')
+                or read('pause_resume')['is_paused'] is not False
+                or read('virtual_sdcard')['is_active'] is not False
+                or h.printer.lookup_object('virtual_sdcard').current_file is not None
+                or recovery['recovering'] or recovery['available'] or recovery.get('error')
+                or self.fast.phase not in ('normal','docked','empty')
+                or self.fast.requested or self.fast.cleaning or self.fast.critical
+                or getattr(self.fast,'exit_veto',False) or getattr(self.fast,'dock_abort',False)
+                or guard.get('trips') or guard.get('suspicions')
+                or guard.get('state') not in ('armed','monitoring','needs_calibration','observe_only')
+                or prep['busy'] or prep['error'] or prep['prime_tool'] != -1
+                or tool['changing'] or tool['active_tool'] != slot
+                or sensor['filament_detected'] is not attached
+                or set(head['homed_axes']) != set('xyz') or not empty or not e <= clock
+                or head['extruder'] != 'extruder'
+                or any(not abs(move['homing_origin'][i]) < .001 for i in (0,1))):
+            raise ValueError(RACK_ERROR)
+        xyz, pos, gpos = (tuple(row[:3]) for row in
+                          (head['position'],move['position'],move['gcode_position']))
+        if (not all(math.isfinite(v) for v in xyz+pos+gpos)
+                or min(xyz[2],pos[2],gpos[2]) < 20.
+                or any(not head['axis_minimum'][i] <= xyz[i] <= head['axis_maximum'][i]
+                       for i in range(3))
+                or any(abs(xyz[i]-gpos[i]) > .1 for i in (0,1))):
+            raise ValueError(RACK_ERROR)
+        if self.aux:
+            a = self.aux
+            state = 'connected' if attached else 'disconnected'
+            if (a.failed or a.drop_hold.locked() or a.manual_detach is not None
+                    or a.manual_inspection is not None or a.dock_pending or a.dock_exit
+                    or a.dock_stage or a.pending_print_fault or a.dock_open_until is not None
+                    or sensor['state'] != state or sensor['sensor_connected'] is not attached
+                    or sensor['diagnostic_only'] is not False or not 0 <= now-a.source.last <= .35
+                    or a.heater.get_status(now)['sensor_state'] != state
+                    or (attached and a.valid_samples < 9)):
+                raise ValueError(RACK_ERROR)
+        if any(heater.target_temp != target or
+               (not target and not cooling and heater.last_pwm_value != 0.) for heater in self.heaters):
+            raise ValueError(RACK_ERROR)
+        for name in read('heaters')['available_heaters']:
+            if name not in ('extruder', 'heater_generic Toolhead') and read(name)['target'] != 0:
+                raise ValueError(RACK_ERROR)
+        return xyz,pos,gpos,tuple(move['homing_origin'])
+
+    def move(self, action, slot):
+        self.h.phase = action.lower()
+        self.h.script('PREPARE_ACTION ACTION=%s TOOL=%d' % (action,slot))
+        self.h.toolhead.wait_moves()
+        if self.h.stop_requested or not self.h.active:
+            return False
+        self.pose = self.check(slot if action == 'DOCK' else -1, 0)
+        return True
+
+    def step(self):
+        h, d = self.h, self.data
+        slot = self.slots[d['done'] % len(self.slots)]
+        d['tool'] = slot+1
+        now = self.now()
+        if not self.confirmed:
+            if now >= self.until:
+                raise ValueError(RACK_ERROR)
+            return
+        if self.state == 'dock':
+            if self.check(-1,0) != self.pose:
+                raise ValueError(RACK_ERROR)
+            if now < self.next_time:
+                return
+            if not self.move('DOCK',slot):
+                return
+            self.state = 'wait'
+            self.next_time = self.now()+.5
+            if d['heat']:
+                self.owned = True
+                for heater in self.heaters:
+                    heater.set_temp(200.)
+                self.samples.clear()
+                self.deadline = self.now()+(self.aux.source.prime_timeout if self.aux else 120.)
+                h.phase = self.state = 'heating'
+                self.stable = None
+            return
+        if self.check(slot,200 if self.owned else 0,self.state=='off') != self.pose:
+            raise ValueError(RACK_ERROR)
+        if self.state == 'heating':
+            temps = [heater.get_temp(now)[0] for heater in self.heaters]
+            if self.aux:
+                from .detachable_heater_sensor import stalled_preheat
+                temps[1] = self.aux.source.get_status(now)['temperature']
+                if stalled_preheat(self.samples,now,temps[1],200.,self.aux.heater.last_pwm_value):
+                    h.finish('failed','Heating failure')
+                    return
+            if now >= self.deadline:
+                h.finish('failed','Diagnostic timeout')
+                return
+            if not all(math.isfinite(x) and 0 < x < 220 for x in temps):
+                raise ValueError(RACK_ERROR)
+            d['temps'] = [round(x,1) for x in temps]
+            if self.stable is None:
+                if min(temps) >= 200 and max(temps) <= 205:
+                    self.stable = now
+                return
+            if not all(195 <= x <= 205 for x in temps):
+                self.stable = None
+                return
+            if now-self.stable < .5:
+                return
+            self.off()
+            self.state = 'off'
+            self.deadline = self.now()+5.
+            return
+        if self.state == 'off':
+            if now >= self.deadline:
+                raise ValueError(RACK_ERROR)
+            if any(x.last_pwm_value != 0 for x in self.heaters):
+                return
+        elif now < self.next_time:
+            return
+        h.phase = 'park'
+        if not self.move('PARK',slot):
+            return
+        if h.status('gcode_macro TOOL_STATE')['parked_tool'] != slot:
+            raise ValueError(RACK_ERROR)
+        d['done'] += 1
+        if d['done'] == d['total']:
+            h.finish('passed','Test complete')
+        else:
+            self.state = 'dock'
+            self.next_time = self.now()+.3
+
+
 class Diagnostics:
     def __init__(self, config):
         self.printer = config.get_printer()
@@ -133,6 +339,32 @@ class Diagnostics:
 
     def control(self, request):
         action = request.get_str('action', 'status')
+        if action == 'tool_start':
+            try:
+                if (self.active or self.printing() or self.gcode.get_mutex().test()
+                        or request.get_int('serial') != self.serial
+                        or request.get_int('confirmed') != 1
+                        or self.status('idle_timeout')['state'] not in ('Ready','Idle')):
+                    raise ValueError(RACK_ERROR)
+                run = ToolTest(self, request.get_int('mask'), request.get_int('count'),
+                               request.get_int('heat'), request.get_str('token'))
+                run.acquire()
+            except Exception:
+                logging.exception('Tool change test preflight')
+                raise request.error(RACK_ERROR)
+            self.rack = run
+            self.start('toolchange')
+            self.data = run.data
+            request.send(self.get_status(self.reactor.monotonic()))
+            return
+        if action == 'tool_poll':
+            if self.active and self.kind == 'toolchange' and self.rack.token == request.get_str('token'):
+                now = self.reactor.monotonic()
+                if now < self.rack.until:
+                    self.rack.confirmed = True
+                    self.rack.until = now+4.
+            request.send(self.get_status(self.reactor.monotonic()))
+            return
         if action == 'factory_start':
             try:self.factory.begin(request.get_int('minutes'), request.get_str('token'))
             except (ValueError,KeyError) as exc:raise request.error(str(exc))
@@ -152,7 +384,7 @@ class Diagnostics:
                 raise request.error(str(exc))
             self.start(kind)
         elif action == 'stop':
-            self.stop_requested = True
+            self.stop(None)
         elif action != 'status':
             raise request.error('Unknown diagnostic action')
         request.send(self.get_status(self.reactor.monotonic()))
@@ -171,6 +403,11 @@ class Diagnostics:
 
     def stop(self, gcmd):
         self.stop_requested = True
+        if self.active and self.kind == 'toolchange':
+            try:
+                self.rack.off()
+            except Exception:
+                self.printer.invoke_shutdown('Toolhead heater safety stop: verification failed')
 
     def output(self, line):
         if self.active and self.kind == 'motor':
@@ -189,6 +426,10 @@ class Diagnostics:
     def tick(self, eventtime):
         if not self.active:
             return self.reactor.NEVER
+        if self.active and self.kind == 'toolchange' and self.gcode.get_mutex().test():
+            # A competing command must never let heating continue unattended.
+            self.finish('failed', RACK_ERROR)
+            return self.reactor.NEVER
         if self.gcode.get_mutex().test():
             return eventtime + .2
         try:
@@ -201,6 +442,8 @@ class Diagnostics:
                         self.finish('failed', 'A print started; diagnostics interrupted', cleanup=False)
                     elif self.stop_requested:
                         self.finish('stopped', 'Diagnostic stopped')
+                    elif self.kind == 'toolchange':
+                        self.rack.step()
                     elif eventtime - self.started > (300 if self.kind == 'motor' else 180 if self.kind in ('fan','probe') else 120):
                         self.finish('failed', 'Diagnostic timeout')
                     elif self.kind in ('motor', 'probe', 'heater', 'fan') and self.status(
@@ -218,8 +461,10 @@ class Diagnostics:
                     self._owns_mutex = False
         except Exception as exc:
             logging.exception('LUGO diagnostic failed')
-            self.finish('failed', str(exc))
-        return self.reactor.monotonic() + .2 if self.active else self.reactor.NEVER
+            if self.active:
+                self.finish('failed', RACK_ERROR if self.kind == 'toolchange' else str(exc))
+        delay = .05 if self.kind == 'toolchange' else .2
+        return self.reactor.monotonic() + delay if self.active else self.reactor.NEVER
 
     def script(self, text):
         if self._owns_mutex:
@@ -501,6 +746,9 @@ class Diagnostics:
                 self.data.setdefault('cleanup_errors', []).append(script)
 
     def finish(self, outcome, message, cleanup=True):
+        if self.kind == 'toolchange':
+            self.active = False
+            self.rack.close()
         if cleanup:
             if self.kind == 'factory':self.factory.cleanup()
             else:self.cleanup()
@@ -529,7 +777,7 @@ class Diagnostics:
             profile = heater_profile(self.status('configfile').get('settings', {}))
         except ValueError as exc:
             profile = {'error': str(exc)}
-        return {'heater_profile': profile, 'factory_qc_version': 3, 'active': self.active, 'kind': self.kind, 'phase': self.phase,
+        return {'heater_profile': profile, 'tool_test_version': 1, 'factory_qc_version': 3, 'active': self.active, 'kind': self.kind, 'phase': self.phase,
                 'serial': self.serial, 'data': getattr(self, 'data', {}),
                 'elapsed': round(eventtime-self.started, 1) if self.active else 0,
                 'result': self.result, 'results': self.results,
