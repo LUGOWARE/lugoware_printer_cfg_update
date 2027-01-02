@@ -42,6 +42,17 @@ def dock_digest(body):
     return hashlib.sha256(body.rstrip().encode()).hexdigest()
 
 
+def stock_w351(text):
+    # 34e0353 W toolhead model compiled by the 1.3.35 installer e8f7cd8.
+    # Old factory F45000 (dock) / F40000 (prime) share one modern key.
+    # Only recognise the complete unmodified set, never a user-edited path.
+    if not re.search(r'(?m)^#\s*FLEX4_W_V3\.5\.1\s*$', text[:8192]):
+        return False
+    blocks = sorted((m[1], dock_digest(m[0])) for m in DOCK_BLOCK.finditer(text))
+    return hashlib.sha256(repr(blocks).encode()).hexdigest() == (
+        "eff8b58925f26e1813d5413d378dc67b5f969b1ae47e71c374587c041d96f18f")
+
+
 def station_error(home):
     messages = {
         'ko': '도킹·파킹 좌표와 속도를 확인하세요',
@@ -354,7 +365,8 @@ class Motion(LegacyPositions):
             if key.endswith('toolhead') and name.startswith('DOCK_TOOL_'):
                 body = clean_aux_dock(body)
             self.stock[name] = body
-        if dock_profile(source)==key and 'variable_retry_exit_feeds:' in source:
+        if (dock_profile(source)==key and 'variable_retry_exit_feeds:' in source
+                and not (key=='Wtoolhead' and stock_w351(source))):
             seen = set()
             for m in DOCK_BLOCK.finditer(source):
                 name = m[1]

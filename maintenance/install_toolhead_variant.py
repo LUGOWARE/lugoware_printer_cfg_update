@@ -1,5 +1,5 @@
 """M5P opt-in auxiliary heater profile. Pure planning before transactional writes."""
-from rack_motion import (DOCK_BLOCK, dock_profile, dock_digest, station_error,
+from rack_motion import (DOCK_BLOCK, dock_profile, dock_digest, station_error, stock_w351,
     LegacyPositions, manual_feed_block, clean_aux_dock, _DOCK_SET_COMMENT, _DOCK_WAIT_COMMENT)
 import argparse
 import ast
@@ -1365,6 +1365,8 @@ class LocalDock:
         self.key = key
         self.stock = {}
         self.edits = {}
+        if key == 'Wtoolhead' and stock_w351(source):
+            return
         if not key or dock_profile(source) != key or 'variable_retry_exit_feeds:' not in source:
             return
         db = json.loads((Path(__file__).with_name('toolhead_variant') / 'dock_retry_paths.json').read_bytes())['installed_stock']
