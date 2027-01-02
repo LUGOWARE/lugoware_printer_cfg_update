@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.86",
-    "date": "2026/12/31",
+    "version": "1.3.87",
+    "date": "2027/01/02",
     "notes": {
       "ko": [
-        "툴체인지 점검 중 다른 메뉴를 조회할 수 있습니다. 독립 감시가 정상일 때 화면이 60초 내에 다시 연결되면 진행 상황이 복원됩니다. 점검 중에는 자리를 비우지 마세요. 보조 히터의 지연된 출력 증가 요청만 최대 200ms까지 처리합니다."
+        "도킹·파킹 설정이 허용 범위를 벗어나도 값을 보존하고 시스템과 화면을 업데이트합니다. 동작 잠금을 해제하려면 표시된 설정을 수정하고 FIRMWARE_RESTART를 실행하세요."
       ],
       "en": [
-        "View other menus during tool change tests. With supervision healthy, reconnect the screen within 60 seconds to restore progress. Stay with the printer. Only delayed auxiliary heater power increases get up to 200 ms."
+        "System and screen updates preserve out-of-range docking and parking settings. Motion stays locked until you correct the indicated settings and run FIRMWARE_RESTART."
       ],
       "ja": [
-        "ツール交換テスト中に他のメニューを閲覧できます。独立監視が正常で、画面が60秒以内に再接続すると進捗表示が復元されます。プリンターから離れないでください。補助ヒーターの出力増加要求が遅延した場合のみ最大200msまで対応します。"
+        "着脱設定が範囲外でも値を保持してシステムと画面を更新します。動作ロックを解除するには表示された設定を修正し、FIRMWARE_RESTART を実行してください。"
       ],
       "zh_CN": [
-        "换头测试期间可查看其他菜单。独立监控正常且屏幕在60秒内重新连接时，恢复进度显示。请勿离开打印机。仅对延迟的辅助加热器功率增加请求允许最长200毫秒。"
+        "取放工具设置超出范围时，系统和屏幕仍可更新并保留原值。请修正提示的设置并执行 FIRMWARE_RESTART 以解除运动锁定。"
       ],
       "zh_TW": [
-        "換頭測試期間可檢視其他選單。獨立監控正常且螢幕在60秒內重新連線時，恢復進度顯示。請勿離開印表機。僅對延遲的輔助加熱器功率增加要求允許最長200毫秒。"
+        "取放工具設定超出範圍時，系統和螢幕仍可更新並保留原值。請修正提示的設定並執行 FIRMWARE_RESTART 以解除運動鎖定。"
       ],
       "es": [
-        "Puede consultar otros menús durante la prueba de cambio de herramienta. Con la supervisión activa, vuelva a conectar la pantalla en 60 segundos para recuperar el progreso. No se aleje de la impresora. Solo las solicitudes tardías de aumento de potencia del calentador auxiliar admiten hasta 200 ms."
+        "Las actualizaciones del sistema y la pantalla conservan los ajustes de acoplamiento y estacionamiento fuera de rango. Corrija los ajustes indicados y ejecute FIRMWARE_RESTART para desbloquear el movimiento."
       ],
       "jp": [
-        "ツール交換テスト中に他のメニューを閲覧できます。独立監視が正常で、画面が60秒以内に再接続すると進捗表示が復元されます。プリンターから離れないでください。補助ヒーターの出力増加要求が遅延した場合のみ最大200msまで対応します。"
+        "着脱設定が範囲外でも値を保持してシステムと画面を更新します。動作ロックを解除するには表示された設定を修正し、FIRMWARE_RESTART を実行してください。"
       ],
       "zh": [
-        "换头测试期间可查看其他菜单。独立监控正常且屏幕在60秒内重新连接时，恢复进度显示。请勿离开打印机。仅对延迟的辅助加热器功率增加请求允许最长200毫秒。"
+        "取放工具设置超出范围时，系统和屏幕仍可更新并保留原值。请修正提示的设置并执行 FIRMWARE_RESTART 以解除运动锁定。"
       ]
     }
   }

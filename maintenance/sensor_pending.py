@@ -6,6 +6,36 @@ import re
 import sys
 import tempfile
 
+def motion_reason(info):
+    """Confirm the exact lock against this release and the on-disk profile."""
+    if info.get('state') != 'error':
+        return ''
+    first = str(info.get('state_message') or '').split('\n', 1)[0].strip()
+    if not first.startswith('LUGO_MOTION_LOCK '):
+        return ''
+    import hashlib
+    import rack_motion as rack
+    home = Path.home().resolve()
+    if Path(info.get('config_file') or '').resolve() != home/'printer_data/config/printer.cfg':
+        return ''
+    path = home/'klipper/klippy/extras/lugo_motion.py'
+    try:
+        digest = hashlib.sha256(path.with_suffix('.json').read_bytes()).hexdigest()
+        expected = Path(rack.__file__).read_bytes().replace(
+            b'_SPEC_ID = None', b'_SPEC_ID = '+repr(digest).encode(), 1)
+        if path.read_bytes()!=expected:
+            return ''
+        rack.preview(path, digest)
+    except rack.MotionRangeError as exc:
+        # Locale can differ between Klipper and the installer.
+        prefix = rack.lock_message(home, exc).split(' · ',2)[:2]
+        if first.split(' · ',2)[:2]==prefix and first.split(' · ')[-1] in rack.LOCK_TEXT.values():
+            return first
+    except (OSError, TypeError, ValueError, KeyError):
+        pass
+    return ''
+
+
 # Only Klipper's non-operational states. Never infer readiness or reset a fault.
 def reason(info):
     state = info.get('state')
@@ -16,6 +46,8 @@ def reason(info):
                  r'lost communication|protocol error|emergency stop|short circuit', message, re.I):
         return ''
     first = message.partition('\n')[0].strip()
+    if first.startswith('LUGO_MOTION_LOCK '):
+        return motion_reason(info)
     if re.fullmatch(r"(?:MCU '[^']+' shutdown: )?ADC out of range", first, re.I):
         return first
     if state == 'error' and re.match(
@@ -46,6 +78,8 @@ def reason(info):
 def defer_runtime(info, request, chip, expected):
     if not reason(info) or not os.getenv('LUGOWARE_SENSOR_RUN'):
         return False
+    if expected and motion_reason(info):
+        return False
     try:
         mcu = request('/printer/objects/query?mcu')['status']['mcu']
     except (OSError, KeyError, RuntimeError, ValueError):
@@ -62,6 +96,10 @@ def defer(info):
     fault = reason(info)
     if not folder or not fault or (Path(folder)/'require-live-mcu').exists():
         return False
+    if fault.startswith('LUGO_MOTION_LOCK '):
+        (Path(folder)/'motion-runtime-deferred').write_text(fault, encoding='utf8')
+        print(fault, flush=True)
+        return True
     (Path(folder) / 'sensor-runtime-deferred').write_text(fault, encoding='utf8')
     print('[센서 점검 대기] ' + fault + ' / Runtime verification pending. Do not heat or print.')
     return True
@@ -75,6 +113,11 @@ def finish(info, marker, deferred):
         if marker.exists():
             marker.unlink()
         return True
+    if fault.startswith('LUGO_MOTION_LOCK '):
+        print(fault, flush=True)
+        print('LUGOWARE_UPDATE_RESULT ' + json.dumps(dict(
+            state='installed_motion_pending', ready=False, reason=fault)))
+        return False
     result = dict(state='installed_sensor_pending', ready=False, reason=fault)
     marker.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile('w', dir=marker.parent, delete=False, encoding='utf8') as f:

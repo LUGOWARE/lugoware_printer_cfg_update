@@ -177,3 +177,30 @@ class RackTests(unittest.TestCase):
             self.assertLess(raw.index('dock_03_y'),raw.index('dock_contact_x'))
             self.assertLess(raw.index('dock_58_y'),raw.index('prime_y ='))
             self.assertLess(raw.index('prime_y ='),raw.index('park_approach_x'))
+
+    def test_staged_profile_never_approves_rounded_import(self):
+        import rack_motion as rack
+        p, text = self.fixture('Wtoolhead')
+        block = next(m[0] for m in rack.DOCK_BLOCK.finditer(text)
+                     if m[1]=='Prime_Calibrate_1')
+        edited = text.replace(block,block.replace('X367.5 ', 'X367.55555 ',1))
+        for existing in (False, True):
+            if existing:
+                p.path.write_bytes(p.serialize())
+            q = Motion(self.home,self.assets,p.key,edited,staging=True)
+            self.assertTrue(q.pending_values)
+            changes = {}
+            q.render(text,changes)
+            self.assertIn(b'prime_x = 367.55555',changes[p.path])
+            p.path.write_bytes(changes[p.path])
+            with self.assertRaisesRegex(rack.MotionRangeError,'T2.prime_x'):
+                Motion(self.home,self.assets,p.key,'')
+        with self.assertRaises(ValueError):
+            p.numeric('367.5000000000000001', ('T2','dock_60_x'))
+
+    def test_staging_limits_are_not_syntax_exceptions(self):
+        p, text = self.fixture('Wtoolhead')
+        for bad in (b'NaN',b'1e3',b'300\n[gcode_macro EXTRA]'):
+            p.path.write_bytes(p.serialize().replace(b'248.5',bad,1))
+            with self.assertRaises(ValueError):
+                Motion(self.home,self.assets,p.key,text,staging=True)

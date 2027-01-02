@@ -1429,7 +1429,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     key = model and model + ('legacy' if legacy else variant)
     live = base_path.read_text(encoding='utf-8-sig') if base_path.is_file() else ''
     previous_base = dock_previous(home, live)
-    positions = LegacyPositions(home, previous_base, assets) if legacy else None
+    positions = LegacyPositions(home, previous_base, assets, staging=True) if legacy else None
     local = LocalDock(previous_base, key)
     if legacy and dock_profile(base) == 'Wlegacy':
         db = json.loads((assets/'dock_retry_paths.json').read_bytes())['installed_stock']
@@ -1440,7 +1440,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     motion = None
     if key and model in ('M','L','W') and (dock_profile(base) or '[gcode_macro DOCK_TOOL_0]' in base):
         from rack_motion import Motion
-        motion = Motion(home, assets, key, previous_base, positions)
+        motion = Motion(home, assets, key, previous_base, positions, staging=True)
         # Rebuild executable recovery paths exclusively from release templates.
         local.edits = {k:v for k,v in local.edits.items() if not k.startswith('_TOOL_RETRY_')}
     marker = home / '.local/share/lugoware/variant.json'
@@ -1459,7 +1459,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
             changes[verifier] = updated_verifier.encode()
     if variant == 'standard' and not is_auxiliary(previous) and not experimental:
         organized = organize_printer_header(legacy_header(header) if legacy else header, order, model)
-        if organized != original_header:
+        if motion or organized != original_header:
             changes[header_path] = organized.encode()
         changes[marker] = json.dumps({'variant': variant}).encode()
         new = paused_tools.strip_config(prepare_extrusion_distance(strip_prime_exit_checkpoint(base)))
@@ -1670,15 +1670,15 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
     if legacy_selected(home, variant, os.environ.get('LUGOWARE_BRANCH','FLEX4_W').split('_')[-1]):
         legacy_payload(assets)
         live = home/'printer_data/config/printer_base.cfg'
-        LegacyPositions(home, dock_previous(home, live.read_text(encoding='utf-8-sig') if live.is_file() else ''), assets)
+        LegacyPositions(home, dock_previous(home, live.read_text(encoding='utf-8-sig') if live.is_file() else ''), assets, staging=True)
     live = home/'printer_data/config/printer_base.cfg'
     branch = os.environ.get('LUGOWARE_BRANCH','').split('_')[-1]
     if live.is_file() and branch in ('M','L','W'):
         from rack_motion import Motion
         previous_base = dock_previous(home,live.read_text(encoding='utf-8-sig'))
         legacy = legacy_selected(home,variant,branch)
-        positions = LegacyPositions(home,previous_base,assets) if legacy else None
-        Motion(home,assets,branch+('legacy' if legacy else variant),previous_base,positions)
+        positions = LegacyPositions(home,previous_base,assets, staging=True) if legacy else None
+        Motion(home,assets,branch+('legacy' if legacy else variant),previous_base,positions, staging=True)
     install_design3.plan(home / 'KlipperScreen')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))
     json.loads((assets / 'translations.json').read_text(encoding='utf-8'))

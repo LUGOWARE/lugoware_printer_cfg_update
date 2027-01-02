@@ -1,5 +1,6 @@
 """Compile per-profile rack settings. Never derive executable code from INI values."""
 import configparser
+from decimal import Decimal
 import json
 import re
 
@@ -53,7 +54,7 @@ def station_error(home):
     return "tool_position.cfg · " + messages[language(home)]
 
 
-def language(home):
+def screen_language(home):
     try:
         text = (home/'printer_data/config/KlipperScreen.conf').read_text(encoding='utf-8-sig')
         languages = re.findall(r'(?mi)^(?:#~#)?[ \t]*language[ \t]*[:=][ \t]*([\w-]+)', text)
@@ -63,8 +64,17 @@ def language(home):
     if lang == 'system_lang':
         lang = os.environ.get('LANG', 'en').split('.')[0]
     lang = lang.lower().replace('-', '_')
+    return lang
+
+
+def language(home):
+    lang = screen_language(home)
     code = lang if lang=='zh_tw' else lang.split('_')[0]
     return 'ja' if code=='jp' else code if code in ('ko','ja','zh','zh_tw','es') else 'en'
+
+
+class MotionRangeError(ValueError):
+    """Only an otherwise well-formed numeric profile outside its envelope."""
 
 
 class LegacyPositions:
@@ -108,7 +118,7 @@ class LegacyPositions:
             ('PARK_'+i, 'park', [{'x':('dock',59),'y':('dock',58)},3,5,6,7,8,None,
                                   0,{'y':('park',2)},3,5,6,7,8,None])]
 
-    def __init__(self, home, source, assets):
+    def __init__(self, home, source, assets, *, staging=False):
         self.error = station_error(home)
         self.home = home
         self.path = home/'printer_data/config/tool_position.cfg'
@@ -143,7 +153,7 @@ class LegacyPositions:
                             key = '%s_%02d_%s' % (name.lower(),j+1,axis)
                         coord = link[axis] = (station,key)
                         self.defaults[coord] = default
-                        val = float(actual[axis][0])
+                        val = self.numeric(actual[axis][0], coord)
                         if val != default:
                             self.require(self.values.get(coord,val) == val, station+'.'+key)
                             self.values[coord] = val
@@ -154,7 +164,7 @@ class LegacyPositions:
             if name in edits:
                 rows = self.moves(edits[name])
                 self.require(len(rows)==1 and set(rows[0])=={'x'}, name)
-                self.values[key] = float(rows[0]['x'][0])
+                self.values[key] = self.numeric(rows[0]['x'][0], key)
         if self.path.exists():
             self.require(self.path.is_file() and self.path.stat().st_size < 65536, 'file')
             parser = configparser.ConfigParser(interpolation=None,inline_comment_prefixes=('#',';'))
@@ -165,12 +175,30 @@ class LegacyPositions:
                 fields = {(s.split('.')[-1],k):v for s in parser.sections() for k,v in parser.items(s)}
                 self.require(fields.keys() == self.defaults.keys(), 'T1–T4')
                 for coord, raw in fields.items():
-                    self.require(re.fullmatch(r'\d+(?:\.\d{1,4})?', raw), '.'.join(coord))
-                    self.values[coord] = float(raw)
+                    self.values[coord] = self.numeric(raw, coord)
             except (configparser.Error, UnicodeError) as exc:
                 raise ValueError(self.error) from exc
+        for coord, value in self.defaults.items():
+            self.values.setdefault(coord, value)
+        self.check_envelope(staging, self.validate_positions)
+
+    def check_envelope(self, staging, validate):
+        self.pending_values = None
+        try:
+            validate()
+        except ValueError as exc:
+            if not staging:
+                raise MotionRangeError(str(exc)) from exc
+            # Build *only* the inert template and its checksums. Keep user
+            # input separate. Klipper always reloads it with strict validation.
+            self.pending_values = self.values
+            self.values = self.defaults.copy()
+            self.ends = {}
+            validate()
+
+    def validate_positions(self):
         for coord, original in self.defaults.items():
-            val = self.values.setdefault(coord,original)
+            val = self.values[coord]
             # Never cross stations or expand the verified service envelope.
             self.require(abs(val-original) <= 3 and round(val,4) == val
                          and 10 <= val <= (379 if coord[1].endswith('_x') else 255), '.'.join(coord))
@@ -188,9 +216,17 @@ class LegacyPositions:
                 self.require(read('dock_%02d_y'%j) > read('dock_%02d_y'%(j+1)), station)
             self.ends[station] = dock, exits, park
 
+    def numeric(self, raw, coord):
+        # Never convert an out-of-envelope edit into a valid rounded position.
+        self.require(re.fullmatch(r'[+-]?(?:\d{1,5}(?:\.\d{0,16})?|\.\d{1,16})', raw),
+                     '.'.join(coord))
+        value = float(raw)
+        self.require(Decimal(raw) == Decimal(str(value)), '.'.join(coord))
+        return value
+
     @staticmethod
     def number(v):
-        return ('%.4f'%v).rstrip('0').rstrip('.')
+        return format(Decimal(str(v)), 'f').rstrip('0').rstrip('.') if v != int(v) else str(int(v))
 
     def serialize(self):
         lang = language(self.home)
@@ -199,7 +235,7 @@ class LegacyPositions:
             lines.append('['+self.header+'.'+station+']')
             for (tool,key) in self.defaults:
                 if tool == station:
-                    lines.append(key+' = '+self.number(self.values[tool,key])+'  # '+hint(key,lang))
+                    lines.append(key+' = '+self.number((self.pending_values or self.values)[tool,key])+'  # '+hint(key,lang))
             lines.append('')
         return '\n'.join(lines).encode()
 
@@ -257,7 +293,7 @@ class LegacyPositions:
         self.require(seen==self.links.keys() and self.pins.keys()==LEGACY_PINS.keys(), 'T1–T4')
         text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_X=)[\d.]+',
                       lambda m:m[1]+self.number(self.values['common','change_tool_x']),text)
-        if not self.path.exists() or self.path.read_bytes()!=self.serialize():
+        if not self.path.exists() or (not self.pending_values and self.path.read_bytes()!=self.serialize()):
             changes[self.path] = self.serialize()
         return text
 
@@ -296,7 +332,7 @@ class Motion(LegacyPositions):
     feed = re.compile(r'\bF(\d+)(?=\s|$)')
     retry = '_TOOL_RETRY_'
 
-    def __init__(self, home, assets, key, source, legacy=None):
+    def __init__(self, home, assets, key, source, legacy=None, *, staging=False):
         self.key = key
         self.legacy = legacy
         self.home = home
@@ -338,7 +374,7 @@ class Motion(LegacyPositions):
         for name in ('CHANGE_TOOL','PREPARE_ACTION'):
             self.link(name,'common',name.lower(),[0])
         self.load()
-        self.validate()
+        self.check_envelope(staging, self.validate)
 
     def rows(self, text, retry=False):
         rows = self.moves(text)
@@ -477,9 +513,7 @@ class Motion(LegacyPositions):
         else:
             self.require(fields.keys()==self.defaults.keys(), 'T1–T4')
             self.migrate_names = True
-        for k,raw in fields.items():
-            self.require(re.fullmatch(r'\d{1,5}(?:\.\d{1,4})?',raw),'.'.join(k))
-        return {k:float(raw) for k,raw in fields.items()}
+        return {k:self.numeric(raw, k) for k,raw in fields.items()}
 
     def load(self):
         try:
@@ -522,7 +556,7 @@ class Motion(LegacyPositions):
                 for axis,coord in link.items():
                     if coord is None:
                         continue
-                    value = float(row[axis][0])
+                    value = self.numeric(row[axis][0], coord)
                     if value == self.previous[coord]:
                         continue
                     self.require(changed.get(coord,value)==value and
@@ -653,28 +687,33 @@ class Motion(LegacyPositions):
             x = self.number(self.values['common','change_tool_01_x'])
             text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_X=)[\d.]+',lambda m:m[1]+x,text)
         self.output = text
+        self.save_input(changes, self.pending_values or self.values)
+        snapshot = json.dumps({'applied':self.serialize().decode(),'retry':self.next_retry},sort_keys=True).encode()
+        if not self.state.exists() or self.state.read_bytes()!=snapshot:
+            changes[self.state] = snapshot
+        return text
+
+    def save_input(self, changes, values):
+        if self.pending_values and self.path.exists() and self.incoming == values:
+            return
         if not self.path.exists() or self.migrate_names:
-            changes[self.path] = self.serialize()
-        elif self.incoming != self.values:
+            changes[self.path] = self.serialize_values(values)
+        elif self.incoming != values:
             # Preserve operator notes, section order, whitespace and units.
             lines = self.input_text.splitlines(keepends=True)
             station = None
-            updates = {(t,self.field(k)):self.number(v) for (t,k),v in self.values.items()
+            updates = {(t,self.field(k)):self.number(v) for (t,k),v in values.items()
                        if self.incoming[t,k] != v}
             for i,line in enumerate(lines):
                 header = re.match(r'\s*\[.*\.(common|T[1-4])\]', line)
                 if header:
                     station = header[1]
-                item = re.match(r'\s*(\w+)\s*[:=]\s*([\d.]+)', line)
+                item = re.match(r'\s*(\w+)\s*[:=]\s*([+-]?[\d.]+)', line)
                 if item and (station,item[1].lower()) in updates:
                     lines[i] = line[:item.start(2)] + updates[station,item[1].lower()] + line[item.end(2):]
             revised = ''.join(lines)
-            self.require(self.parse(revised)==self.values,self.path.name)
+            self.require(self.parse(revised)==values,self.path.name)
             changes[self.path] = revised.encode()
-        snapshot = json.dumps({'applied':self.serialize().decode(),'retry':self.next_retry},sort_keys=True).encode()
-        if not self.state.exists() or self.state.read_bytes()!=snapshot:
-            changes[self.state] = snapshot
-        return text
 
     def verify_retry(self,name):
         if name not in self.edits:
@@ -690,7 +729,10 @@ class Motion(LegacyPositions):
     def bind(self,changes):
         path = self.home/'flex_xy151/route_pins.py'
         self.require(path in changes,'route_pins')
-        if self.home/'printer_data/config/printer.cfg' in changes:
+        header = self.home/'printer_data/config/printer.cfg'
+        if self.pending_values or (self.legacy and self.legacy.pending_values):
+            self.require(header in changes, header.name)
+        if header in changes:
             install_runtime(self,changes)
         if not self.legacy and self.values == self.defaults:
             return
@@ -811,11 +853,11 @@ def install_runtime(plan, changes):
     changes[path] += b'\nRACK_RUNTIME = True\n'
 
 
-def preview(filename):
+def preview(filename, spec_id=_SPEC_ID):
     file = Path(filename).resolve()
     home = file.parents[3]
     payload = file.with_suffix('.json').read_bytes()
-    if hashlib.sha256(payload).hexdigest()!=_SPEC_ID:
+    if hashlib.sha256(payload).hexdigest()!=spec_id:
         raise ValueError('lugo_motion.json')
     spec = json.loads(payload)
     key,stock = spec['key'],spec['stock']
@@ -847,6 +889,52 @@ class ActiveMotion:
 
     def get_status(self,eventtime):
         return {'generation':self.generation,'session':self.session}
+
+
+LOCK_TEXT = {
+    "en": "Motion is locked. Check and correct the docking and parking coordinates and speeds, then run FIRMWARE_RESTART.",
+    "ko": "동작이 잠겼습니다. 도킹·파킹 좌표와 속도를 확인하고 수정한 뒤 FIRMWARE_RESTART를 실행하세요.",
+    "jp": "動作がロックされています。ドッキングとパーキングの座標と速度を確認・修正してから、FIRMWARE_RESTART を実行してください。",
+    "zh_CN": "运动已锁定。请检查并修正取放工具时的坐标和速度，然后执行 FIRMWARE_RESTART。",
+    "zh_TW": "運動已鎖定。請檢查並修正取放工具時的座標和速度，然後執行 FIRMWARE_RESTART。",
+    "de": "Bewegungen sind gesperrt. Prüfe und korrigiere die Koordinaten und Geschwindigkeiten für das Andocken und Parken. Führe danach FIRMWARE_RESTART aus.",
+    "fr": "Les mouvements sont verrouillés. Vérifiez et corrigez les coordonnées et les vitesses d’accostage et de stationnement, puis exécutez FIRMWARE_RESTART.",
+    "es": "El movimiento está bloqueado. Comprueba y corrige las coordenadas y velocidades de acoplamiento y estacionamiento. Después, ejecuta FIRMWARE_RESTART.",
+    "it": "Il movimento è bloccato. Controlla e correggi le coordinate e le velocità di aggancio e parcheggio, quindi esegui FIRMWARE_RESTART.",
+    "pt": "O movimento está bloqueado. Verifique e corrija as coordenadas e as velocidades de acoplamento e estacionamento e depois execute FIRMWARE_RESTART.",
+    "pt_BR": "O movimento está bloqueado. Verifique e corrija as coordenadas e as velocidades de acoplamento e estacionamento. Em seguida, execute FIRMWARE_RESTART.",
+    "nl": "Beweging is geblokkeerd. Controleer en corrigeer de coördinaten en snelheden voor het aankoppelen en parkeren. Voer daarna FIRMWARE_RESTART uit.",
+    "da": "Bevægelse er låst. Kontrollér og ret koordinater og hastigheder for tilkobling og parkering. Kør derefter FIRMWARE_RESTART.",
+    "sv": "Rörelser är låsta. Kontrollera och korrigera koordinaterna och hastigheterna för dockning och parkering. Kör sedan FIRMWARE_RESTART.",
+    "ru": "Движение заблокировано. Проверьте и исправьте координаты и скорости стыковки и парковки, затем выполните FIRMWARE_RESTART.",
+    "uk": "Рух заблоковано. Перевірте й виправте координати та швидкості стикування й паркування, потім виконайте FIRMWARE_RESTART.",
+    "pl": "Ruch jest zablokowany. Sprawdź i popraw współrzędne oraz prędkości dokowania i parkowania, a następnie wykonaj polecenie FIRMWARE_RESTART.",
+    "cs": "Pohyb je zablokován. Zkontrolujte a opravte souřadnice a rychlosti dokování a parkování. Poté spusťte příkaz FIRMWARE_RESTART.",
+    "sk": "Pohyb je zablokovaný. Skontrolujte a opravte súradnice a rýchlosti dokovania a parkovania. Potom spustite príkaz FIRMWARE_RESTART.",
+    "sl": "Premikanje je zaklenjeno. Preverite in popravite koordinate in hitrosti priklopa in parkiranja, nato izvedite ukaz FIRMWARE_RESTART.",
+    "hr": "Kretanje je blokirano. Provjerite i ispravite koordinate i brzine spajanja i parkiranja, a zatim izvršite naredbu FIRMWARE_RESTART.",
+    "rs": "Kretanje je blokirano. Proverite i ispravite koordinate i brzine spajanja i parkiranja, a zatim izvršite komandu FIRMWARE_RESTART.",
+    "bg": "Движението е блокирано. Проверете и коригирайте координатите и скоростите за скачване и паркиране, след което изпълнете FIRMWARE_RESTART.",
+    "hu": "A mozgás zárolva van. Ellenőrizze és javítsa a dokkolás és a parkolás koordinátáit és sebességeit, majd futtassa a FIRMWARE_RESTART parancsot.",
+    "et": "Liikumine on lukustatud. Kontrollige ja parandage dokkimise ja parkimise koordinaate ning kiirusi, seejärel käivitage käsk FIRMWARE_RESTART.",
+    "lt": "Judėjimas užblokuotas. Patikrinkite ir pataisykite prijungimo ir pastatymo į stovą koordinates bei greičius, tada vykdykite komandą FIRMWARE_RESTART.",
+    "tr": "Hareket kilitlendi. Takım alma ve park etme koordinatlarını ve hızlarını kontrol edip düzeltin, ardından FIRMWARE_RESTART komutunu çalıştırın.",
+    "vi": "Chuyển động đã bị khóa. Hãy kiểm tra và chỉnh lại tọa độ và tốc độ khi gắn đầu in và đưa đầu in về giá, sau đó chạy lệnh FIRMWARE_RESTART.",
+    "ar": "تم قفل الحركة. تحقّق من إحداثيات وسرعات تركيب الأداة وإعادتها إلى الحامل وصحّحها، ثم نفّذ الأمر FIRMWARE_RESTART.",
+    "fa": "حرکت قفل شده است. مختصات و سرعت‌های اتصال ابزار و بازگرداندن آن به جایگاه را بررسی و اصلاح کنید، سپس فرمان FIRMWARE_RESTART را اجرا کنید.",
+    "he": "התנועה נעולה. יש לבדוק ולתקן את הקואורדינטות והמהירויות של חיבור הכלי והחזרתו למעמד, ולאחר מכן להפעיל את הפקודה FIRMWARE_RESTART.",
+    "de_formal": "Bewegungen sind gesperrt. Prüfen und korrigieren Sie die Koordinaten und Geschwindigkeiten für das Andocken und Parken. Führen Sie danach FIRMWARE_RESTART aus.",
+    "ja": "動作がロックされています。ドッキングとパーキングの座標と速度を確認・修正してから、FIRMWARE_RESTART を実行してください。"
+}
+
+
+def lock_message(home, exc):
+    lang = screen_language(home)
+    texts = {k.lower().replace('-', '_'):v for k,v in LOCK_TEXT.items()}
+    lang = {'zh':'zh_cn', 'zh_hant':'zh_tw','zh_hans':'zh_cn'}.get(lang,lang)
+    text = texts.get(lang) or texts.get(lang.split('_')[0],texts['en'])
+    name, _, field = str(exc).split(' · ',2)
+    return 'LUGO_MOTION_LOCK ' + name + ' · ' + field + ' · ' + text
 
 
 def load_config(config):
@@ -881,6 +969,10 @@ def load_config(config):
                                 if re.fullmatch(r'gcode_macro (?:PARK_[0-3]|PREPARE_ACTION)', name)}
         motion.auxiliary = meta['key'].endswith('toolhead')
         return motion
+    except MotionRangeError as exc:
+        import logging
+        logging.exception("LUGO_MOTION_LOCK")
+        raise config.error(lock_message(home, exc)) from exc
     except Exception as exc:
         import logging
         logging.exception('LUGO_MOTION')

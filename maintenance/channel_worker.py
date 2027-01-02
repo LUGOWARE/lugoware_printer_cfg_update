@@ -307,7 +307,7 @@ def run(channel):
                 if channel == 'config':
                     os.environ['LUGOWARE_SENSOR_RUN'] = str(backup)
                     apply_config(snapshot, home, backup)
-                    if (backup/'sensor-runtime-deferred').exists():
+                    if (backup/'sensor-runtime-deferred').exists() or (backup/'motion-runtime-deferred').exists():
                         from sensor_pending import finalize
                         finalize()
                 else:

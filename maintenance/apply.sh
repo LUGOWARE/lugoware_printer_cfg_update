@@ -139,14 +139,16 @@ else
     python3 "$ASSET_DIR/wait_ready.py" "$ASSET_DIR/../firmware/firmware.bin"
 fi
 python3 "$ASSET_DIR/usb_identity.py" verify "$usb_plan"
-if [[ -f "$BACKUP_DIR/sensor-runtime-deferred" ]]; then
+if [[ -f "$BACKUP_DIR/motion-runtime-deferred" ]]; then
+    status "$(cat "$BACKUP_DIR/motion-runtime-deferred")"
+elif [[ -f "$BACKUP_DIR/sensor-runtime-deferred" ]]; then
     status '[센서 점검 대기] USB 경로 확인, 런타임 검증 보류'
 else
     status '[확인 완료] 펌웨어 정책 검증 및 Klipper READY'
 fi
 stage='히터 테스트 코드 실행 검증'
 python3 "$ASSET_DIR/verify_multi_pin.py" "$KLIPPER_DIR"
-[[ -f "$BACKUP_DIR/sensor-runtime-deferred" ]] || status '[확인 완료] 히터 점검: 설치된 히터 구성에 맞는 실행 조건 검증'
+[[ -f "$BACKUP_DIR/sensor-runtime-deferred" || -f "$BACKUP_DIR/motion-runtime-deferred" ]] || status '[확인 완료] 히터 점검: 설치된 히터 구성에 맞는 실행 조건 검증'
 stage='KlipperScreen 여러 줄 안내 패치'
 status '[진행] KlipperScreen prompts.py 패치 및 문법 검사'
 bash "$ASSET_DIR/apply_prompts.sh"
