@@ -42,6 +42,7 @@ def check_motion(d):
         _,_,meta = runpy.run_path(str(path))['preview'](path)
         if (active!=meta['generation'] or set(meta['stations'])!=set(TOOLS)
                 or meta['key'].endswith('toolhead')!=policy.AUXILIARY
+                or meta['key']!=getattr(route_pins,'RACK_KEY',None)
                 or meta['key'][0]!=policy.MODEL):
             raise ValueError('서비스 경로 불일치')
         dest = AUX_PINS if policy.AUXILIARY else PINS

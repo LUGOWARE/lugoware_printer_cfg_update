@@ -1431,7 +1431,7 @@ def plan(home, variant, assets, base_override=None, screen_override=None, auxili
     key = model and model + ('legacy' if legacy else variant)
     live = base_path.read_text(encoding='utf-8-sig') if base_path.is_file() else ''
     previous_base = dock_previous(home, live)
-    positions = LegacyPositions(home, previous_base, assets, staging=True) if legacy else None
+    positions = LegacyPositions(home, previous_base, assets, staging=True, unified=True) if legacy else None
     local = LocalDock(previous_base, key)
     if legacy and dock_profile(base) == 'Wlegacy':
         db = json.loads((assets/'dock_retry_paths.json').read_bytes())['installed_stock']
@@ -1672,14 +1672,14 @@ def preflight(home, variant, assets, screen_upgrade_pending=None):
     if legacy_selected(home, variant, os.environ.get('LUGOWARE_BRANCH','FLEX4_W').split('_')[-1]):
         legacy_payload(assets)
         live = home/'printer_data/config/printer_base.cfg'
-        LegacyPositions(home, dock_previous(home, live.read_text(encoding='utf-8-sig') if live.is_file() else ''), assets, staging=True)
+        LegacyPositions(home, dock_previous(home, live.read_text(encoding='utf-8-sig') if live.is_file() else ''), assets, staging=True, unified=True)
     live = home/'printer_data/config/printer_base.cfg'
     branch = os.environ.get('LUGOWARE_BRANCH','').split('_')[-1]
     if live.is_file() and branch in ('M','L','W'):
         from rack_motion import Motion
         previous_base = dock_previous(home,live.read_text(encoding='utf-8-sig'))
         legacy = legacy_selected(home,variant,branch)
-        positions = LegacyPositions(home,previous_base,assets, staging=True) if legacy else None
+        positions = LegacyPositions(home,previous_base,assets, staging=True, unified=True) if legacy else None
         Motion(home,assets,branch+('legacy' if legacy else variant),previous_base,positions, staging=True)
     install_design3.plan(home / 'KlipperScreen')
     patches = json.loads((assets / 'ui_patches.json').read_text(encoding='utf-8'))

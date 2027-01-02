@@ -10,32 +10,32 @@
     }
   },
   "lugoware_system": {
-    "version": "1.3.87",
+    "version": "1.3.88",
     "date": "2027/01/02",
     "notes": {
       "ko": [
-        "도킹·파킹 설정이 허용 범위를 벗어나도 값을 보존하고 시스템과 화면을 업데이트합니다. 동작 잠금을 해제하려면 표시된 설정을 수정하고 FIRMWARE_RESTART를 실행하세요."
+        "기존 좌표와 속도는 최초 이관 시에만 가져옵니다. 이후에는 모델별 tool_motion_*.cfg에서 수정하고 FIRMWARE_RESTART를 실행하세요. 구형 W도 같은 파일에서 관리합니다."
       ],
       "en": [
-        "System and screen updates preserve out-of-range docking and parking settings. Motion stays locked until you correct the indicated settings and run FIRMWARE_RESTART."
+        "Existing coordinates and speeds are imported once. For all models, including legacy W, edit the matching tool_motion_*.cfg file and run FIRMWARE_RESTART."
       ],
       "ja": [
-        "着脱設定が範囲外でも値を保持してシステムと画面を更新します。動作ロックを解除するには表示された設定を修正し、FIRMWARE_RESTART を実行してください。"
+        "既存の座標と速度は初回のみ取り込みます。旧型Wを含む全機種で、対応する tool_motion_*.cfg を編集し、FIRMWARE_RESTART を実行してください。"
       ],
       "zh_CN": [
-        "取放工具设置超出范围时，系统和屏幕仍可更新并保留原值。请修正提示的设置并执行 FIRMWARE_RESTART 以解除运动锁定。"
+        "仅在首次迁移时导入现有坐标和速度。所有机型（包括旧款 W）请修改对应的 tool_motion_*.cfg 并执行 FIRMWARE_RESTART。"
       ],
       "zh_TW": [
-        "取放工具設定超出範圍時，系統和螢幕仍可更新並保留原值。請修正提示的設定並執行 FIRMWARE_RESTART 以解除運動鎖定。"
+        "僅在首次移轉時匯入現有座標和速度。所有機型（包含舊款 W）請修改對應的 tool_motion_*.cfg 並執行 FIRMWARE_RESTART。"
       ],
       "es": [
-        "Las actualizaciones del sistema y la pantalla conservan los ajustes de acoplamiento y estacionamiento fuera de rango. Corrija los ajustes indicados y ejecute FIRMWARE_RESTART para desbloquear el movimiento."
+        "Las coordenadas y velocidades existentes se importan una sola vez. En todos los modelos, incluido el W antiguo, edita el archivo tool_motion_*.cfg correspondiente y ejecuta FIRMWARE_RESTART."
       ],
       "jp": [
-        "着脱設定が範囲外でも値を保持してシステムと画面を更新します。動作ロックを解除するには表示された設定を修正し、FIRMWARE_RESTART を実行してください。"
+        "既存の座標と速度は初回のみ取り込みます。旧型Wを含む全機種で、対応する tool_motion_*.cfg を編集し、FIRMWARE_RESTART を実行してください。"
       ],
       "zh": [
-        "取放工具设置超出范围时，系统和屏幕仍可更新并保留原值。请修正提示的设置并执行 FIRMWARE_RESTART 以解除运动锁定。"
+        "仅在首次迁移时导入现有坐标和速度。所有机型（包括旧款 W）请修改对应的 tool_motion_*.cfg 并执行 FIRMWARE_RESTART。"
       ]
     }
   }

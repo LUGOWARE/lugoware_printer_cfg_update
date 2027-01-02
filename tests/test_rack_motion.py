@@ -83,8 +83,8 @@ class RackTests(unittest.TestCase):
                         Motion(self.home,self.assets,p.key,text)
                 p.path.write_bytes(p.serialize().replace(b'= 248.5',b'= 248.6',1))
                 d=v.section(text,'gcode_macro DOCK_TOOL_0')[0]
-                with self.assertRaises(ValueError):
-                    Motion(self.home,self.assets,p.key,text.replace(d,d.replace('Y248.5 F6000','Y248.7 F6000')))
+                q=Motion(self.home,self.assets,p.key,text.replace(d,d.replace('Y248.5 F6000','Y248.7 F6000')))
+                self.assertIn(b'= 248.6',q.serialize())
                 b=v.section(text,'gcode_macro _TOOL_RETRY_DOCK_XY_T1')[0]
                 with self.assertRaises(ValueError):
                     p.render(text.replace(b,b.replace('gcode:\n','gcode:\n    M112\n')),{})
@@ -152,7 +152,17 @@ class RackTests(unittest.TestCase):
         self.assertEqual(module['preview'](extra)[2]['limits']['T1'][2][0],1900)
         self.assertEqual(base.read_bytes(),changes[base])
         p.path.write_bytes(src)
+        # Only the profile controls travel, even with the default values.
+        base.write_bytes(changes[base].replace(b'Y248.5 F6000',b'Y248.85 F5400')
+                         .replace(b'DOCKING T1.', b'Local message T1.'))
+        self.assertIn(b'Y248.85',base.read_bytes())
         restored = boot()
+        body = cfg.fileconfig['gcode_macro DOCK_TOOL_0']['gcode']
+        self.assertIn('Y248.5 F6000',body)
+        self.assertNotIn('Y248.85',body)
+        if b'DOCKING T1.' in changes[base]:
+            self.assertIn('Local message T1.',body)
+        base.write_bytes(changes[base])
         self.assertEqual(before['generation'],restored['generation'])
         self.assertNotEqual(before['session'],restored['session'])
         for broken in [src.replace(b'prime_y = 248.5',b'prime_y = 999'),src+b'\n[unknown]\n']:
@@ -188,6 +198,10 @@ class RackTests(unittest.TestCase):
             if existing:
                 p.path.write_bytes(p.serialize())
             q = Motion(self.home,self.assets,p.key,edited,staging=True)
+            if existing:
+                self.assertFalse(q.pending_values)
+                self.assertNotIn(b'367.55555',q.serialize())
+                continue
             self.assertTrue(q.pending_values)
             changes = {}
             q.render(text,changes)

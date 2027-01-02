@@ -88,6 +88,24 @@ class MotionRangeError(ValueError):
     """Only an otherwise well-formed numeric profile outside its envelope."""
 
 
+def checked_text(path, limit=131072):
+    if path.is_symlink() or path.resolve()!=path:
+        raise ValueError(path.name)
+    if not path.exists():
+        return None
+    if not path.is_file() or path.stat().st_size >= limit:
+        raise ValueError(path.name)
+    return path.read_bytes().decode('utf-8-sig')
+
+
+def legacy_parts(content):
+    # Keep original feed settings, including operator comments, verbatim.
+    split = re.search(r'(?m)^[ \t]*\[Wlegacy\.position\.', content)
+    if not split:
+        return content, None
+    return content[:split.start()], content[split.start():]
+
+
 class LegacyPositions:
     """Bind the reviewed W legacy template to its per-station numeric positions."""
     motion = re.compile(r'(?mi)^[ \t]*G0?[01][ \t]+[^#;\n]*')
@@ -129,15 +147,35 @@ class LegacyPositions:
             ('PARK_'+i, 'park', [{'x':('dock',59),'y':('dock',58)},3,5,6,7,8,None,
                                   0,{'y':('park',2)},3,5,6,7,8,None])]
 
-    def __init__(self, home, source, assets, *, staging=False):
+    def __init__(self, home, source, assets, *, staging=False, unified=False):
         self.error = station_error(home)
         self.home = home
         self.path = home/'printer_data/config/tool_position.cfg'
-        self.require(not self.path.is_symlink() and self.path.resolve() == self.path, 'path')
+        self.unified = unified
+        self.combined = None
+        position_text = None
+        if unified:
+            motion = home/'printer_data/config/tool_motion_Wlegacy.cfg'
+            content = checked_text(motion)
+            state = checked_text(home/'.local/share/lugoware/motion_Wlegacy.json')
+            migrated = state is not None and json.loads(state).get('one_source') is True
+            if content is not None:
+                _, self.combined = legacy_parts(content)
+            if migrated or isinstance(assets, dict):
+                self.require(self.combined is not None, motion.name)
+            if self.combined is not None:
+                self.header = 'Wlegacy.position'
+                self.path = motion
+                self.error = self.error.replace('tool_position.cfg', motion.name)
+                position_text = self.combined
+            elif state is not None:
+                self.require(self.path.exists(), self.path.name)
+        if position_text is None:
+            position_text = checked_text(self.path, 65536)
         db = assets if isinstance(assets,dict) else json.loads((assets/'dock_retry_paths.json').read_bytes())['installed_stock']
         stock = {n:db['blocks'][h] for n,h in db['profiles']['Wlegacy'].items()}
         edits = {}
-        if dock_profile(source) == 'Wlegacy' and not self.path.exists():
+        if dock_profile(source) == 'Wlegacy' and position_text is None:
             for match in DOCK_BLOCK.finditer(source):
                 name = match[1]
                 if name in stock and dock_digest(match[0]) not in db['known']['Wlegacy'][name]:
@@ -176,11 +214,10 @@ class LegacyPositions:
                 rows = self.moves(edits[name])
                 self.require(len(rows)==1 and set(rows[0])=={'x'}, name)
                 self.values[key] = self.numeric(rows[0]['x'][0], key)
-        if self.path.exists():
-            self.require(self.path.is_file() and self.path.stat().st_size < 65536, 'file')
+        if position_text is not None:
             parser = configparser.ConfigParser(interpolation=None,inline_comment_prefixes=('#',';'))
             try:
-                parser.read_string(self.path.read_text(encoding='utf-8-sig'))
+                parser.read_string(position_text)
                 self.require(not parser.defaults() and set(parser.sections()) ==
                              {self.header+'.T%d'%n for n in range(1,5)} | {self.header+'.common'}, 'Wlegacy')
                 fields = {(s.split('.')[-1],k):v for s in parser.sections() for k,v in parser.items(s)}
@@ -304,7 +341,7 @@ class LegacyPositions:
         self.require(seen==self.links.keys() and self.pins.keys()==LEGACY_PINS.keys(), 'T1–T4')
         text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_X=)[\d.]+',
                       lambda m:m[1]+self.number(self.values['common','change_tool_x']),text)
-        if not self.path.exists() or (not self.pending_values and self.path.read_bytes()!=self.serialize()):
+        if not self.unified and (not self.path.exists() or (not self.pending_values and self.path.read_bytes()!=self.serialize())):
             changes[self.path] = self.serialize()
         return text
 
@@ -365,6 +402,10 @@ class Motion(LegacyPositions):
             if key.endswith('toolhead') and name.startswith('DOCK_TOOL_'):
                 body = clean_aux_dock(body)
             self.stock[name] = body
+        if not self.path.exists() and not self.state.exists():
+            spec = home/'klipper/klippy/extras/lugo_motion.json'
+            if spec.is_file():
+                self.require(json.loads(spec.read_bytes()).get('key') != key, self.path.name)
         if (dock_profile(source)==key and 'variable_retry_exit_feeds:' in source
                 and not (key=='Wtoolhead' and stock_w351(source))):
             seen = set()
@@ -539,6 +580,9 @@ class Motion(LegacyPositions):
                 self.previous = self.defaults.copy()
             self.migrate_names = False
             content = self.path.read_text(encoding='utf-8-sig') if self.path.exists() else ''
+            if self.legacy and self.legacy.unified:
+                content, positions = legacy_parts(content)
+                self.require(positions == self.legacy.combined, self.path.name)
             self.incoming = self.parse(content) if self.path.exists() else self.previous.copy()
             self.input_text = content
             self.annotated = content == self.serialize_values(self.incoming).decode()
@@ -546,9 +590,9 @@ class Motion(LegacyPositions):
             raise ValueError(self.error) from exc
         self.values = self.incoming.copy()
         changed = {}
-        if self.legacy and self.state.exists() and self.legacy.path.exists():
-            # The Wlegacy source backup may predate this motion file.
-            # Once migrated, use its settings instead of re-importing old feeds.
+        if self.path.exists():
+            # A saved profile is authoritative even before its first state file.
+            # Still reject structural changes to protected retry commands.
             for name in self.edits:
                 if name.startswith(self.retry):
                     self.verify_retry(name)
@@ -698,9 +742,22 @@ class Motion(LegacyPositions):
         if not self.legacy:
             x = self.number(self.values['common','change_tool_01_x'])
             text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_X=)[\d.]+',lambda m:m[1]+x,text)
+        # Recovery can request a lower approach feed, never a higher one.
+        speed = min(9000, int(self.values['common','change_tool_01_f']))
+        text = re.sub(r'(?m)^([ \t]*EXCLUDE_TOOL_PREPARE [^\n]*\bAPPROACH_F=)[\d.]+',
+                      lambda m:m[1]+str(speed), text)
         self.output = text
         self.save_input(changes, self.pending_values or self.values)
-        snapshot = json.dumps({'applied':self.serialize().decode(),'retry':self.next_retry},sort_keys=True).encode()
+        if self.legacy and self.legacy.unified:
+            if self.legacy.combined is None or self.path in changes:
+                feeds = changes.get(self.path)
+                if feeds is None:
+                    feeds = self.path.read_bytes()
+                positions = self.legacy.combined
+                if positions is None:
+                    positions = self.legacy.serialize().decode().replace('[Wlegacy.1.', '[Wlegacy.position.')
+                changes[self.path] = feeds + b'\n' + positions.encode()
+        snapshot = json.dumps({'one_source':True,'applied':self.serialize().decode(),'retry':self.next_retry},sort_keys=True).encode()
         if not self.state.exists() or self.state.read_bytes()!=snapshot:
             changes[self.state] = snapshot
         return text
@@ -747,12 +804,13 @@ class Motion(LegacyPositions):
         if header in changes:
             install_runtime(self,changes)
         if not self.legacy and self.values == self.defaults:
+            changes[path] += f'\nRACK_KEY = {self.key!r}\n'.encode()
             return
         feeds = {t:self.service(t) for t in self.ends}
         key = 'AUX_PINS' if self.key.endswith('toolhead') else 'PINS'
         other = 'PINS' if key=='AUX_PINS' else 'AUX_PINS'
         changes[path] = (f'{key} = {self.pins!r}\n{other} = {{}}\nSTATIONS = {self.ends!r}\n'
-                         f'SERVICE_LIMITS = {feeds!r}\nRACK_RUNTIME = True\n').encode()
+                         f'SERVICE_LIMITS = {feeds!r}\nRACK_RUNTIME = True\nRACK_KEY = {self.key!r}\n').encode()
 
 
 # Columns: ko, en, ja, zh, zh_tw, es. Field IDs stay language independent.
@@ -873,9 +931,7 @@ def preview(filename, spec_id=_SPEC_ID):
         raise ValueError('lugo_motion.json')
     spec = json.loads(payload)
     key,stock = spec['key'],spec['stock']
-    legacy = LegacyPositions(home,'',stock) if key=='Wlegacy' else None
-    if legacy:
-        legacy.require(legacy.path.is_file(),legacy.path.name)
+    legacy = LegacyPositions(home,'',stock,unified=True) if key=='Wlegacy' else None
     p = Motion(home,stock,key,'',legacy)
     p.require(p.path.is_file() and p.state.is_file(), p.path.name)
     raw = spec['source']
@@ -949,6 +1005,44 @@ def lock_message(home, exc):
     return 'LUGO_MOTION_LOCK ' + name + ' · ' + field + ' · ' + text
 
 
+# Extract only the fields owned by the validated rack template. Never copy
+# coordinates or speeds from a live macro into the profile or service pins.
+_ROUTE_FIELD = re.compile(
+    r'(?mi)^[ \t]*G0?[01][ \t]+(?=[^#;\n]*?(?<!\S)[XY])[^#;\n]*'
+    r'|(?<!\S)(?:EXIT_X|APPROACH_X|APPROACH_F)=[+-]?[\d.]+'
+    r'|{%\s*set exits = \[[^\n]*?\]\s*%}')
+_ROUTE_NUMBER = re.compile(r'(?i)(?<!\S)([XYF])[+-]?[\d.]+(?=\s|{%|$)')
+
+
+def live_route(section, installed, active, live):
+    retry = section.startswith('gcode_macro _TOOL_RETRY_')
+    if live == installed:
+        return active
+    if retry:
+        # The complete retry template is pinned, including its branching.
+        def shape(body):
+            return _ROUTE_NUMBER.sub(r'\1#', body)
+        if shape(live) != shape(installed):
+            raise ValueError(section)
+        return active
+    before = list(_ROUTE_FIELD.finditer(installed))
+    after = list(_ROUTE_FIELD.finditer(active))
+    current = list(_ROUTE_FIELD.finditer(live))
+    if len(current)!=len(before) or len(after)!=len(before):
+        raise ValueError(section)
+    def shape(value):
+        if value.startswith('{%'):
+            return 'exits'
+        if value.lstrip().upper().startswith('G'):
+            return _ROUTE_NUMBER.sub(r'\1#', value.strip())
+        return value.split('=')[0]
+    for old, new, now in reversed(list(zip(before, after, current))):
+        if shape(now[0])!=shape(old[0]) or shape(old[0])!=shape(new[0]):
+            raise ValueError(section)
+        live = live[:now.start()]+new[0]+live[now.end():]
+    return live
+
+
 def load_config(config):
     printer = config.get_printer()
     home = Path(__file__).resolve().parents[3]
@@ -967,11 +1061,16 @@ def load_config(config):
                 raise ValueError(section)
             for opt,val in old.items(section):
                 updated = new.get(section,opt)
-                if updated==val and not section.startswith('gcode_macro _TOOL_RETRY_'):
+                if opt=='gcode':
+                    updated = live_route(section, val, updated, live.get(section,opt))
+                elif not section.startswith('gcode_macro _TOOL_RETRY_'):
                     continue
-                if live.get(section,opt)!=val:
+                elif opt not in ('variable_retry_x','variable_retry_y','variable_retry_exit',
+                                  'variable_retry_exit_feeds','variable_service_exit_feed',
+                                  'variable_park_exit') and live.get(section,opt)!=val:
                     raise ValueError(section+' · '+opt)
-                pending.append((section,opt,updated))
+                if live.get(section,opt)!=updated:
+                    pending.append((section,opt,updated))
         for section,opt,value in pending:
             live.set(section,opt,value)
         printer.lookup_object('configfile')._build_status_config(config)
